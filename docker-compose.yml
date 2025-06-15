@@ -1,0 +1,42 @@
+version: '3.8'
+
+services:
+  # Next.jsアプリケーションのサービス
+  frontend:
+    build:
+      context: .  # Dockerfileがある場所
+      dockerfile: ./src/Dockerfile
+    container_name: my_next_app
+    ports:
+      - "3000:3000"  # PCの3000番ポートをコンテナの3000番ポートにつなぐ
+    volumes:
+      - ./src/app # ソースコードの変更をコンテナに即時反映
+      - /app/node_modules # node_modulesはホストと共有しない
+      - /app/.next
+    environment:
+      # .envファイルから環境変数を読み込む
+      - DATABASE_URL=${DATABASE_URL}
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
+      - GOOGLE_REDIRECT_URI=${GOOGLE_REDIRECT_URI}
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+    depends_on:
+      - db # dbサービスが起動してからfrontendを起動する
+    tty: true # コンテナを起動し続けるおまじない
+    stdin_open: true # コンテナを起動し続けるおまじない
+
+  # PostgreSQLデータベースのサービス
+  db:
+    image: postgres:15-alpine # PostgreSQLの公式イメージ
+    container_name: my_postgres_db
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: mydatabase
+    ports:
+      - "5433:5432" # PCの5432番ポートをコンテナの5432番ポートにつなぐ
+    volumes:
+      - postgres_data:/var/lib/postgresql/data # DBデータを永続化
+
+volumes:
+  postgres_data: # データの永続化領域
