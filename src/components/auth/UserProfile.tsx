@@ -1,0 +1,42 @@
+"use client";
+
+import { signOut } from "next-auth/react";
+import type { Session } from "next-auth";
+import styles from "@/app/page.module.css";
+
+type UserProfileProps = {
+  session: Session;
+};
+
+export default function UserProfile({ session }: UserProfileProps) {
+  // 画像URLを変数に入れておくと、コードが読みやすくなります
+  const userImage = session.user?.image;
+
+  return (
+    <>
+      <h1 className={styles.title}>ようこそ!</h1>
+      <div className={styles.userInfo}>
+        {/* userImageが存在する場合にのみ<img>タグを描画する */}
+        {userImage ? (
+          <img
+            src={userImage} // ここでは userImage が null になることはないので || "" は不要
+            alt="プロフィール画像"
+            className={styles.avatar}
+          />
+        ) : (
+          // 画像がない場合のプレースホルダー（任意）
+          <div className={styles.avatarPlaceholder}>
+            <span>{session.user?.name?.charAt(0)}</span>
+          </div>
+        )}
+        <div className={styles.userTetails}>
+          <p className={styles.userName}>{session.user?.name}</p>
+          <p className={styles.userEmail}>{session.user?.email}</p>
+        </div>
+      </div>
+      <button onClick={() => signOut()} className={styles.logoutButton}>
+        ログアウト
+      </button>
+    </>
+  );
+}
