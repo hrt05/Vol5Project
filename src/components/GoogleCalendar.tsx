@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Calendar, Clock, MapPin, AlertCircle, Loader2, Brain, Lightbulb, Plus, ThumbsUp, ThumbsDown, Settings, BookOpen, Dumbbell, Coffee, Users, Code, Heart } from 'lucide-react';
+import { Calendar, Clock, MapPin, AlertCircle, Loader2, Brain, Lightbulb, Plus, Settings, BookOpen, Dumbbell, Coffee, Users, Code, Heart } from 'lucide-react';
 import styles from './GoogleCalendar.module.css';
 
 interface CalendarEvent {
@@ -65,13 +65,6 @@ interface UserPreferences {
     };
   };
   lastUpdated: string;
-}
-
-interface SuggestionFeedback {
-  suggestionId: string;
-  rating: 'positive' | 'negative';
-  category: string;
-  timeOfDay: 'morning' | 'afternoon' | 'evening';
 }
 
 interface GoogleGapi {
@@ -319,13 +312,20 @@ const GoogleCalendar: React.FC = () => {
 
     try {
       const now = new Date();
-      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-      const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+      // 前日から開始
+      const startDate = new Date(now);
+      startDate.setDate(now.getDate() - 1);
+      startDate.setHours(0, 0, 0, 0);
+      
+      // 30日後まで
+      const endDate = new Date(now);
+      endDate.setDate(now.getDate() + 30);
+      endDate.setHours(23, 59, 59, 999);
 
       const response: GoogleApiResponse = await window.gapi.client.calendar.events.list({
         calendarId: 'primary',
-        timeMin: startOfMonth.toISOString(),
-        timeMax: endOfMonth.toISOString(),
+        timeMin: startDate.toISOString(),
+        timeMax: endDate.toISOString(),
         singleEvents: true,
         orderBy: 'startTime',
         maxResults: 100,
@@ -533,38 +533,6 @@ ${preferenceText}
 ユーザーの好みがある場合は、それを考慮して提案してください。JSON形式のみで回答してください。`;
   };
 
-  const handleSuggestionFeedback = (suggestionId: string, rating: 'positive' | 'negative', category: string, timeOfDay: 'morning' | 'afternoon' | 'evening') => {
-    const newPrefs = { ...userPreferences };
-    
-    // カテゴリー好みを更新
-    if (!newPrefs.categories[category]) {
-      newPrefs.categories[category] = { score: 0, frequency: 0 };
-    }
-    
-    const currentScore = newPrefs.categories[category].score;
-    const frequency = newPrefs.categories[category].frequency + 1;
-    
-    // スコア更新（-1 to 1の範囲）
-    const feedbackValue = rating === 'positive' ? 0.2 : -0.2;
-    const newScore = Math.max(-1, Math.min(1, currentScore + feedbackValue));
-    
-    newPrefs.categories[category] = {
-      score: newScore,
-      frequency: frequency
-    };
-    
-    // 時間帯好みを更新
-    if (!newPrefs.timePreferences[category]) {
-      newPrefs.timePreferences[category] = { morning: 0, afternoon: 0, evening: 0 };
-    }
-    
-    const timeScore = newPrefs.timePreferences[category][timeOfDay];
-    newPrefs.timePreferences[category][timeOfDay] = Math.max(-1, Math.min(1, timeScore + feedbackValue));
-    
-    newPrefs.lastUpdated = new Date().toISOString();
-    saveUserPreferences(newPrefs);
-  };
-
   const addSuggestionToCalendar = async (suggestion: GeminiAdvice['freeTimeSlots'][0]['suggestions'][0], slot: FreeTimeSlot) => {
     if (!window.gapi || !window.gapi.client || !window.gapi.client.calendar) {
       setError('Calendar APIが初期化されていません');
@@ -602,9 +570,6 @@ ${preferenceText}
       });
 
       if (response.status === 200) {
-        // 成功フィードバックを自動的に記録
-        handleSuggestionFeedback(suggestionId, 'positive', suggestion.category, getTimeOfDay(slot.start));
-        
         // カレンダーを更新
         fetchMonthEvents();
         
@@ -669,6 +634,22 @@ ${preferenceText}
     });
   };
 
+  const isEventPast = (event: CalendarEvent): boolean => {
+    const now = new Date();
+    
+    if (event.end?.dateTime) {
+      return new Date(event.end.dateTime) < now;
+    } else if (event.start?.dateTime) {
+      return new Date(event.start.dateTime) < now;
+    } else if (event.start?.date) {
+      const eventDate = new Date(event.start.date);
+      eventDate.setHours(23, 59, 59, 999); // 終日イベントは日の終わりまで
+      return eventDate < now;
+    }
+    
+    return false;
+  };
+
   const today = new Date().toLocaleDateString('ja-JP', { 
     year: 'numeric',
     month: 'long',
@@ -716,7 +697,7 @@ ${preferenceText}
             <div className={styles.headerLeft}>
               <Calendar size={32} color="#2563eb" />
               <div>
-                <h1 className={styles.title}>今月の予定</h1>
+                <h1 className={styles.title}>直近の予定</h1>
                 <p className={styles.subtitle}>{today}</p>
               </div>
             </div>
@@ -802,7 +783,7 @@ ${preferenceText}
               <Calendar className={styles.emptyStateIcon} size={64} />
               <h3 className={styles.emptyStateTitle}>Googleカレンダーに接続</h3>
               <p className={styles.emptyStateText}>
-                ログインして今月の予定を表示
+                ログインして直近の予定を表示
               </p>
             </div>
           )}
@@ -817,44 +798,52 @@ ${preferenceText}
           {events.length > 0 && (
             <div className={styles.eventsContainer}>
               <h2 className={styles.eventsTitle}>
-                今月の予定 ({events.length}件)
+                直近の予定 ({events.length}件)
               </h2>
-              {events.slice(0, 10).map((event, index) => (
-                <div
-                  key={event.id || index}
-                  className={styles.eventCard}
-                >
-                  <div className={styles.eventHeader}>
-                    <div className={styles.eventContent}>
-                      <h3 className={styles.eventTitle}>
-                        {event.summary || '無題の予定'}
-                      </h3>
-                      
-                      <div className={styles.eventDetails}>
-                        <div className={styles.eventDetail}>
-                          <Clock size={16} />
-                          <span>
-                            {event.start?.dateTime ? (
-                              `${formatDate(event.start.dateTime)} ${formatTime(event.start.dateTime)} - ${formatTime(event.end?.dateTime)}`
-                            ) : event.start?.date ? (
-                              `${formatDate(event.start.date)} (終日)`
-                            ) : (
-                              '日時未定'
-                            )}
-                          </span>
+              {events.slice(0, 10).map((event, index) => {
+                const isPast = isEventPast(event);
+                return (
+                  <div
+                    key={event.id || index}
+                    className={isPast ? styles.eventCardPast : styles.eventCard}
+                  >
+                    <div className={styles.eventHeader}>
+                      <div className={styles.eventContent}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
+                          <h3 className={isPast ? styles.eventTitlePast : styles.eventTitle}>
+                            {event.summary || '無題の予定'}
+                          </h3>
+                          {isPast && (
+                            <span className={styles.pastLabel}>終了</span>
+                          )}
                         </div>
                         
-                        {event.location && (
+                        <div className={isPast ? styles.eventDetailsPast : styles.eventDetails}>
                           <div className={styles.eventDetail}>
-                            <MapPin size={16} />
-                            <span className={styles.eventLocation}>{event.location}</span>
+                            <Clock size={16} />
+                            <span>
+                              {event.start?.dateTime ? (
+                                `${formatDate(event.start.dateTime)} ${formatTime(event.start.dateTime)} - ${formatTime(event.end?.dateTime)}`
+                              ) : event.start?.date ? (
+                                `${formatDate(event.start.date)} (終日)`
+                              ) : (
+                                '日時未定'
+                              )}
+                            </span>
                           </div>
-                        )}
+                          
+                          {event.location && (
+                            <div className={styles.eventDetail}>
+                              <MapPin size={16} />
+                              <span className={styles.eventLocation}>{event.location}</span>
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
               {events.length > 10 && (
                 <p className={styles.eventsMore}>
                   他 {events.length - 10} 件の予定があります
@@ -968,30 +957,6 @@ ${preferenceText}
                                 </div>
                                 
                                 <div className={styles.suggestionActions}>
-                                  <button
-                                    onClick={() => handleSuggestionFeedback(
-                                      suggestionId, 
-                                      'positive', 
-                                      suggestion.category, 
-                                      getTimeOfDay(correspondingSlot?.start || new Date())
-                                    )}
-                                    className={`${styles.feedbackButton} ${styles.feedbackButtonPositive}`}
-                                    title="いいね"
-                                  >
-                                    <ThumbsUp size={12} />
-                                  </button>
-                                  <button
-                                    onClick={() => handleSuggestionFeedback(
-                                      suggestionId, 
-                                      'negative', 
-                                      suggestion.category, 
-                                      getTimeOfDay(correspondingSlot?.start || new Date())
-                                    )}
-                                    className={`${styles.feedbackButton} ${styles.feedbackButtonNegative}`}
-                                    title="よくない"
-                                  >
-                                    <ThumbsDown size={12} />
-                                  </button>
                                   {correspondingSlot && (
                                     <button
                                       onClick={() => addSuggestionToCalendar(suggestion, correspondingSlot)}
