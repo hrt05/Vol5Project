@@ -1,4 +1,4 @@
-import GoogleCalendar from '@/components/GoogleCalendar';
+import GoogleCalendar from '@/components/calendar/GoogleCalendar';
 
 export default function CalendarPage() {
   return <GoogleCalendar />;

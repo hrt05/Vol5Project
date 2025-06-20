@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import GroupManager from '@/components/GroupManager';
-import GroupCalendarView from '@/components/GroupCalendarView';
+import { GroupCalendarView } from '@/components/calendar';
 
 export default function GroupsPage() {
   const [selectedGroupId, setSelectedGroupId] = useState<string>('');
