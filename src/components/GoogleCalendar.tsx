@@ -319,13 +319,20 @@ const GoogleCalendar: React.FC = () => {
 
     try {
       const now = new Date();
-      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-      const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+      // 前日から開始
+      const startDate = new Date(now);
+      startDate.setDate(now.getDate() - 1);
+      startDate.setHours(0, 0, 0, 0);
+      
+      // 30日後まで
+      const endDate = new Date(now);
+      endDate.setDate(now.getDate() + 30);
+      endDate.setHours(23, 59, 59, 999);
 
       const response: GoogleApiResponse = await window.gapi.client.calendar.events.list({
         calendarId: 'primary',
-        timeMin: startOfMonth.toISOString(),
-        timeMax: endOfMonth.toISOString(),
+        timeMin: startDate.toISOString(),
+        timeMax: endDate.toISOString(),
         singleEvents: true,
         orderBy: 'startTime',
         maxResults: 100,
@@ -669,6 +676,22 @@ ${preferenceText}
     });
   };
 
+  const isEventPast = (event: CalendarEvent): boolean => {
+    const now = new Date();
+    
+    if (event.end?.dateTime) {
+      return new Date(event.end.dateTime) < now;
+    } else if (event.start?.dateTime) {
+      return new Date(event.start.dateTime) < now;
+    } else if (event.start?.date) {
+      const eventDate = new Date(event.start.date);
+      eventDate.setHours(23, 59, 59, 999); // 終日イベントは日の終わりまで
+      return eventDate < now;
+    }
+    
+    return false;
+  };
+
   const today = new Date().toLocaleDateString('ja-JP', { 
     year: 'numeric',
     month: 'long',
@@ -716,7 +739,7 @@ ${preferenceText}
             <div className={styles.headerLeft}>
               <Calendar size={32} color="#2563eb" />
               <div>
-                <h1 className={styles.title}>今月の予定</h1>
+                <h1 className={styles.title}>直近の予定</h1>
                 <p className={styles.subtitle}>{today}</p>
               </div>
             </div>
@@ -802,7 +825,7 @@ ${preferenceText}
               <Calendar className={styles.emptyStateIcon} size={64} />
               <h3 className={styles.emptyStateTitle}>Googleカレンダーに接続</h3>
               <p className={styles.emptyStateText}>
-                ログインして今月の予定を表示
+                ログインして直近の予定を表示
               </p>
             </div>
           )}
@@ -817,44 +840,52 @@ ${preferenceText}
           {events.length > 0 && (
             <div className={styles.eventsContainer}>
               <h2 className={styles.eventsTitle}>
-                今月の予定 ({events.length}件)
+                直近の予定 ({events.length}件)
               </h2>
-              {events.slice(0, 10).map((event, index) => (
-                <div
-                  key={event.id || index}
-                  className={styles.eventCard}
-                >
-                  <div className={styles.eventHeader}>
-                    <div className={styles.eventContent}>
-                      <h3 className={styles.eventTitle}>
-                        {event.summary || '無題の予定'}
-                      </h3>
-                      
-                      <div className={styles.eventDetails}>
-                        <div className={styles.eventDetail}>
-                          <Clock size={16} />
-                          <span>
-                            {event.start?.dateTime ? (
-                              `${formatDate(event.start.dateTime)} ${formatTime(event.start.dateTime)} - ${formatTime(event.end?.dateTime)}`
-                            ) : event.start?.date ? (
-                              `${formatDate(event.start.date)} (終日)`
-                            ) : (
-                              '日時未定'
-                            )}
-                          </span>
+              {events.slice(0, 10).map((event, index) => {
+                const isPast = isEventPast(event);
+                return (
+                  <div
+                    key={event.id || index}
+                    className={isPast ? styles.eventCardPast : styles.eventCard}
+                  >
+                    <div className={styles.eventHeader}>
+                      <div className={styles.eventContent}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
+                          <h3 className={isPast ? styles.eventTitlePast : styles.eventTitle}>
+                            {event.summary || '無題の予定'}
+                          </h3>
+                          {isPast && (
+                            <span className={styles.pastLabel}>終了</span>
+                          )}
                         </div>
                         
-                        {event.location && (
+                        <div className={isPast ? styles.eventDetailsPast : styles.eventDetails}>
                           <div className={styles.eventDetail}>
-                            <MapPin size={16} />
-                            <span className={styles.eventLocation}>{event.location}</span>
+                            <Clock size={16} />
+                            <span>
+                              {event.start?.dateTime ? (
+                                `${formatDate(event.start.dateTime)} ${formatTime(event.start.dateTime)} - ${formatTime(event.end?.dateTime)}`
+                              ) : event.start?.date ? (
+                                `${formatDate(event.start.date)} (終日)`
+                              ) : (
+                                '日時未定'
+                              )}
+                            </span>
                           </div>
-                        )}
+                          
+                          {event.location && (
+                            <div className={styles.eventDetail}>
+                              <MapPin size={16} />
+                              <span className={styles.eventLocation}>{event.location}</span>
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
               {events.length > 10 && (
                 <p className={styles.eventsMore}>
                   他 {events.length - 10} 件の予定があります
