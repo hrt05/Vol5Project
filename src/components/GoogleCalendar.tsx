@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Calendar, Clock, MapPin, AlertCircle, Loader2, Brain, Lightbulb, Plus, ThumbsUp, ThumbsDown, Settings, BookOpen, Dumbbell, Coffee, Users, Code, Heart } from 'lucide-react';
 import styles from './GoogleCalendar.module.css';
 
@@ -67,12 +67,6 @@ interface UserPreferences {
   lastUpdated: string;
 }
 
-interface SuggestionFeedback {
-  suggestionId: string;
-  rating: 'positive' | 'negative';
-  category: string;
-  timeOfDay: 'morning' | 'afternoon' | 'evening';
-}
 
 interface GoogleGapi {
   load: (library: string, callback: () => Promise<void>) => void;
@@ -174,23 +168,8 @@ const GoogleCalendar: React.FC = () => {
   const DISCOVERY_DOC = 'https://www.googleapis.com/discovery/v1/apis/calendar/v3/rest';
   const SCOPES = 'https://www.googleapis.com/auth/calendar';
 
-  const [gapi, setGapi] = useState<GoogleGapi | null>(null);
-  const [gisLoaded, setGisLoaded] = useState<boolean>(false);
 
-  useEffect(() => {
-    if (!CLIENT_ID) {
-      setError('CLIENT_IDが設定されていません。');
-      return;
-    }
-    if (!GEMINI_API_KEY) {
-      setError('GEMINI_API_KEYが設定されていません。');
-      return;
-    }
-    initializeGapi();
-    loadUserPreferences();
-  }, [CLIENT_ID, GEMINI_API_KEY]);
-
-  const loadUserPreferences = () => {
+  const loadUserPreferences = useCallback(() => {
     try {
       const saved = localStorage.getItem('calendar_user_preferences');
       if (saved) {
@@ -199,7 +178,7 @@ const GoogleCalendar: React.FC = () => {
     } catch (error) {
       console.error('設定の読み込みに失敗:', error);
     }
-  };
+  }, []);
 
   const saveUserPreferences = (prefs: UserPreferences) => {
     try {
@@ -210,7 +189,7 @@ const GoogleCalendar: React.FC = () => {
     }
   };
 
-  const initializeGapi = async (): Promise<void> => {
+  const initializeGapi = useCallback(async (): Promise<void> => {
     if (typeof window === 'undefined') return;
 
     try {
@@ -221,14 +200,28 @@ const GoogleCalendar: React.FC = () => {
         await loadScript('https://accounts.google.com/gsi/client');
       }
 
-      setGapi(window.gapi);
       await window.gapi.load('client', initializeGapiClient);
-      setGisLoaded(true);
     } catch (err) {
       setError('Google APIの初期化に失敗しました');
       console.error('初期化エラー:', err);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    const initialize = async () => {
+      if (!CLIENT_ID) {
+        setError('CLIENT_IDが設定されていません。');
+        return;
+      }
+      if (!GEMINI_API_KEY) {
+        setError('GEMINI_API_KEYが設定されていません。');
+        return;
+      }
+      await initializeGapi();
+      loadUserPreferences();
+    };
+    initialize();
+  }, [CLIENT_ID, GEMINI_API_KEY, initializeGapi, loadUserPreferences]);
 
   const loadScript = (src: string): Promise<void> => {
     return new Promise((resolve, reject) => {
@@ -267,7 +260,7 @@ const GoogleCalendar: React.FC = () => {
     }
 
     const tokenClient = window.google.accounts.oauth2.initTokenClient({
-      client_id: CLIENT_ID,
+      client_id: CLIENT_ID!,
       scope: SCOPES,
       callback: async (tokenResponse: TokenResponse) => {
         if (tokenResponse.error !== undefined) {
@@ -299,7 +292,7 @@ const GoogleCalendar: React.FC = () => {
       const token = window.gapi.client.getToken();
       if (token !== null) {
         window.google.accounts.oauth2.revoke(token.access_token);
-        window.gapi.client.setToken('');
+        window.gapi.client.setToken({ access_token: '' });
         setIsSignedIn(false);
         setEvents([]);
         setFreeTimeSlots([]);
@@ -337,15 +330,16 @@ const GoogleCalendar: React.FC = () => {
       const freeSlots = calculateFreeTimeSlots(items);
       setFreeTimeSlots(freeSlots);
       
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Calendar API エラー:', err);
-      if (err.result?.error?.code === 403) {
+      const error = err as { result?: { error?: { code: number; message: string } }; message?: string };
+      if (error.result?.error?.code === 403) {
         setError('Google Calendar APIへのアクセス権限がありません。');
-      } else if (err.result?.error?.code === 401) {
+      } else if (error.result?.error?.code === 401) {
         setError('認証が無効です。再度ログインしてください。');
         setIsSignedIn(false);
       } else {
-        setError(`予定の取得に失敗しました: ${err.result?.error?.message || err.message}`);
+        setError(`予定の取得に失敗しました: ${error.result?.error?.message || error.message}`);
       }
     } finally {
       setLoading(false);
@@ -533,7 +527,7 @@ ${preferenceText}
 ユーザーの好みがある場合は、それを考慮して提案してください。JSON形式のみで回答してください。`;
   };
 
-  const handleSuggestionFeedback = (suggestionId: string, rating: 'positive' | 'negative', category: string, timeOfDay: 'morning' | 'afternoon' | 'evening') => {
+  const handleSuggestionFeedback = (_suggestionId: string, rating: 'positive' | 'negative', category: string, timeOfDay: 'morning' | 'afternoon' | 'evening') => {
     const newPrefs = { ...userPreferences };
     
     // カテゴリー好みを更新

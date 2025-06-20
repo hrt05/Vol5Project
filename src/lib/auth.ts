@@ -8,29 +8,28 @@ export const authOptions: NextAuthOptions = {
       clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
     }),
   ],
-  pages: { // 1⃣
+  pages: {
     signIn: "/login",
   },
-  session: { // 2⃣
+  session: {
     strategy: "jwt",
   },
   callbacks: {
-    jwt: ({ token, user }) => { // 3⃣
+    jwt: ({ token, user }) => {
       if (user) {
-        const u = user as unknown as any;
         return {
           ...token,
-          id: u.id,
+          id: user.id,
         };
       }
       return token;
     },
-    session: ({ session, token }) => { // 4⃣
+    session: ({ session, token }) => {
       return {
         ...session,
         user: {
           ...session.user,
-          id: token.id,
+          id: token.id as string,
         },
       };
     },
