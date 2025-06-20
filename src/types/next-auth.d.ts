@@ -6,6 +6,7 @@ declare module "next-auth" {
       id: string;
     } & DefaultSession["user"];
     accessToken?: string;
+    error?: string;
   }
 }
 
@@ -15,5 +16,6 @@ declare module "next-auth/jwt" {
     refreshToken?: string;
     expiresAt?: number;
     id?: string;
+    error?: string;
   }
 }

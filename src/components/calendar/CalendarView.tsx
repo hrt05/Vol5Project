@@ -13,11 +13,15 @@ import AIAdvicePanel from '../ai/AIAdvicePanel';
 import UserPreferences from '../ai/UserPreferences';
 import LoadingSpinner from '../common/LoadingSpinner';
 import ErrorMessage from '../common/ErrorMessage';
+import DebugSession from '../DebugSession';
 import styles from './Calendar.module.css';
 
 const CalendarView: React.FC = () => {
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
   const [showPreferences, setShowPreferences] = useState<boolean>(false);
+
+  console.log('Session status:', status);
+  console.log('Session data:', session);
 
   const {
     events,
@@ -28,6 +32,7 @@ const CalendarView: React.FC = () => {
     fetchMonthEvents,
     addEventToCalendar,
     isAuthenticated,
+    initializeGapi, // 手動初期化用
   } = useGoogleCalendar();
 
   const {
@@ -66,7 +71,19 @@ const CalendarView: React.FC = () => {
 
   const error = calendarError || aiError;
 
-  if (!session) {
+  // ローディング中
+  if (status === 'loading') {
+    return (
+      <div className={styles.container}>
+        <div className={styles.card}>
+          <LoadingSpinner message="セッションを確認中..." />
+        </div>
+      </div>
+    );
+  }
+
+  // 未認証
+  if (status === 'unauthenticated' || !session) {
     return (
       <div className={styles.container}>
         <div className={styles.card}>
@@ -84,6 +101,7 @@ const CalendarView: React.FC = () => {
 
   return (
     <div className={styles.container}>
+      <DebugSession />
       <div className={styles.grid}>
         {/* カレンダー部分 */}
         <div className={styles.card}>
@@ -107,7 +125,8 @@ const CalendarView: React.FC = () => {
               <CalendarActions 
                 loading={loading}
                 onRefresh={fetchMonthEvents}
-                isAuthenticated={isAuthenticated}
+                isApiReady={isApiReady}
+                onInitializeApi={initializeGapi}
               />
             </div>
           </div>

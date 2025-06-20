@@ -35,7 +35,7 @@ declare global {
 }
 
 export const useGoogleCalendar = () => {
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [freeTimeSlots, setFreeTimeSlots] = useState<FreeTimeSlot[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
@@ -46,10 +46,15 @@ export const useGoogleCalendar = () => {
 
   // Google API初期化
   useEffect(() => {
-    if (session?.accessToken) {
+    console.log('useGoogleCalendar - Session status:', status);
+    console.log('useGoogleCalendar - Session:', session);
+    console.log('useGoogleCalendar - Access token:', session?.accessToken);
+    
+    if (session?.accessToken && status === 'authenticated') {
+      console.log('Initializing Google API...');
       initializeGapi();
     }
-  }, [session?.accessToken]);
+  }, [session?.accessToken, status]);
 
   const loadScript = (src: string): Promise<void> => {
     return new Promise((resolve, reject) => {
@@ -69,35 +74,64 @@ export const useGoogleCalendar = () => {
     if (typeof window === 'undefined') return;
 
     try {
+      console.log('Starting Google API initialization...');
+      
       if (!window.gapi) {
+        console.log('Loading gapi script...');
         await loadScript('https://apis.google.com/js/api.js');
       }
 
-      await new Promise<void>((resolve) => {
+      console.log('Loading gapi client...');
+      await new Promise<void>((resolve, reject) => {
         window.gapi.load('client', async () => {
-          await window.gapi.client.init({
-            apiKey: '', // APIキーは不要（OAuth使用）
-            discoveryDocs: [DISCOVERY_DOC],
-          });
-          
-          // NextAuthのアクセストークンを設定
-          if (session?.accessToken) {
-            window.gapi.client.setToken({ access_token: session.accessToken });
-            await window.gapi.client.load('calendar', 'v3');
-            setIsApiReady(true);
-            setError('');
+          try {
+            console.log('Initializing gapi client...');
+            await window.gapi.client.init({
+              apiKey: '', // APIキーは不要（OAuth使用）
+              discoveryDocs: [DISCOVERY_DOC],
+            });
+            
+            console.log('Setting access token:', session?.accessToken);
+            // NextAuthのアクセストークンを設定
+            if (session?.accessToken) {
+              window.gapi.client.setToken({ access_token: session.accessToken });
+              
+              console.log('Loading calendar API...');
+              await window.gapi.client.load('calendar', 'v3');
+              
+              console.log('Google API initialization completed');
+              setIsApiReady(true);
+              setError('');
+            } else {
+              throw new Error('アクセストークンがありません');
+            }
+            resolve();
+          } catch (error) {
+            console.error('GAPI client initialization error:', error);
+            reject(error);
           }
-          resolve();
         });
       });
     } catch (err) {
       console.error('Google API初期化エラー:', err);
-      setError('Google APIの初期化に失敗しました');
+      setError(`Google APIの初期化に失敗しました: ${err instanceof Error ? err.message : 'Unknown error'}`);
+      setIsApiReady(false);
     }
   };
 
   const fetchMonthEvents = useCallback(async (): Promise<void> => {
-    if (!isApiReady || !window.gapi?.client?.calendar) {
+    console.log('fetchMonthEvents called');
+    console.log('isApiReady:', isApiReady);
+    console.log('window.gapi:', window.gapi);
+    console.log('window.gapi?.client:', window.gapi?.client);
+    console.log('window.gapi?.client?.calendar:', window.gapi?.client?.calendar);
+
+    if (!isApiReady) {
+      setError('Google Calendar APIがまだ初期化されていません');
+      return;
+    }
+
+    if (!window.gapi || !window.gapi.client || !window.gapi.client.calendar) {
       setError('Google Calendar APIが初期化されていません');
       return;
     }
@@ -110,6 +144,7 @@ export const useGoogleCalendar = () => {
       const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
       const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
 
+      console.log('Calling calendar.events.list...');
       const response: GoogleApiResponse = await window.gapi.client.calendar.events.list({
         calendarId: 'primary',
         timeMin: startOfMonth.toISOString(),
@@ -119,6 +154,7 @@ export const useGoogleCalendar = () => {
         maxResults: 100,
       });
 
+      console.log('Calendar API response:', response);
       const items = response.result.items || [];
       setEvents(items);
       
@@ -205,17 +241,27 @@ export const useGoogleCalendar = () => {
   };
 
   const addEventToCalendar = async (eventData: CalendarEventResource): Promise<boolean> => {
-    if (!isApiReady || !window.gapi?.client?.calendar) {
+    console.log('addEventToCalendar called');
+    console.log('isApiReady:', isApiReady);
+    
+    if (!isApiReady) {
+      setError('Google Calendar APIがまだ初期化されていません');
+      return false;
+    }
+
+    if (!window.gapi || !window.gapi.client || !window.gapi.client.calendar) {
       setError('Calendar APIが初期化されていません');
       return false;
     }
 
     try {
+      console.log('Adding event to calendar:', eventData);
       const response = await window.gapi.client.calendar.events.insert({
         calendarId: 'primary',
         resource: eventData,
       });
 
+      console.log('Event added successfully:', response);
       if (response.status === 200) {
         // カレンダーを更新
         await fetchMonthEvents();
@@ -237,6 +283,7 @@ export const useGoogleCalendar = () => {
     isApiReady,
     fetchMonthEvents,
     addEventToCalendar,
-    isAuthenticated: !!session?.accessToken,
+    isAuthenticated: status === 'authenticated' && !!session?.accessToken,
+    initializeGapi, // 手動初期化用に公開
   };
 };

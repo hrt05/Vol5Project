@@ -1,6 +1,13 @@
-import { authOptions } from "@/lib/auth";
 import NextAuth from "next-auth";
+import { authOptions } from "@/lib/auth";
 
-const handler = NextAuth(authOptions); // 1⃣
-export { handler as GET, handler as POST }; // 2⃣
-// This exports the NextAuth handler for both GET and POST requests.
+console.log("NextAuth API route loaded");
+console.log("AuthOptions:", {
+  providersCount: authOptions.providers?.length,
+  hasCallbacks: !!authOptions.callbacks,
+  debug: authOptions.debug
+});
+
+const handler = NextAuth(authOptions);
+
+export { handler as GET, handler as POST };
