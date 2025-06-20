@@ -35,7 +35,7 @@ declare global {
 }
 
 export const useGoogleCalendar = () => {
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [freeTimeSlots, setFreeTimeSlots] = useState<FreeTimeSlot[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
@@ -46,10 +46,15 @@ export const useGoogleCalendar = () => {
 
   // Google API初期化
   useEffect(() => {
-    if (session?.accessToken) {
+    console.log('useGoogleCalendar - Session status:', status);
+    console.log('useGoogleCalendar - Session:', session);
+    console.log('useGoogleCalendar - Access token:', session?.accessToken);
+    
+    if (session?.accessToken && status === 'authenticated') {
+      console.log('Initializing Google API...');
       initializeGapi();
     }
-  }, [session?.accessToken]);
+  }, [session?.accessToken, status]);
 
   const loadScript = (src: string): Promise<void> => {
     return new Promise((resolve, reject) => {
@@ -237,6 +242,6 @@ export const useGoogleCalendar = () => {
     isApiReady,
     fetchMonthEvents,
     addEventToCalendar,
-    isAuthenticated: !!session?.accessToken,
+    isAuthenticated: status === 'authenticated' && !!session?.accessToken,
   };
 };

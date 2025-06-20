@@ -1,21 +1,21 @@
 'use client';
 
 import React from 'react';
-import { signIn, signOut } from 'next-auth/react';
+import { signIn, signOut, useSession } from 'next-auth/react';
 import { Calendar, Loader2, LogOut } from 'lucide-react';
 import styles from './Calendar.module.css';
 
 interface CalendarActionsProps {
   loading: boolean;
   onRefresh: () => void;
-  isAuthenticated: boolean;
 }
 
 const CalendarActions: React.FC<CalendarActionsProps> = ({
   loading,
   onRefresh,
-  isAuthenticated,
 }) => {
+  const { data: session, status } = useSession();
+
   const handleSignIn = () => {
     signIn('google');
   };
@@ -24,7 +24,17 @@ const CalendarActions: React.FC<CalendarActionsProps> = ({
     signOut();
   };
 
-  if (!isAuthenticated) {
+  // NextAuthのセッションがない場合
+  if (status === 'loading') {
+    return (
+      <button disabled className={`${styles.button} ${styles.buttonDisabled}`}>
+        <Loader2 size={16} className={styles.spinner} />
+        <span>確認中...</span>
+      </button>
+    );
+  }
+
+  if (status === 'unauthenticated' || !session) {
     return (
       <button
         onClick={handleSignIn}

@@ -16,8 +16,11 @@ import ErrorMessage from '../common/ErrorMessage';
 import styles from './Calendar.module.css';
 
 const CalendarView: React.FC = () => {
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
   const [showPreferences, setShowPreferences] = useState<boolean>(false);
+
+  console.log('Session status:', status);
+  console.log('Session data:', session);
 
   const {
     events,
@@ -66,7 +69,19 @@ const CalendarView: React.FC = () => {
 
   const error = calendarError || aiError;
 
-  if (!session) {
+  // ローディング中
+  if (status === 'loading') {
+    return (
+      <div className={styles.container}>
+        <div className={styles.card}>
+          <LoadingSpinner message="セッションを確認中..." />
+        </div>
+      </div>
+    );
+  }
+
+  // 未認証
+  if (status === 'unauthenticated' || !session) {
     return (
       <div className={styles.container}>
         <div className={styles.card}>
@@ -107,7 +122,6 @@ const CalendarView: React.FC = () => {
               <CalendarActions 
                 loading={loading}
                 onRefresh={fetchMonthEvents}
-                isAuthenticated={isAuthenticated}
               />
             </div>
           </div>
