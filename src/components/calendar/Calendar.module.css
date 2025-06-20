@@ -1,0 +1,563 @@
+/* 既存のGoogleCalendar.module.cssの内容をここにコピーしてください */
+
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  }
+  
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+  
+  @media (max-width: 768px) {
+    .grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  
+  .card {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+    padding: 24px;
+    border: 1px solid #e5e7eb;
+  }
+  
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  
+  .headerLeft {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  
+  .title {
+    font-size: 24px;
+    font-weight: 700;
+    color: #1f2937;
+    margin: 0;
+  }
+  
+  .subtitle {
+    font-size: 14px;
+    color: #6b7280;
+    margin: 4px 0 0 0;
+  }
+  
+  .buttonGroup {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  
+  .button {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    border: 1px solid #d1d5db;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background: white;
+  }
+  
+  .button:hover:not(.buttonDisabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  }
+  
+  .buttonPrimary {
+    background: #2563eb;
+    color: white;
+    border-color: #2563eb;
+  }
+  
+  .buttonSuccess {
+    background: #059669;
+    color: white;
+    border-color: #059669;
+  }
+  
+  .buttonPurple {
+    background: #7c3aed;
+    color: white;
+    border-color: #7c3aed;
+  }
+  
+  .buttonBlue {
+    background: #3b82f6;
+    color: white;
+    border-color: #3b82f6;
+  }
+  
+  .buttonGray {
+    background: #6b7280;
+    color: white;
+    border-color: #6b7280;
+  }
+  
+  .settingsButton {
+    padding: 8px;
+    background: #f9fafb;
+    border-color: #e5e7eb;
+  }
+  
+  .buttonDisabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  
+  .buttonDisabled:hover {
+    transform: none;
+    box-shadow: none;
+  }
+  
+  .spinner {
+    animation: spin 1s linear infinite;
+  }
+  
+  @keyframes spin {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  
+  .emptyState {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 40px 20px;
+    color: #6b7280;
+  }
+  
+  .emptyStateIcon {
+    margin-bottom: 16px;
+    opacity: 0.5;
+  }
+  
+  .emptyStateTitle {
+    font-size: 18px;
+    font-weight: 600;
+    color: #374151;
+    margin: 0 0 8px 0;
+  }
+  
+  .emptyStateText {
+    font-size: 14px;
+    margin: 0;
+    line-height: 1.5;
+  }
+  
+  .error {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #dc2626;
+    padding: 12px 16px;
+    border-radius: 8px;
+    margin-bottom: 16px;
+  }
+  
+  .errorText {
+    font-size: 14px;
+  }
+  
+  /* Events */
+  .eventsContainer {
+    margin-top: 24px;
+  }
+  
+  .eventsTitle {
+    font-size: 18px;
+    font-weight: 600;
+    color: #1f2937;
+    margin: 0 0 16px 0;
+  }
+  
+  .eventCard {
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 12px;
+    background: #fafafa;
+    transition: background-color 0.2s ease;
+  }
+  
+  .eventCard:hover {
+    background: #f3f4f6;
+  }
+  
+  .eventContent {
+    width: 100%;
+  }
+  
+  .eventTitle {
+    font-size: 16px;
+    font-weight: 600;
+    color: #1f2937;
+    margin: 0 0 8px 0;
+  }
+  
+  .eventDetails {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  
+  .eventDetail {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    color: #6b7280;
+  }
+  
+  .eventLocation {
+    color: #059669;
+  }
+  
+  .eventDescription {
+    font-size: 14px;
+    color: #6b7280;
+    margin: 8px 0 0 0;
+    line-height: 1.4;
+  }
+  
+  .eventsMore {
+    text-align: center;
+    font-size: 14px;
+    color: #6b7280;
+    margin-top: 16px;
+  }
+  
+  /* Free Time Slots */
+  .freeTimeList {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  
+  .freeTimeItem {
+    font-size: 14px;
+    color: #374151;
+    padding: 8px 12px;
+    background: #f0f9ff;
+    border-radius: 6px;
+    border-left: 3px solid #3b82f6;
+  }
+  
+  .freeTimeDate {
+    font-weight: 600;
+  }
+  
+  .freeTimeDuration {
+    color: #6b7280;
+    font-size: 12px;
+  }
+  
+  /* AI Advice */
+  .adviceContainer {
+    margin-top: 24px;
+  }
+  
+  .advicePanel {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 20px;
+    border-radius: 12px;
+    margin-bottom: 24px;
+  }
+  
+  .advicePanelTitle {
+    font-size: 18px;
+    font-weight: 600;
+    margin: 0 0 12px 0;
+  }
+  
+  .advicePanelText {
+    font-size: 14px;
+    line-height: 1.6;
+    margin: 0;
+    opacity: 0.95;
+  }
+  
+  .adviceSection {
+    margin-bottom: 24px;
+  }
+  
+  .adviceSectionTitle {
+    font-size: 18px;
+    font-weight: 600;
+    color: #1f2937;
+    margin: 0 0 16px 0;
+  }
+  
+  .timeSlot {
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 16px;
+    background: #fafafa;
+  }
+  
+  .timeSlotHeader {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #e5e7eb;
+  }
+  
+  .timeSlotTitle {
+    font-weight: 600;
+    color: #1f2937;
+  }
+  
+  .timeSlotDuration {
+    color: #6b7280;
+    font-size: 14px;
+  }
+  
+  .suggestions {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  
+  .suggestion {
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 16px;
+  }
+  
+  .suggestionHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 12px;
+    gap: 12px;
+  }
+  
+  .suggestionTitle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+  }
+  
+  .suggestionName {
+    font-weight: 600;
+    color: #1f2937;
+  }
+  
+  .suggestionTime {
+    color: #6b7280;
+    font-size: 12px;
+    background: #f3f4f6;
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+  
+  .suggestionActions {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  
+  .feedbackButton {
+    padding: 6px;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background: white;
+  }
+  
+  .feedbackButtonPositive:hover {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #16a34a;
+  }
+  
+  .feedbackButtonNegative:hover {
+    background: #fef2f2;
+    border-color: #dc2626;
+    color: #dc2626;
+  }
+  
+  .suggestionDescription {
+    font-size: 14px;
+    color: #6b7280;
+    line-height: 1.5;
+    margin: 0 0 12px 0;
+  }
+  
+  .suggestionCategory {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  
+  .categoryLabel {
+    font-size: 12px;
+    color: #6b7280;
+  }
+  
+  .categoryTag {
+    font-size: 12px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-weight: 500;
+  }
+  
+  .categoryProductivity {
+    background: #dbeafe;
+    color: #1d4ed8;
+  }
+  
+  .categoryHealth {
+    background: #dcfce7;
+    color: #16a34a;
+  }
+  
+  .categoryLearning {
+    background: #ede9fe;
+    color: #7c3aed;
+  }
+  
+  .categorySocial {
+    background: #fef3c7;
+    color: #d97706;
+  }
+  
+  .categoryRelaxation {
+    background: #fce7f3;
+    color: #be185d;
+  }
+  
+  .categoryWellness {
+    background: #fee2e2;
+    color: #dc2626;
+  }
+  
+  /* User Preferences */
+  .preferencesPanel {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 24px;
+  }
+  
+  .preferencesTitle {
+    font-size: 16px;
+    font-weight: 600;
+    color: #1f2937;
+    margin: 0 0 16px 0;
+  }
+  
+  .preferencesGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  
+  .preferenceItem {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+  }
+  
+  .preferenceBar {
+    flex: 1;
+    height: 6px;
+    background: #e5e7eb;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  
+  .preferenceProgress {
+    height: 100%;
+    background: linear-gradient(90deg, #ef4444 0%, #eab308 50%, #22c55e 100%);
+    transition: width 0.3s ease;
+  }
+  
+  .preferenceScore {
+    font-size: 12px;
+    color: #6b7280;
+    font-weight: 500;
+    min-width: 35px;
+    text-align: right;
+  }
+  
+  .preferenceNote {
+    font-size: 12px;
+    color: #6b7280;
+    margin: 0;
+    text-align: center;
+  }
+  
+  /* Learning Panel */
+  .learningPanel {
+    background: linear-gradient(135deg, #f0f9ff 0%, #e0e7ff 100%);
+    border: 1px solid #c7d2fe;
+    border-radius: 8px;
+    padding: 20px;
+    margin-top: 24px;
+  }
+  
+  .learningTitle {
+    font-size: 16px;
+    font-weight: 600;
+    color: #1e40af;
+    margin: 0 0 12px 0;
+  }
+  
+  .learningText {
+    font-size: 14px;
+    color: #1e40af;
+    line-height: 1.5;
+  }
+  
+  .learningTags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  
+  .learningTag {
+    background: #3b82f6;
+    color: white;
+    padding: 4px 12px;
+    border-radius: 16px;
+    font-size: 12px;
+    font-weight: 500;
+  }

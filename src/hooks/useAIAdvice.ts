@@ -1,0 +1,151 @@
+import { useState } from 'react';
+import { GeminiAdvice, FreeTimeSlot, UserPreferences, TimeOfDay } from '../types/calendar';
+
+export const useAIAdvice = () => {
+  const [geminiAdvice, setGeminiAdvice] = useState<GeminiAdvice | null>(null);
+  const [loadingAdvice, setLoadingAdvice] = useState<boolean>(false);
+  const [error, setError] = useState<string>('');
+
+  const GEMINI_API_KEY = process.env.NEXT_PUBLIC_GEMINI_API_KEY;
+
+  const getTimeOfDay = (date: Date): TimeOfDay => {
+    const hour = date.getHours();
+    if (hour < 12) return 'morning';
+    if (hour < 18) return 'afternoon';
+    return 'evening';
+  };
+
+  const createPromptForGemini = (
+    freeTimeSlots: FreeTimeSlot[], 
+    userPreferences: UserPreferences
+  ): string => {
+    const freeTimeSummary = freeTimeSlots.map(slot => {
+      const startTime = slot.start.toLocaleString('ja-JP');
+      const endTime = slot.end.toLocaleString('ja-JP');
+      const timeOfDay = getTimeOfDay(slot.start);
+      return `${startTime} - ${endTime} (${slot.duration}分, ${timeOfDay})`;
+    }).join('\n');
+
+    // ユーザーの好みを考慮したプロンプト
+    const preferenceText = Object.keys(userPreferences.categories).length > 0 
+      ? `\n\nユーザーの好み (スコア: -1=嫌い, 1=好き):\n${Object.entries(userPreferences.categories)
+          .map(([category, data]) => `${category}: ${data.score.toFixed(2)} (選択回数: ${data.frequency})`)
+          .join('\n')}`
+      : '\n\nユーザーの好みデータなし（初回利用）';
+
+    return `以下の空き時間に基づいて、生産的で実行可能な活動を提案してください。
+
+空き時間:
+${freeTimeSummary}
+${preferenceText}
+
+**重要**: 回答は必ず以下のJSON形式のみで返してください。マークダウンやコードブロック（\`\`\`）は使用しないでください。
+
+{
+  "freeTimeSlots": [
+    {
+      "timeSlot": "時間帯",
+      "duration": "時間の長さ",
+      "suggestions": [
+        {
+          "title": "活動名",
+          "description": "詳細説明",
+          "category": "productivity|health|learning|social|relaxation|wellness",
+          "estimatedTime": "所要時間"
+        }
+      ]
+    }
+  ],
+  "summary": "全体的なアドバイス"
+}
+
+カテゴリー:
+- productivity: 仕事・作業効率化
+- health: 運動・健康管理
+- learning: 学習・スキルアップ
+- social: 人との交流
+- relaxation: リラックス・休息
+- wellness: メンタルヘルス・瞑想
+
+ユーザーの好みがある場合は、それを考慮して提案してください。JSON形式のみで回答してください。`;
+  };
+
+  const getAdviceFromGemini = async (
+    freeTimeSlots: FreeTimeSlot[], 
+    userPreferences: UserPreferences
+  ): Promise<void> => {
+    if (!GEMINI_API_KEY || freeTimeSlots.length === 0) {
+      setError('APIキーが設定されていないか、空き時間がありません');
+      return;
+    }
+
+    setLoadingAdvice(true);
+    setError('');
+
+    try {
+      const prompt = createPromptForGemini(freeTimeSlots, userPreferences);
+      
+      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent?key=${GEMINI_API_KEY}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [
+                {
+                  text: prompt
+                }
+              ]
+            }
+          ]
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`Gemini API エラー: ${response.status}`);
+      }
+
+      const data = await response.json();
+      const rawText = data.candidates[0].content.parts[0].text;
+      
+      // マークダウンのコードブロックを除去
+      const cleanedText = rawText
+        .replace(/```json\n?/g, '')
+        .replace(/```\n?/g, '')
+        .trim();
+      
+      console.log('Gemini応答:', cleanedText);
+      
+      try {
+        const advice = JSON.parse(cleanedText);
+        setGeminiAdvice(advice);
+      } catch (parseError) {
+        console.error('JSON解析エラー:', parseError);
+        console.error('解析対象テキスト:', cleanedText);
+        setError('AIからの応答を解析できませんでした。もう一度お試しください。');
+      }
+      
+    } catch (error) {
+      console.error('Gemini API エラー:', error);
+      setError('AIアドバイスの取得に失敗しました');
+    } finally {
+      setLoadingAdvice(false);
+    }
+  };
+
+  const clearAdvice = () => {
+    setGeminiAdvice(null);
+    setError('');
+  };
+
+  return {
+    geminiAdvice,
+    loadingAdvice,
+    error,
+    getAdviceFromGemini,
+    clearAdvice,
+    getTimeOfDay,
+  };
+};
