@@ -251,6 +251,19 @@
   background-color: #f9fafb;
 }
 
+.eventCardPast {
+  border: 1px solid #d1d5db;
+  border-radius: 0.5rem;
+  padding: 1rem;
+  transition: background-color 0.2s;
+  background-color: #f3f4f6;
+  opacity: 0.7;
+}
+
+.eventCardPast:hover {
+  background-color: #e5e7eb;
+}
+
 .eventHeader {
   display: flex;
   align-items: flex-start;
@@ -267,12 +280,36 @@
   margin-bottom: 0.5rem;
 }
 
+.eventTitlePast {
+  font-weight: 500;
+  color: #6b7280;
+  margin-bottom: 0.5rem;
+  text-decoration: line-through;
+}
+
 .eventDetails {
   display: flex;
   align-items: center;
   gap: 1rem;
   font-size: 0.875rem;
   color: #6b7280;
+}
+
+.eventDetailsPast {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  font-size: 0.875rem;
+  color: #9ca3af;
+}
+
+.pastLabel {
+  font-size: 0.75rem;
+  background-color: #f3f4f6;
+  color: #6b7280;
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.25rem;
+  border: 1px solid #d1d5db;
 }
 
 .eventDetail {

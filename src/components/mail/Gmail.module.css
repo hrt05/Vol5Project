@@ -1,0 +1,760 @@
+/* src/components/Gmail.module.css */
+
+
+
+
+/* コンテナ */
+.container {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+  background-color: #ffffff;
+}
+
+/* ヘッダー */
+.header {
+  margin-bottom: 2rem;
+  position: relative;
+}
+
+.backButton {
+  position: absolute;
+  top: 0;
+  left: 0;
+  background: #f3f4f6;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 14px;
+  color: #374151;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.backButton:hover {
+  background: #e5e7eb;
+  transform: translateY(-1px);
+}
+
+.loadingContainer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 50vh;
+  color: #6b7280;
+}
+
+.spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid #e5e7eb;
+  border-top: 3px solid #3b82f6;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin-bottom: 12px;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.title {
+  font-size: 1.875rem;
+  font-weight: 700;
+  color: #1f2937;
+  margin-bottom: 0.5rem;
+  display: flex;
+  align-items: center;
+}
+
+.titleIcon {
+  margin-right: 0.75rem;
+  color: #2563eb;
+}
+
+.subtitle {
+  color: #6b7280;
+}
+
+/* 認証セクション */
+.authSection {
+  background-color: #f9fafb;
+  border-radius: 0.5rem;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.authTitle {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+}
+
+.signInButton {
+  background-color: #dc2626;
+  color: #ffffff;
+  padding: 0.5rem 1.5rem;
+  border-radius: 0.5rem;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.signInButton:hover {
+  background-color: #b91c1c;
+}
+
+.authSuccess {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.authStatus {
+  display: flex;
+  align-items: center;
+  color: #059669;
+}
+
+.authIcon {
+  margin-right: 0.5rem;
+}
+
+.signOutButton {
+  background-color: #4b5563;
+  color: #ffffff;
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  width: fit-content;
+}
+
+.signOutButton:hover {
+  background-color: #374151;
+}
+
+/* エラーメッセージ */
+.errorMessage {
+  border: 1px solid #fca5a5;
+  border-radius: 0.5rem;
+  padding: 1rem;
+  margin-bottom: 1.5rem;
+  display: flex;
+  align-items: flex-start;
+  background-color: #fef2f2;
+  color: #b91c1c;
+}
+
+.successMessage {
+  background-color: #f0fdf4;
+  border-color: #bbf7d0;
+  color: #166534;
+}
+
+.errorIcon {
+  margin-right: 0.75rem;
+  flex-shrink: 0;
+  margin-top: 0.25rem;
+}
+
+.successMessage .errorIcon {
+  color: #059669;
+}
+
+/* メール取得セクション */
+.fetchSection {
+  margin-bottom: 1.5rem;
+}
+
+.fetchButton {
+  background-color: #2563eb;
+  color: #ffffff;
+  padding: 0.75rem 1.5rem;
+  border-radius: 0.5rem;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  display: flex;
+  align-items: center;
+}
+
+.fetchButton:hover {
+  background-color: #1d4ed8;
+}
+
+.fetchButton:disabled {
+  background-color: #9ca3af;
+  cursor: not-allowed;
+}
+
+.fetchIcon {
+  margin-right: 0.5rem;
+}
+
+.spinning {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* 検索セクション */
+.searchSection {
+  margin-bottom: 1.5rem;
+}
+
+.searchInputWrapper {
+  position: relative;
+}
+
+.searchIcon {
+  position: absolute;
+  top: 50%;
+  left: 0.75rem;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.searchIconSvg {
+  height: 1.25rem;
+  width: 1.25rem;
+  color: #9ca3af;
+}
+
+.searchInput {
+  display: block;
+  width: 100%;
+  padding: 0.75rem 2.5rem 0.75rem 2.5rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  box-sizing: border-box;
+}
+
+.searchInput:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+}
+
+.clearButton {
+  position: absolute;
+  top: 50%;
+  right: 0.75rem;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: #9ca3af;
+  cursor: pointer;
+}
+
+.clearButton:hover {
+  color: #6b7280;
+}
+
+.clearIcon {
+  height: 1.25rem;
+  width: 1.25rem;
+}
+
+.searchResults {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  color: #4b5563;
+}
+
+.filterApplied {
+  margin-left: 0.5rem;
+  color: #6b7280;
+}
+
+/* フィルターセクション */
+.filterSection {
+  margin-bottom: 1.5rem;
+  background-color: #f9fafb;
+  border-radius: 0.5rem;
+  padding: 1rem;
+}
+
+.filterTitle {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #374151;
+  margin-bottom: 0.75rem;
+}
+
+.filterControls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+}
+
+.priorityFilter {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.filterLabel {
+  font-size: 0.875rem;
+  color: #4b5563;
+}
+
+.priorityButtons {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.priorityButton {
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  border: 1px solid #d1d5db;
+  background-color: #ffffff;
+  color: #4b5563;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.priorityButton:hover {
+  background-color: #f9fafb;
+}
+
+.priorityButtonActive {
+  background-color: #dbeafe;
+  color: #1e40af;
+  border-color: #bfdbfe;
+}
+
+.priorityButtonHigh {
+  /* 緊急ボタン用のベーススタイル */
+}
+
+.priorityButtonHighActive {
+  background-color: #fee2e2;
+  color: #991b1b;
+  border-color: #fca5a5;
+}
+
+.priorityButtonMedium {
+  /* 中ボタン用のベーススタイル */
+}
+
+.priorityButtonMediumActive {
+  background-color: #fef3c7;
+  color: #92400e;
+  border-color: #fcd34d;
+}
+
+.priorityButtonLow {
+  /* 通常ボタン用のベーススタイル */
+}
+
+.priorityButtonLowActive {
+  background-color: #dbeafe;
+  color: #1e40af;
+  border-color: #bfdbfe;
+}
+
+.completedFilter {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.checkboxLabel {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.checkbox {
+  border-radius: 0.25rem;
+  border: 1px solid #d1d5db;
+  color: #2563eb;
+}
+
+.checkbox:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+}
+
+.checkboxText {
+  margin-left: 0.5rem;
+  font-size: 0.875rem;
+  color: #4b5563;
+}
+
+.stats {
+  display: flex;
+  gap: 1rem;
+  font-size: 0.75rem;
+  color: #6b7280;
+  margin-left: auto;
+}
+
+/* タブセクション */
+.tabSection {
+  margin-bottom: 1.5rem;
+}
+
+.tabButtons {
+  display: flex;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.tabButton {
+  padding: 0.75rem 1.5rem;
+  font-weight: 500;
+  border: none;
+  background: none;
+  color: #6b7280;
+  cursor: pointer;
+  transition: color 0.2s;
+  display: flex;
+  align-items: center;
+}
+
+.tabButton:hover {
+  color: #374151;
+}
+
+.tabButtonActive {
+  color: #2563eb;
+  border-bottom: 2px solid #2563eb;
+}
+
+.tabIcon {
+  margin-right: 0.5rem;
+}
+
+/* コンテンツ */
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.contentTitle {
+  font-size: 1.25rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+}
+
+.contentTitleIcon {
+  margin-right: 0.5rem;
+}
+
+.searchInfo {
+  font-size: 0.875rem;
+  color: #6b7280;
+  margin-left: 0.5rem;
+}
+
+.loadingMessage {
+  color: #6b7280;
+  text-align: center;
+  padding: 2rem 0;
+}
+
+.noResults {
+  text-align: center;
+  padding: 2rem 0;
+}
+
+.noResultsIcon {
+  margin: 0 auto 1rem;
+  color: #9ca3af;
+}
+
+.noTasks {
+  text-align: center;
+  padding: 2rem 0;
+}
+
+.noTasksIcon {
+  margin: 0 auto 1rem;
+  color: #059669;
+}
+
+.noEmails {
+  color: #6b7280;
+  text-align: center;
+  padding: 2rem 0;
+}
+
+/* メールカード */
+.emailCard {
+  border: 1px solid #e5e7eb;
+  border-radius: 0.5rem;
+  padding: 1rem;
+  transition: box-shadow 0.2s;
+}
+
+.emailCard:hover {
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.emailHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+
+.emailSubject {
+  font-weight: 600;
+  font-size: 1.125rem;
+  color: #1f2937;
+  flex: 1;
+}
+
+.emailDate {
+  display: flex;
+  align-items: center;
+  color: #6b7280;
+  font-size: 0.875rem;
+  margin-left: 1rem;
+  white-space: nowrap;
+}
+
+.emailDateIcon {
+  margin-right: 0.25rem;
+}
+
+.emailFrom {
+  display: flex;
+  align-items: center;
+  color: #4b5563;
+  font-size: 0.875rem;
+  margin-bottom: 0.5rem;
+}
+
+.emailFromIcon {
+  margin-right: 0.25rem;
+}
+
+.emailSnippet {
+  color: #374151;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+/* タスクカード */
+.taskCard {
+  border: 1px solid #e5e7eb;
+  border-radius: 0.5rem;
+  padding: 1rem;
+  transition: all 0.2s;
+  background-color: #ffffff;
+}
+
+.taskCard:hover {
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.taskCardCompleted {
+  background-color: #f9fafb;
+  opacity: 0.75;
+}
+
+.taskHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.taskHeaderLeft {
+  display: flex;
+  align-items: flex-start;
+  flex: 1;
+}
+
+.taskCheckbox {
+  flex-shrink: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 0.25rem;
+  border: 2px solid #d1d5db;
+  margin-right: 0.75rem;
+  margin-top: 0.125rem;
+  transition: all 0.2s;
+  background: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.taskCheckbox:hover {
+  border-color: #059669;
+}
+
+.taskCheckboxCompleted {
+  background-color: #059669;
+  border-color: #059669;
+  color: #ffffff;
+}
+
+.taskCheckboxIcon {
+  width: 100%;
+  height: 100%;
+}
+
+.taskInfo {
+  flex: 1;
+}
+
+.taskTitleRow {
+  display: flex;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.taskPriority {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.5rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  margin-right: 0.75rem;
+}
+
+.priorityHigh {
+  color: #dc2626;
+  background-color: #fef2f2;
+}
+
+.priorityMedium {
+  color: #d97706;
+  background-color: #fffbeb;
+}
+
+.priorityLow {
+  color: #2563eb;
+  background-color: #eff6ff;
+}
+
+.taskPriorityIcon {
+  margin-right: 0.25rem;
+}
+
+.taskSubject {
+  font-weight: 600;
+  font-size: 1.125rem;
+  color: #1f2937;
+}
+
+.taskSubjectCompleted {
+  color: #6b7280;
+  text-decoration: line-through;
+}
+
+.taskDate {
+  display: flex;
+  align-items: center;
+  color: #6b7280;
+  font-size: 0.875rem;
+  margin-left: 1rem;
+  white-space: nowrap;
+}
+
+.taskDateIcon {
+  margin-right: 0.25rem;
+}
+
+.taskFrom {
+  display: flex;
+  align-items: center;
+  font-size: 0.875rem;
+  margin-bottom: 0.5rem;
+  margin-left: 2rem;
+  color: #4b5563;
+}
+
+.taskFromCompleted {
+  color: #9ca3af;
+}
+
+.taskFromIcon {
+  margin-right: 0.25rem;
+}
+
+.taskSnippet {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  margin-left: 2rem;
+  color: #374151;
+}
+
+.taskSnippetCompleted {
+  color: #9ca3af;
+}
+
+.taskCompletedBadge {
+  margin-left: 2rem;
+  margin-top: 0.5rem;
+}
+
+.taskCompletedBadgeText {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.5rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  background-color: #dcfce7;
+  color: #166534;
+}
+
+.taskCompletedBadgeIcon {
+  margin-right: 0.25rem;
+}
+
+/* ハイライト */
+.highlight {
+  background-color: #fef3c7;
+  padding: 0.125rem;
+  border-radius: 0.25rem;
+}
+
+/* レスポンシブ対応 */
+@media (max-width: 768px) {
+  .container {
+    padding: 1rem;
+  }
+  
+  .emailHeader,
+  .taskHeader {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .emailDate,
+  .taskDate {
+    margin-left: 0;
+    margin-top: 0.5rem;
+  }
+  
+  .filterControls {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .stats {
+    margin-left: 0;
+    margin-top: 1rem;
+  }
+}

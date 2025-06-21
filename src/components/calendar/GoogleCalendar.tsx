@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useSession } from 'next-auth/react';
+import { useRouter } from 'next/navigation';
 import { CalendarEvent, FreeTimeSlot, CalendarEventResource } from '@/types/calendar';
 import { CATEGORY_COLORS } from '@/constants/calendar';
 import { useGoogleAuth } from '@/hooks/useGoogleAuth';
@@ -12,6 +14,8 @@ import AIAdviceSection from './AIAdviceSection';
 import styles from './GoogleCalendar.module.css';
 
 const GoogleCalendar: React.FC = () => {
+  const { data: session, status } = useSession();
+  const router = useRouter();
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [freeTimeSlots, setFreeTimeSlots] = useState<FreeTimeSlot[]>([]);
   const [showPreferences, setShowPreferences] = useState<boolean>(false);
@@ -20,14 +24,21 @@ const GoogleCalendar: React.FC = () => {
   const [syncGroups, setSyncGroups] = useState<Array<{id: string; name: string}>>([]);
   const [selectedSyncGroup, setSelectedSyncGroup] = useState<string>('');
 
+  // 認証チェック
+  useEffect(() => {
+    if (status === 'unauthenticated') {
+      router.push('/?error=authentication_required');
+    } else if (status === 'authenticated' && session && !session.accessToken) {
+      router.push('/?error=token_expired');
+    }
+  }, [status, router, session]);
+
   const {
     isSignedIn,
     loading,
     error: authError,
     setError: setAuthError,
     initializeGapi,
-    handleAuthClick,
-    handleSignoutClick,
     fetchMonthEvents,
   } = useGoogleAuth();
 
@@ -37,7 +48,6 @@ const GoogleCalendar: React.FC = () => {
     error: geminiError,
     setError: setGeminiError,
     getAdviceFromGemini,
-    setGeminiAdvice,
   } = useGeminiAdvice();
 
   const {
@@ -74,6 +84,7 @@ const GoogleCalendar: React.FC = () => {
 
   const handleFetchEvents = async () => {
     try {
+      console.log('アクセストークン確認:', session?.accessToken ? 'あり' : 'なし');
       const fetchedEvents = await fetchMonthEvents();
       setEvents(fetchedEvents);
       
@@ -88,11 +99,8 @@ const GoogleCalendar: React.FC = () => {
     getAdviceFromGemini(freeTimeSlots, userPreferences);
   };
 
-  const handleSignout = () => {
-    handleSignoutClick();
-    setEvents([]);
-    setFreeTimeSlots([]);
-    setGeminiAdvice(null);
+  const handleBackToHome = () => {
+    router.push('/');
   };
 
   const getCategoryColor = (category: string): string => {
@@ -197,8 +205,24 @@ const GoogleCalendar: React.FC = () => {
 
   const combinedError = authError || geminiError;
 
+  // ローディング中の表示
+  if (status === 'loading') {
+    return (
+      <div className={styles.loadingContainer}>
+        <div className={styles.spinner}></div>
+        <p>認証情報を確認中...</p>
+      </div>
+    );
+  }
+
   return (
     <div className={styles.container}>
+      <div className={styles.header}>
+        <button onClick={handleBackToHome} className={styles.backButton}>
+          ← ホームに戻る
+        </button>
+        <h1>Google Calendar</h1>
+      </div>
       <div className={styles.grid}>
         <CalendarSection
           events={events}
@@ -208,8 +232,6 @@ const GoogleCalendar: React.FC = () => {
           userPreferences={userPreferences}
           showPreferences={showPreferences}
           onTogglePreferences={() => setShowPreferences(!showPreferences)}
-          onAuthClick={handleAuthClick}
-          onSignoutClick={handleSignout}
           onRefreshEvents={handleFetchEvents}
           formatTime={formatTime}
           formatDate={formatDate}
