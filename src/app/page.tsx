@@ -3,8 +3,9 @@
 import { useSearchParams } from 'next/navigation';
 import AuthButton from "@/components/auth/AuthButton";
 import styles from "./page.module.css";
+import { Suspense } from 'react';
 
-export default function Home() {
+function HomeContent() {
   const searchParams = useSearchParams();
   const error = searchParams.get('error');
 
@@ -24,5 +25,13 @@ export default function Home() {
         <AuthButton />
       </div>
     </div>
+  );
+}
+
+export default function Home() {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <HomeContent />
+    </Suspense>
   );
 }
