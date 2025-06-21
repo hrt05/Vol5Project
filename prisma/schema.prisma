@@ -65,6 +65,10 @@ model User {
   groupMembers  GroupMember[]
   groupEvents   GroupEvent[]
   groupEmails   GroupEmail[]
+  
+  // ★ グループチャット機能のリレーション
+  groupChatMessages GroupChatMessage[]
+  messageReactions  MessageReaction[]
 }
 
 // ★ AIチャット履歴を保存するモデル
@@ -93,6 +97,9 @@ model Group {
   events      GroupEvent[]
   emails      GroupEmail[]
   invites     GroupInvite[]
+  
+  // ★ グループチャット機能のリレーション
+  chat        GroupChat?
 }
 
 model GroupMember {
@@ -170,4 +177,49 @@ model GroupEmail {
   user        User  @relation(fields: [userId], references: [id], onDelete: Cascade)
   
   @@unique([gmailId, userId, groupId])
+}
+
+// ★ グループチャット機能のモデル群
+
+// グループチャットルーム（グループごとに1つ）
+model GroupChat {
+  id          String   @id @default(cuid())
+  groupId     String   @unique
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  group       Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  messages    GroupChatMessage[]
+}
+
+// チャットメッセージ
+model GroupChatMessage {
+  id          String   @id @default(cuid())
+  chatId      String
+  userId      String
+  messageType String   @default("text") // "text", "sticker", "calendar_proposal", "system"
+  content     String   @db.Text
+  metadata    Json?    // スタンプID、日程提案データなど
+  isEdited    Boolean  @default(false)
+  editedAt    DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  chat        GroupChat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reactions   MessageReaction[]
+}
+
+// メッセージリアクション（いいね、絵文字など）
+model MessageReaction {
+  id        String   @id @default(cuid())
+  messageId String
+  userId    String
+  emoji     String   // "👍", "❤️", "😄" など
+  createdAt DateTime @default(now())
+  
+  message   GroupChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@unique([messageId, userId, emoji])
 }
