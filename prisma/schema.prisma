@@ -58,6 +58,11 @@ model User {
 
   // ★ AIチャット履歴とのリレーションを追加
   chats         Chat[]
+  
+  // ★ グループカレンダー機能のリレーション
+  ownedGroups   Group[]      @relation("GroupOwner")
+  groupMembers  GroupMember[]
+  groupEvents   GroupEvent[]
 }
 
 // ★ AIチャット履歴を保存するモデル
@@ -70,4 +75,69 @@ model Chat {
   // どのユーザーのチャットかを示すリレーション
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ★ グループ管理モデル
+model Group {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  ownerId     String
+  owner       User     @relation("GroupOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  
+  members     GroupMember[]
+  events      GroupEvent[]
+  invites     GroupInvite[]
+}
+
+model GroupMember {
+  id       String   @id @default(cuid())
+  groupId  String
+  userId   String
+  role     String   // "admin", "member", "viewer"
+  joinedAt DateTime @default(now())
+  
+  group    Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user     User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@unique([groupId, userId])
+}
+
+model GroupInvite {
+  id        String   @id @default(cuid())
+  groupId   String
+  email     String
+  token     String   @unique
+  role      String   @default("member")
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  
+  group     Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  
+  @@unique([groupId, email])
+}
+
+// ★ カレンダーイベントの保存モデル
+model GroupEvent {
+  id            String   @id @default(cuid())
+  googleEventId String?
+  groupId       String
+  userId        String
+  title         String
+  description   String?
+  startTime     DateTime
+  endTime       DateTime
+  location      String?
+  isAllDay      Boolean  @default(false)
+  visibility    String   @default("public") // "public", "private", "title_only"
+  color         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  group         Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user          User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@unique([googleEventId, userId, groupId])
 }

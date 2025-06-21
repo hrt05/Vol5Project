@@ -1,36 +1,31 @@
 import type { NextAuthOptions } from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
+import { PrismaAdapter } from "@next-auth/prisma-adapter";
+import { PrismaClient } from "@prisma/client";
+
+const prisma = new PrismaClient();
 
 export const authOptions: NextAuthOptions = {
+  adapter: PrismaAdapter(prisma),
   providers: [
     GoogleProvider({
       clientId: process.env.GOOGLE_CLIENT_ID as string,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
     }),
   ],
-  pages: { // 1⃣
+  pages: {
     signIn: "/login",
   },
-  session: { // 2⃣
-    strategy: "jwt",
+  session: {
+    strategy: "database",
   },
   callbacks: {
-    jwt: ({ token, user }) => { // 3⃣
-      if (user) {
-        const u = user as unknown as any;
-        return {
-          ...token,
-          id: u.id,
-        };
-      }
-      return token;
-    },
-    session: ({ session, token }) => { // 4⃣
+    session: ({ session, user }) => {
       return {
         ...session,
         user: {
           ...session.user,
-          id: token.id,
+          id: user.id,
         },
       };
     },

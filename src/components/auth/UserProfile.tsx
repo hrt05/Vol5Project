@@ -2,6 +2,7 @@
 
 import { signOut } from "next-auth/react";
 import type { Session } from "next-auth";
+import Image from "next/image";
 import styles from "@/app/page.module.css";
 
 type UserProfileProps = {
@@ -18,9 +19,11 @@ export default function UserProfile({ session }: UserProfileProps) {
       <div className={styles.userInfo}>
         {/* userImageが存在する場合にのみ<img>タグを描画する */}
         {userImage ? (
-          <img
-            src={userImage} // ここでは userImage が null になることはないので || "" は不要
+          <Image
+            src={userImage}
             alt="プロフィール画像"
+            width={80}
+            height={80}
             className={styles.avatar}
           />
         ) : (
@@ -29,7 +32,7 @@ export default function UserProfile({ session }: UserProfileProps) {
             <span>{session.user?.name?.charAt(0)}</span>
           </div>
         )}
-        <div className={styles.userTetails}>
+        <div className={styles.userDetails}>
           <p className={styles.userName}>{session.user?.name}</p>
           <p className={styles.userEmail}>{session.user?.email}</p>
         </div>
