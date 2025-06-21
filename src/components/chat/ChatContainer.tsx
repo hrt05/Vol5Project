@@ -1,0 +1,311 @@
+'use client';
+
+import { useState, useEffect, useRef } from 'react';
+import MessageList from './MessageList';
+import MessageInput from './MessageInput';
+
+interface ChatMessage {
+  id: string;
+  content: string;
+  messageType: string;
+  metadata?: Record<string, unknown>;
+  isEdited: boolean;
+  editedAt?: string;
+  createdAt: string;
+  user: {
+    id: string;
+    name: string;
+    image?: string;
+  };
+  reactions: Array<{
+    id: string;
+    emoji: string;
+    user: {
+      id: string;
+      name: string;
+    };
+  }>;
+}
+
+interface ChatData {
+  id: string;
+  groupId: string;
+  messages: ChatMessage[];
+  group: {
+    id: string;
+    name: string;
+    description?: string;
+  };
+}
+
+interface ChatContainerProps {
+  groupId: string;
+  groupName: string;
+}
+
+export default function ChatContainer({ groupId, groupName }: ChatContainerProps) {
+  const [, setChatData] = useState<ChatData | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const [lastMessageTime, setLastMessageTime] = useState<string | null>(null);
+
+  // メッセージ一覧の最下部にスクロール
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  // チャットデータを初回取得
+  const fetchChatData = async () => {
+    try {
+      const response = await fetch(`/api/groups/${groupId}/chat`);
+      if (!response.ok) {
+        throw new Error('チャットデータの取得に失敗しました');
+      }
+      
+      const data = await response.json();
+      setChatData(data.chat);
+      setMessages(data.chat.messages || []);
+      
+      if (data.chat.messages.length > 0) {
+        setLastMessageTime(data.chat.messages[data.chat.messages.length - 1].createdAt);
+      }
+    } catch (error) {
+      console.error('Chat fetch error:', error);
+      setError('チャットの読み込みに失敗しました');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // 新しいメッセージをポーリングで取得
+  const pollNewMessages = async () => {
+    if (!lastMessageTime) return;
+
+    try {
+      const response = await fetch(
+        `/api/groups/${groupId}/chat/messages?since=${encodeURIComponent(lastMessageTime)}&limit=20`
+      );
+      
+      if (response.ok) {
+        const data = await response.json();
+        if (data.messages && data.messages.length > 0) {
+          setMessages(prev => [...prev, ...data.messages]);
+          setLastMessageTime(data.messages[data.messages.length - 1].createdAt);
+          
+          // 新しいメッセージがあったらスクロール
+          setTimeout(() => scrollToBottom(), 100);
+        }
+      }
+    } catch (error) {
+      console.error('Polling error:', error);
+    }
+  };
+
+  // メッセージ送信
+  const sendMessage = async (content: string, messageType: string = 'text', metadata?: Record<string, unknown>) => {
+    if (!content.trim() || sending) return;
+
+    setSending(true);
+    try {
+      const response = await fetch(`/api/groups/${groupId}/chat/messages`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          content: content.trim(),
+          messageType,
+          metadata
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('メッセージの送信に失敗しました');
+      }
+
+      const data = await response.json();
+      setMessages(prev => [...prev, data.message]);
+      setLastMessageTime(data.message.createdAt);
+      
+      // 送信後スクロール
+      setTimeout(() => scrollToBottom(), 100);
+    } catch (error) {
+      console.error('Message send error:', error);
+      setError('メッセージの送信に失敗しました');
+    } finally {
+      setSending(false);
+    }
+  };
+
+  // メッセージ編集
+  const editMessage = async (messageId: string, newContent: string) => {
+    try {
+      const response = await fetch(`/api/groups/${groupId}/chat/messages/${messageId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ content: newContent }),
+      });
+
+      if (!response.ok) {
+        throw new Error('メッセージの編集に失敗しました');
+      }
+
+      const data = await response.json();
+      setMessages(prev => 
+        prev.map(msg => msg.id === messageId ? data.message : msg)
+      );
+    } catch (error) {
+      console.error('Message edit error:', error);
+      setError('メッセージの編集に失敗しました');
+    }
+  };
+
+  // メッセージ削除
+  const deleteMessage = async (messageId: string) => {
+    try {
+      const response = await fetch(`/api/groups/${groupId}/chat/messages/${messageId}`, {
+        method: 'DELETE',
+      });
+
+      if (!response.ok) {
+        throw new Error('メッセージの削除に失敗しました');
+      }
+
+      setMessages(prev => prev.filter(msg => msg.id !== messageId));
+    } catch (error) {
+      console.error('Message delete error:', error);
+      setError('メッセージの削除に失敗しました');
+    }
+  };
+
+  // リアクション追加/削除
+  const toggleReaction = async (messageId: string, emoji: string) => {
+    try {
+      const response = await fetch(`/api/groups/${groupId}/chat/messages/${messageId}/reactions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ emoji }),
+      });
+
+      if (!response.ok) {
+        throw new Error('リアクションの操作に失敗しました');
+      }
+
+      const data = await response.json();
+      
+      // メッセージのリアクションを更新
+      setMessages(prev => 
+        prev.map(msg => {
+          if (msg.id === messageId) {
+            if (data.action === 'added') {
+              return {
+                ...msg,
+                reactions: [...msg.reactions, data.reaction]
+              };
+            } else {
+              return {
+                ...msg,
+                reactions: msg.reactions.filter(r => 
+                  !(r.emoji === emoji && r.user.id === data.reaction?.user.id)
+                )
+              };
+            }
+          }
+          return msg;
+        })
+      );
+    } catch (error) {
+      console.error('Reaction toggle error:', error);
+      setError('リアクションの操作に失敗しました');
+    }
+  };
+
+  // 初期化とポーリング設定
+  useEffect(() => {
+    const initializeChat = async () => {
+      await fetchChatData();
+    };
+
+    initializeChat();
+
+    // ポーリング開始（5秒間隔）
+    pollingIntervalRef.current = setInterval(() => {
+      pollNewMessages();
+    }, 5000);
+
+    return () => {
+      if (pollingIntervalRef.current) {
+        clearInterval(pollingIntervalRef.current);
+      }
+    };
+  }, [groupId]);
+
+  // 初回メッセージ表示時にスクロール
+  useEffect(() => {
+    const hasMessages = messages.length > 0;
+    if (hasMessages) {
+      setTimeout(() => scrollToBottom(), 300);
+    }
+  }, [messages.length]);
+
+  // エラー表示とクリア
+  useEffect(() => {
+    if (error) {
+      const timer = setTimeout(() => setError(null), 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [error]);
+
+  if (loading) {
+    return (
+      <div className="h-96 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col h-screen bg-white">
+      {/* エラー表示 */}
+      {error && (
+        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 mx-4 mt-4 rounded relative">
+          <span className="block sm:inline">{error}</span>
+          <button
+            onClick={() => setError(null)}
+            className="absolute top-0 bottom-0 right-0 px-4 py-3"
+          >
+            ×
+          </button>
+        </div>
+      )}
+
+      {/* メッセージ一覧 */}
+      <div className="flex-1 overflow-y-auto p-4">
+        <MessageList
+          messages={messages}
+          onEditMessage={editMessage}
+          onDeleteMessage={deleteMessage}
+          onToggleReaction={toggleReaction}
+        />
+        <div ref={messagesEndRef} />
+      </div>
+
+      {/* メッセージ入力 */}
+      <div className="border-t border-gray-200 p-4">
+        <MessageInput
+          onSendMessage={sendMessage}
+          disabled={sending}
+          placeholder={`${groupName}にメッセージを送信...`}
+        />
+      </div>
+    </div>
+  );
+}
