@@ -1,9 +1,11 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Mail, RefreshCw, User, Calendar, AlertCircle, CheckSquare, Clock, AlertTriangle, Search, X } from 'lucide-react';
+import { Mail, RefreshCw, User, Calendar, AlertCircle, CheckSquare, Clock, AlertTriangle, Search, X, Brain, Zap, CalendarPlus, CalendarCheck, CalendarX } from 'lucide-react';
 import styles from './Gmail.module.css';
-import type { EmailData, TaskData, TaskPriority } from '../types/email';
+import type { EmailData, TaskData, TaskPriority, DeadlineInfo } from '../../types/email';
+import { GeminiService } from '../../services/geminiService';
+import { CalendarService } from '../../services/calendarService';
 
 const Gmail: React.FC = () => {
   const [emails, setEmails] = useState<EmailData[]>([]);
@@ -23,6 +25,15 @@ const Gmail: React.FC = () => {
   const [completedTasks, setCompletedTasks] = useState<Set<string>>(new Set());
   const [priorityFilter, setPriorityFilter] = useState<'all' | 'high' | 'medium' | 'low'>('all');
   const [showCompleted, setShowCompleted] = useState<boolean>(true);
+  
+  // Gemini API用のstate
+  const [isAnalyzing, setIsAnalyzing] = useState<boolean>(false);
+  const [geminiEnabled, setGeminiEnabled] = useState<boolean>(!!process.env.NEXT_PUBLIC_GEMINI_API_KEY);
+  
+  // Calendar API用のstate
+  const [isScheduling, setIsScheduling] = useState<boolean>(false);
+  const [calendarEnabled, setCalendarEnabled] = useState<boolean>(false);
+  const [scheduledTasks, setScheduledTasks] = useState<Set<string>>(new Set());
 
   // タスク抽出のキーワードパターン
   const taskKeywords: string[] = [
@@ -50,8 +61,30 @@ const Gmail: React.FC = () => {
      'action', 'todo', 'task', 'タスク', '課題', '宿題'
   ];
 
-  // タスクの緊急度を判定
-  const getTaskPriority = (subject: string, snippet: string): TaskPriority => {
+  // タスクの緊急度を判定（Geminiの結果も考慮）
+  const getTaskPriority = (subject: string, snippet: string, geminiAnalysis?: any, deadline?: DeadlineInfo): TaskPriority => {
+    // Geminiの分析結果があればそれを優先
+    if (geminiAnalysis?.urgencyLevel) {
+      const geminiLevel = geminiAnalysis.urgencyLevel.toLowerCase();
+      if (geminiLevel === 'high') {
+        return { level: 'high', label: '緊急', color: styles.priorityHigh };
+      } else if (geminiLevel === 'medium') {
+        return { level: 'medium', label: '中', color: styles.priorityMedium };
+      } else if (geminiLevel === 'low') {
+        return { level: 'low', label: '通常', color: styles.priorityLow };
+      }
+    }
+
+    // 期限による緊急度判定
+    if (deadline?.hasDeadline && deadline.daysRemaining !== undefined) {
+      if (deadline.isOverdue || deadline.daysRemaining <= 1) {
+        return { level: 'high', label: '緊急', color: styles.priorityHigh };
+      } else if (deadline.daysRemaining <= 3) {
+        return { level: 'medium', label: '中', color: styles.priorityMedium };
+      }
+    }
+
+    // 従来のキーワードベース判定
     const text = (subject + ' ' + snippet).toLowerCase();
     const urgentKeywords = ['緊急', '急ぎ', '至急', 'urgent', 'asap', '早急', '今日中'];
     const mediumKeywords = ['明日まで', '今週中', '期限', 'deadline', 'due'];
@@ -64,24 +97,41 @@ const Gmail: React.FC = () => {
     return { level: 'low', label: '通常', color: styles.priorityLow };
   };
 
-  // メールからタスクを抽出
+  // メールからタスクを抽出（Gemini分析済みのメールから）
   const extractTasks = (emails: EmailData[]): TaskData[] => {
     const extractedTasks = emails.filter(email => {
       const searchText = (email.subject + ' ' + email.snippet).toLowerCase();
-      return taskKeywords.some(keyword => searchText.includes(keyword));
+      const hasTaskKeywords = taskKeywords.some(keyword => searchText.includes(keyword));
+      
+      // Geminiが期限を検出した場合もタスクとして扱う
+      const hasGeminiDeadline = email.deadline?.hasDeadline;
+      
+      return hasTaskKeywords || hasGeminiDeadline;
     }).map(email => {
-      const priority = getTaskPriority(email.subject, email.snippet);
+      const priority = getTaskPriority(email.subject, email.snippet, email.geminiAnalysis, email.deadline);
       return {
         ...email,
         priority,
         extractedAt: new Date().toISOString()
-      };
+      } as TaskData;
     });
 
-    // 緊急度順にソート
+    // 緊急度と期限の近さでソート
     extractedTasks.sort((a, b) => {
       const priorityOrder = { 'high': 3, 'medium': 2, 'low': 1 };
-      return priorityOrder[b.priority.level] - priorityOrder[a.priority.level];
+      const aPriority = priorityOrder[a.priority.level];
+      const bPriority = priorityOrder[b.priority.level];
+      
+      if (aPriority !== bPriority) {
+        return bPriority - aPriority;
+      }
+      
+      // 同じ優先度の場合は期限が近い順
+      if (a.deadline?.daysRemaining !== undefined && b.deadline?.daysRemaining !== undefined) {
+        return a.deadline.daysRemaining - b.deadline.daysRemaining;
+      }
+      
+      return 0;
     });
 
     return extractedTasks;
@@ -168,12 +218,111 @@ const Gmail: React.FC = () => {
     setSearchQuery('');
   };
 
+  // Calendar APIアクセス確認
+  const checkCalendarAccess = async (token: string): Promise<void> => {
+    try {
+      const calendarService = new CalendarService(token);
+      const hasAccess = await calendarService.checkCalendarAccess();
+      setCalendarEnabled(hasAccess);
+      if (hasAccess) {
+        console.log('Google Calendar APIアクセス確認完了');
+      }
+    } catch (error) {
+      console.error('Calendar APIアクセスチェックエラー:', error);
+      setCalendarEnabled(false);
+    }
+  };
+
+  // 単一タスクをカレンダーに登録
+  const scheduleTask = async (task: TaskData): Promise<void> => {
+    if (!accessToken || !calendarEnabled) {
+      setError('Calendarアクセスが有効になっていません');
+      return;
+    }
+
+    if (task.isScheduled) {
+      setError('このタスクは既にスケジュール済みです');
+      return;
+    }
+
+    try {
+      const calendarService = new CalendarService(accessToken);
+      const { eventId, event } = await calendarService.scheduleTask(task);
+      
+      // タスク一覧を更新
+      setTasks(prevTasks => 
+        prevTasks.map(t => 
+          t.id === task.id 
+            ? { ...t, calendarEventId: eventId, calendarEvent: event, isScheduled: true }
+            : t
+        )
+      );
+      
+      setScheduledTasks(prev => new Set([...prev, task.id]));
+      setError(`✅ タスク「${task.subject}」をカレンダーに登録しました`);
+    } catch (error) {
+      console.error('タスクスケジューリングエラー:', error);
+      setError(`カレンダー登録に失敗しました: ${(error as Error).message}`);
+    }
+  };
+
+  // 複数タスクを一括スケジュール
+  const scheduleAllTasks = async (): Promise<void> => {
+    if (!accessToken || !calendarEnabled) {
+      setError('Calendarアクセスが有効になっていません');
+      return;
+    }
+
+    const schedulableTasks = tasks.filter(task => 
+      task.deadline?.hasDeadline && 
+      !task.isScheduled && 
+      task.deadline.extractedDate
+    );
+
+    if (schedulableTasks.length === 0) {
+      setError('スケジュール可能なタスクがありません');
+      return;
+    }
+
+    setIsScheduling(true);
+    try {
+      const calendarService = new CalendarService(accessToken);
+      const updatedTasks = await calendarService.batchScheduleTasks(tasks);
+      
+      setTasks(updatedTasks);
+      
+      const newScheduledTasks = updatedTasks.filter(task => task.isScheduled).map(task => task.id);
+      setScheduledTasks(new Set(newScheduledTasks));
+      
+      const successCount = updatedTasks.filter(task => task.isScheduled).length;
+      setError(`✅ ${successCount}件のタスクをカレンダーに登録しました`);
+    } catch (error) {
+      console.error('一括スケジューリングエラー:', error);
+      setError(`一括スケジュール登録に失敗しました: ${(error as Error).message}`);
+    } finally {
+      setIsScheduling(false);
+    }
+  };
+
   // Gmail API設定
   const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
-  const SCOPES = 'https://www.googleapis.com/auth/gmail.readonly';
+  const SCOPES = 'https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/calendar';
+  
+  // Gemini Service初期化
+  const geminiService = new GeminiService();
+
+  // 環境変数のチェック
+  if (!CLIENT_ID) {
+    console.error('NEXT_PUBLIC_GOOGLE_CLIENT_ID が設定されていません');
+  }
 
   const initializeGIS = (): void => {
     try {
+      if (!CLIENT_ID) {
+        setError('Google Client IDが設定されていません。環境変数NEXT_PUBLIC_GOOGLE_CLIENT_IDを確認してください。');
+        return;
+      }
+
       if (window.google && window.google.accounts) {
         window.tokenClient = window.google.accounts.oauth2.initTokenClient({
           client_id: CLIENT_ID,
@@ -183,6 +332,9 @@ const Gmail: React.FC = () => {
               setAccessToken(response.access_token);
               setIsAuthenticated(true);
               setError('');
+              
+              // Calendar APIアクセス確認
+              checkCalendarAccess(response.access_token);
             } else {
               setError('認証に失敗しました');
             }
@@ -224,6 +376,8 @@ const Gmail: React.FC = () => {
           setCompletedTasks(new Set());
           setPriorityFilter('all');
           setShowCompleted(true);
+          setCalendarEnabled(false);
+          setScheduledTasks(new Set());
         });
       } else {
         setAccessToken('');
@@ -235,6 +389,8 @@ const Gmail: React.FC = () => {
         setCompletedTasks(new Set());
         setPriorityFilter('all');
         setShowCompleted(true);
+        setCalendarEnabled(false);
+        setScheduledTasks(new Set());
       }
     } catch (err) {
       setError('サインアウトに失敗しました');
@@ -337,11 +493,34 @@ const Gmail: React.FC = () => {
       const resolvedEmails = (await Promise.all(emailPromises)).filter(Boolean) as EmailData[];
       setEmails(resolvedEmails);
       
+      // Gemini APIで分析（有効な場合のみ）
+      let analyzedEmails = resolvedEmails;
+      if (geminiEnabled) {
+        setIsAnalyzing(true);
+        try {
+          analyzedEmails = await geminiService.batchAnalyzeEmails(resolvedEmails);
+          setEmails(analyzedEmails);
+          setError(`✅ ${resolvedEmails.length}件のメールを取得し、Gemini AIで分析しました！`);
+        } catch (geminiError) {
+          console.error('Gemini分析エラー:', geminiError);
+          setError(`✅ ${resolvedEmails.length}件のメールを取得しました（Gemini分析はスキップされました）`);
+        } finally {
+          setIsAnalyzing(false);
+        }
+      } else {
+        setError(`✅ ${resolvedEmails.length}件のメールを取得しました！`);
+      }
+      
       // タスクを抽出
-      const extractedTasks = extractTasks(resolvedEmails);
+      const extractedTasks = extractTasks(analyzedEmails);
       setTasks(extractedTasks);
       
-      setError(`✅ ${resolvedEmails.length}件のメールを取得しました！ (タスク: ${extractedTasks.length}件)`);
+      if (geminiEnabled) {
+        const deadlineCount = extractedTasks.filter(task => task.deadline?.hasDeadline).length;
+        setError(prev => prev + ` (タスク: ${extractedTasks.length}件, 期限付き: ${deadlineCount}件)`);
+      } else {
+        setError(prev => prev + ` (タスク: ${extractedTasks.length}件)`);
+      }
 
     } catch (err) {
       setError('メールの取得に失敗しました: ' + (err as Error).message);
@@ -413,10 +592,33 @@ const Gmail: React.FC = () => {
 
       {isAuthenticated && (
         <div className={styles.fetchSection}>
-          <button onClick={fetchEmails} disabled={loading} className={styles.fetchButton}>
-            <RefreshCw className={`${styles.fetchIcon} ${loading ? styles.spinning : ''}`} size={20} />
-            {loading ? 'メール取得中...' : 'メールを取得'}
-          </button>
+          <div className={styles.fetchControls}>
+            <button onClick={fetchEmails} disabled={loading || isAnalyzing} className={styles.fetchButton}>
+              <RefreshCw className={`${styles.fetchIcon} ${(loading || isAnalyzing) ? styles.spinning : ''}`} size={20} />
+              {isAnalyzing ? 'AI分析中...' : loading ? 'メール取得中...' : 'メールを取得'}
+            </button>
+            
+            {geminiEnabled && (
+              <div className={styles.geminiStatus}>
+                <Brain className={styles.geminiIcon} size={16} />
+                <span className={styles.geminiText}>Gemini AI分析有効</span>
+              </div>
+            )}
+            
+            {calendarEnabled && (
+              <div className={styles.calendarStatus}>
+                <Calendar className={styles.calendarIcon} size={16} />
+                <span className={styles.calendarText}>Calendar連携有効</span>
+              </div>
+            )}
+          </div>
+          
+          {isAnalyzing && (
+            <div className={styles.analysisProgress}>
+              <Zap className={styles.analysisIcon} size={16} />
+              <span>Gemini AIがメールを分析中です...</span>
+            </div>
+          )}
         </div>
       )}
 
@@ -459,7 +661,7 @@ const Gmail: React.FC = () => {
       {/* タスクフィルター */}
       {tasks.length > 0 && activeTab === 'tasks' && (
         <div className={styles.filterSection}>
-          <h3 className={styles.filterTitle}>フィルター</h3>
+          <h3 className={styles.filterTitle}>フィルター & アクション</h3>
           <div className={styles.filterControls}>
             {/* 緊急度フィルター */}
             <div className={styles.priorityFilter}>
@@ -505,11 +707,28 @@ const Gmail: React.FC = () => {
               </label>
             </div>
 
+            {/* カレンダー連携ボタン */}
+            {calendarEnabled && (
+              <div className={styles.calendarActions}>
+                <button
+                  onClick={scheduleAllTasks}
+                  disabled={isScheduling || tasks.filter(t => t.deadline?.hasDeadline && !t.isScheduled).length === 0}
+                  className={styles.scheduleAllButton}
+                >
+                  <CalendarPlus className={`${styles.scheduleIcon} ${isScheduling ? styles.spinning : ''}`} size={16} />
+                  {isScheduling ? 'カレンダー登録中...' : '全タスクをカレンダーに登録'}
+                </button>
+              </div>
+            )}
+
             {/* 統計情報 */}
             <div className={styles.stats}>
               <span>全体: {tasks.length}件</span>
               <span>完了: {completedTasks.size}件</span>
               <span>未完了: {tasks.length - completedTasks.size}件</span>
+              {calendarEnabled && (
+                <span>スケジュール済み: {scheduledTasks.size}件</span>
+              )}
             </div>
           </div>
         </div>
@@ -577,6 +796,57 @@ const Gmail: React.FC = () => {
                   className={styles.emailSnippet}
                   dangerouslySetInnerHTML={{ __html: highlightText(email.snippet, searchQuery) }}
                 />
+                
+                {/* Gemini分析結果表示 */}
+                {email.geminiAnalysis && (
+                  <div className={styles.geminiAnalysis}>
+                    <div className={styles.geminiHeader}>
+                      <Brain className={styles.geminiAnalysisIcon} size={16} />
+                      <span className={styles.geminiLabel}>AI分析結果</span>
+                    </div>
+                    <div className={styles.geminiDescription}>
+                      {email.geminiAnalysis.description}
+                    </div>
+                    {email.geminiAnalysis.suggestedAction && (
+                      <div className={styles.geminiAction}>
+                        推奨アクション: {email.geminiAnalysis.suggestedAction}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* 期限情報表示 */}
+                {email.deadline?.hasDeadline && (
+                  <div className={styles.deadlineInfo}>
+                    <div className={styles.deadlineHeader}>
+                      <Clock className={styles.deadlineIcon} size={16} />
+                      <span className={styles.deadlineLabel}>期限情報</span>
+                      {email.deadline.confidenceScore && (
+                        <span className={styles.confidenceScore}>
+                          信頼度: {Math.round(email.deadline.confidenceScore * 100)}%
+                        </span>
+                      )}
+                    </div>
+                    {email.deadline.originalText && (
+                      <div className={styles.deadlineText}>
+                        "{email.deadline.originalText}"
+                      </div>
+                    )}
+                    <div className={styles.deadlineDate}>
+                      <span className={styles.deadlineDateLabel}>期限:</span>
+                      <span className={`${styles.deadlineDateValue} ${styles[email.deadline.urgencyStatus]}`}>
+                        {new Date(email.deadline.extractedDate!).toLocaleString('ja-JP')}
+                      </span>
+                      {email.deadline.daysRemaining !== undefined && (
+                        <span className={styles.daysRemaining}>
+                          {email.deadline.isOverdue 
+                            ? `${Math.abs(email.deadline.daysRemaining)}日経過`
+                            : `残り${email.deadline.daysRemaining}日`}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             ))}
           </>
@@ -652,6 +922,89 @@ const Gmail: React.FC = () => {
                     className={`${styles.taskSnippet} ${isCompleted ? styles.taskSnippetCompleted : ''}`}
                     dangerouslySetInnerHTML={{ __html: highlightText(task.snippet, searchQuery) }}
                   />
+
+                  {/* Gemini分析結果表示 */}
+                  {task.geminiAnalysis && (
+                    <div className={styles.geminiAnalysis}>
+                      <div className={styles.geminiHeader}>
+                        <Brain className={styles.geminiAnalysisIcon} size={16} />
+                        <span className={styles.geminiLabel}>AI分析結果</span>
+                      </div>
+                      <div className={styles.geminiDescription}>
+                        {task.geminiAnalysis.description}
+                      </div>
+                      {task.geminiAnalysis.suggestedAction && (
+                        <div className={styles.geminiAction}>
+                          推奨アクション: {task.geminiAnalysis.suggestedAction}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* 期限情報表示 */}
+                  {task.deadline?.hasDeadline && (
+                    <div className={styles.deadlineInfo}>
+                      <div className={styles.deadlineHeader}>
+                        <Clock className={styles.deadlineIcon} size={16} />
+                        <span className={styles.deadlineLabel}>期限情報</span>
+                        {task.deadline.confidenceScore && (
+                          <span className={styles.confidenceScore}>
+                            信頼度: {Math.round(task.deadline.confidenceScore * 100)}%
+                          </span>
+                        )}
+                      </div>
+                      {task.deadline.originalText && (
+                        <div className={styles.deadlineText}>
+                          "{task.deadline.originalText}"
+                        </div>
+                      )}
+                      <div className={styles.deadlineDate}>
+                        <span className={styles.deadlineDateLabel}>期限:</span>
+                        <span className={`${styles.deadlineDateValue} ${styles[task.deadline.urgencyStatus]}`}>
+                          {new Date(task.deadline.extractedDate!).toLocaleString('ja-JP')}
+                        </span>
+                        {task.deadline.daysRemaining !== undefined && (
+                          <span className={styles.daysRemaining}>
+                            {task.deadline.isOverdue 
+                              ? `${Math.abs(task.deadline.daysRemaining)}日経過`
+                              : `残り${task.deadline.daysRemaining}日`}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* カレンダー登録セクション */}
+                  {calendarEnabled && (
+                    <div className={styles.calendarSection}>
+                      {task.isScheduled ? (
+                        <div className={styles.scheduledStatus}>
+                          <CalendarCheck className={styles.scheduledIcon} size={16} />
+                          <span className={styles.scheduledText}>カレンダーに登録済み</span>
+                          {task.calendarEvent?.start?.dateTime && (
+                            <span className={styles.scheduledDetails}>
+                              {new Date(task.calendarEvent.start.dateTime).toLocaleString('ja-JP', {
+                                month: '2-digit',
+                                day: '2-digit',
+                                hour: '2-digit',
+                                minute: '2-digit'
+                              })}
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <button
+                          onClick={() => scheduleTask(task)}
+                          disabled={isScheduling}
+                          className={styles.scheduleButton}
+                        >
+                          <CalendarPlus className={styles.scheduleButtonIcon} size={16} />
+                          カレンダーに登録
+                        </button>
+                      )}
+                    </div>
+                  )}
+
                   {isCompleted && (
                     <div className={styles.taskCompletedBadge}>
                       <span className={styles.taskCompletedBadgeText}>
