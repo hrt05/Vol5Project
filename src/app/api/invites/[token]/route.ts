@@ -24,6 +24,9 @@ export async function GET(
           include: {
             owner: {
               select: { id: true, name: true, email: true }
+            },
+            _count: {
+              select: { members: true }
             }
           }
         }
@@ -37,6 +40,70 @@ export async function GET(
     return NextResponse.json({ invite });
   } catch (error) {
     console.error('Invite fetch error:', error);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  }
+}
+
+export async function POST(
+  request: NextRequest,
+  { params }: { params: Promise<{ token: string }> }
+) {
+  try {
+    const { token } = await params;
+    
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.email) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const invite = await prisma.groupInvite.findUnique({
+      where: { token },
+      include: {
+        group: true
+      }
+    });
+
+    if (!invite) {
+      return NextResponse.json({ error: 'Invite not found' }, { status: 404 });
+    }
+
+
+    if (invite.expiresAt && invite.expiresAt < new Date()) {
+      return NextResponse.json({ error: 'Invite expired' }, { status: 400 });
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { email: session.user.email }
+    });
+
+    if (!user) {
+      return NextResponse.json({ error: 'User not found' }, { status: 404 });
+    }
+
+    const existingMember = await prisma.groupMember.findUnique({
+      where: {
+        groupId_userId: {
+          groupId: invite.groupId,
+          userId: user.id
+        }
+      }
+    });
+
+    if (existingMember) {
+      return NextResponse.json({ error: 'Already a member of this group' }, { status: 400 });
+    }
+
+    await prisma.groupMember.create({
+      data: {
+        userId: user.id,
+        groupId: invite.groupId,
+        role: 'MEMBER'
+      }
+    });
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error('Invite accept error:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
