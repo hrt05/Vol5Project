@@ -47,6 +47,9 @@ export default function UserProfile({ session }: UserProfileProps) {
         <a href="/groups" className={styles.serviceButton}>
           👥 グループ
         </a>
+        <a href="/sage" className={styles.serviceButton}>
+          🧙‍♂️ 賢者
+        </a>
       </div>
       <button onClick={() => signOut()} className={styles.logoutButton}>
         ログアウト
