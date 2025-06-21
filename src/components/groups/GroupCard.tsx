@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Users, Calendar, Mail, Settings, UserPlus } from 'lucide-react';
+import styles from './GroupCard.module.css';
 
 interface Group {
   id: string;
@@ -41,47 +42,43 @@ const GroupCard: React.FC<GroupCardProps> = ({
 }) => {
   return (
     <div
-      className={`border rounded-lg p-4 cursor-pointer transition-colors ${
-        isSelected
-          ? 'border-blue-500 bg-blue-50'
-          : 'border-gray-200 hover:border-gray-300'
-      }`}
+      className={`${styles.card} ${isSelected ? styles.selected : ''}`}
       onClick={() => onSelect?.(group.id)}
     >
-      <div className="flex items-start justify-between">
-        <div className="flex-1">
-          <h3 className="font-medium text-gray-900">{group.name}</h3>
+      <div className={styles.cardHeader}>
+        <div className={styles.groupInfo}>
+          <h3 className={styles.groupName}>{group.name}</h3>
           {group.description && (
-            <p className="text-sm text-gray-600 mt-1">{group.description}</p>
+            <p className={styles.groupDescription}>{group.description}</p>
           )}
-          <div className="flex items-center gap-4 mt-2 text-xs text-gray-500">
-            <span className="flex items-center gap-1">
-              <Users className="w-3 h-3" />
+          <div className={styles.groupMeta}>
+            <span className={styles.metaItem}>
+              <Users className={styles.metaIcon} />
               {group.members.length} メンバー
             </span>
-            <span className="flex items-center gap-1">
-              <Calendar className="w-3 h-3" />
+            <span className={styles.metaItem}>
+              <Calendar className={styles.metaIcon} />
               {group._count?.events || 0} イベント
             </span>
-            <span className="flex items-center gap-1">
-              <Mail className="w-3 h-3" />
+            <span className={styles.metaItem}>
+              <Mail className={styles.metaIcon} />
               作成者: {group.owner.name}
             </span>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className={styles.cardActions}>
           <button 
             onClick={(e) => {
               e.stopPropagation();
               onAddMember?.(group.id);
             }}
-            className="p-1 text-blue-400 hover:text-blue-600" 
+            className={styles.addMemberButton}
             title="メンバーを追加"
           >
-            <UserPlus className="w-4 h-4" />
+            <UserPlus className={styles.addMemberIcon} />
           </button>
-          <button className="p-1 text-gray-400 hover:text-gray-600">
-            <Settings className="w-4 h-4" />
+          <button className={styles.addMemberButton}>
+            <Settings className={styles.addMemberIcon} />
           </button>
         </div>
       </div>
