@@ -37,6 +37,17 @@ export default function UserProfile({ session }: UserProfileProps) {
           <p className={styles.userEmail}>{session.user?.email}</p>
         </div>
       </div>
+      <div className={styles.actionButtons}>
+        <a href="/calendar" className={styles.serviceButton}>
+          📅 カレンダー
+        </a>
+        <a href="/mail" className={styles.serviceButton}>
+          📧 メール
+        </a>
+        <a href="/groups" className={styles.serviceButton}>
+          👥 グループ
+        </a>
+      </div>
       <button onClick={() => signOut()} className={styles.logoutButton}>
         ログアウト
       </button>

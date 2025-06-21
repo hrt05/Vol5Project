@@ -14,8 +14,6 @@ interface CalendarSectionProps {
   userPreferences: UserPreferences;
   showPreferences: boolean;
   onTogglePreferences: () => void;
-  onAuthClick: () => void;
-  onSignoutClick: () => void;
   onRefreshEvents: () => void;
   formatTime: (dateTimeString?: string) => string;
   formatDate: (dateString?: string) => string;
@@ -29,8 +27,6 @@ const CalendarSection: React.FC<CalendarSectionProps> = ({
   userPreferences,
   showPreferences,
   onTogglePreferences,
-  onAuthClick,
-  onSignoutClick,
   onRefreshEvents,
   formatTime,
   formatDate,
@@ -93,30 +89,15 @@ const CalendarSection: React.FC<CalendarSectionProps> = ({
             <Settings size={16} />
           </button>
           
-          {!isSignedIn ? (
+          {isSignedIn && (
             <button
-              onClick={onAuthClick}
-              className={`${styles.button} ${styles.buttonPrimary}`}
+              onClick={onRefreshEvents}
+              disabled={loading}
+              className={`${styles.button} ${styles.buttonSuccess} ${loading ? styles.buttonDisabled : ''}`}
             >
-              Googleアカウントでログイン
+              {loading ? <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} /> : <Calendar size={16} />}
+              <span>カレンダーを更新</span>
             </button>
-          ) : (
-            <div className={styles.buttonGroup}>
-              <button
-                onClick={onRefreshEvents}
-                disabled={loading}
-                className={`${styles.button} ${styles.buttonSuccess} ${loading ? styles.buttonDisabled : ''}`}
-              >
-                {loading ? <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} /> : <Calendar size={16} />}
-                <span>更新</span>
-              </button>
-              <button
-                onClick={onSignoutClick}
-                className={`${styles.button} ${styles.buttonGray}`}
-              >
-                ログアウト
-              </button>
-            </div>
           )}
         </div>
       </div>

@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { useSession } from 'next-auth/react';
+import { useRouter } from 'next/navigation';
 import { Mail } from 'lucide-react';
 import styles from './Gmail.module.css';
 import type { TaskData } from '../../types/email';
@@ -8,7 +10,6 @@ import { useMailData } from '../../hooks/useMailData';
 import { useMailCalendar } from '../../hooks/useMailCalendar';
 import { useMailAuth } from '../../hooks/useMailAuth';
 import {
-  AuthSection,
   SearchAndFilterSection,
   EmailListSection,
   TaskListSection,
@@ -17,13 +18,28 @@ import {
 } from './sections';
 
 const Gmail: React.FC = () => {
+  const { data: session, status } = useSession();
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<'emails' | 'tasks'>('emails');
+  
+  // 認証チェック
+  useEffect(() => {
+    if (status === 'unauthenticated') {
+      router.push('/?error=authentication_required');
+    } else if (status === 'authenticated' && session && !session.accessToken) {
+      router.push('/?error=token_expired');
+    }
+  }, [status, router, session]);
   
   // カスタムフックを使用
   const mailData = useMailData();
   const auth = useMailAuth(mailData.setError);
   
   const mailCalendar = useMailCalendar(mailData.setError);
+  
+  const handleBackToHome = () => {
+    router.push('/');
+  };
   
   const geminiEnabled = !!process.env.NEXT_PUBLIC_GEMINI_API_KEY;
 
@@ -51,21 +67,28 @@ const Gmail: React.FC = () => {
     auth.initialize(handleAuthSuccess);
   }, [auth, handleAuthSuccess]);
 
+  // ローディング中の表示
+  if (status === 'loading') {
+    return (
+      <div className={styles.loadingContainer}>
+        <div className={styles.spinner}></div>
+        <p>認証情報を確認中...</p>
+      </div>
+    );
+  }
+
   return (
     <div className={styles.container}>
       <div className={styles.header}>
+        <button onClick={handleBackToHome} className={styles.backButton}>
+          ← ホームに戻る
+        </button>
         <h1 className={styles.title}>
           <Mail className={styles.titleIcon} />
           Gmail取得システム
         </h1>
         <p className={styles.subtitle}>Gmail APIを使用してメールを取得・表示します</p>
       </div>
-
-      <AuthSection
-        isAuthenticated={auth.isAuthenticated}
-        onSignIn={auth.signIn}
-        onSignOut={auth.signOut}
-      />
 
       <ErrorMessage 
         error={mailData.error} 
