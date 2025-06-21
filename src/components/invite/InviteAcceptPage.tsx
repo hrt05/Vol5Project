@@ -17,7 +17,7 @@ interface InviteData {
       name: string;
       email: string;
     };
-    _count: {
+    _count?: {
       members: number;
     };
   };
@@ -152,7 +152,7 @@ const InviteAcceptPage: React.FC<InviteAcceptPageProps> = ({ token }) => {
           <div className="flex items-center gap-4 text-xs text-gray-500">
             <span className="flex items-center gap-1">
               <Users className="w-3 h-3" />
-              {invite.group._count.members} メンバー
+              {invite.group._count?.members || 0} メンバー
             </span>
             <span>作成者: {invite.group.owner.name}</span>
           </div>
