@@ -28,7 +28,7 @@ interface GroupCalendarViewProps {
   endTime?: string;
 }
 
-const GroupCalendarView: React.FC<GroupCalendarViewProps> = ({ groupId, startTime, endTime }) => {
+const GroupCalendarView: React.FC<GroupCalendarViewProps> = ({ groupId }) => {
   const { status } = useSession();
   const [events, setEvents] = useState<GroupEvent[]>([]);
   const [loading, setLoading] = useState(true);
@@ -38,15 +38,16 @@ const GroupCalendarView: React.FC<GroupCalendarViewProps> = ({ groupId, startTim
   const fetchGroupEvents = useCallback(async () => {
     try {
       setLoading(true);
-      let url = `/api/calendar/group/${groupId}`;
+      const url = `/api/calendar/group/${groupId}`;
       
-      if (startTime && endTime) {
-        const params = new URLSearchParams({
-          startTime,
-          endTime
-        });
-        url += `?${params.toString()}`;
-      }
+      // 時間範囲フィルターを一時的に無効化（デバッグ用）
+      // if (startTime && endTime) {
+      //   const params = new URLSearchParams({
+      //     startTime,
+      //     endTime
+      //   });
+      //   url += `?${params.toString()}`;
+      // }
 
       const response = await fetch(url);
       if (response.ok) {
@@ -64,13 +65,25 @@ const GroupCalendarView: React.FC<GroupCalendarViewProps> = ({ groupId, startTim
     } finally {
       setLoading(false);
     }
-  }, [groupId, startTime, endTime]);
+  }, [groupId]);
 
   useEffect(() => {
     if (groupId && status === 'authenticated') {
       fetchGroupEvents();
     }
-  }, [groupId, startTime, endTime, status, fetchGroupEvents]);
+  }, [groupId, status, fetchGroupEvents]);
+
+  // スケジュール作成イベントを監視
+  useEffect(() => {
+    const handleScheduleCreated = () => {
+      fetchGroupEvents();
+    };
+
+    window.addEventListener('schedule-created', handleScheduleCreated);
+    return () => {
+      window.removeEventListener('schedule-created', handleScheduleCreated);
+    };
+  }, [fetchGroupEvents]);
 
   const formatDateTime = (dateString: string, isAllDay: boolean) => {
     const date = new Date(dateString);

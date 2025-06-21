@@ -4,12 +4,14 @@ import { useState, useRef, useEffect } from 'react';
 
 interface MessageInputProps {
   onSendMessage: (content: string, messageType?: string, metadata?: Record<string, unknown>) => void;
+  onSageCommand?: (query: string) => void;
   disabled?: boolean;
   placeholder?: string;
 }
 
 export default function MessageInput({ 
   onSendMessage, 
+  onSageCommand,
   disabled = false, 
   placeholder = "メッセージを入力..." 
 }: MessageInputProps) {
@@ -29,7 +31,18 @@ export default function MessageInput({
   // メッセージ送信
   const handleSend = () => {
     if (message.trim() && !disabled && !isComposing) {
-      onSendMessage(message.trim());
+      // @sage コマンドをチェック
+      if (message.trim().startsWith('@sage ') && onSageCommand) {
+        const query = message.trim().substring(6).trim();
+        if (query) {
+          onSageCommand(query);
+        } else {
+          onSendMessage('⚠️ @sage の後に質問を入力してください。例: @sage 来週の会議はいつですか？');
+        }
+      } else {
+        onSendMessage(message.trim());
+      }
+      
       setMessage('');
       if (textareaRef.current) {
         textareaRef.current.style.height = 'auto';

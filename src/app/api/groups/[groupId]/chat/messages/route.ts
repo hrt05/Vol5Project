@@ -126,24 +126,44 @@ export async function POST(
       return NextResponse.json({ error: 'Message content too long' }, { status: 400 });
     }
 
-    // ユーザーがグループメンバーかチェック
-    const user = await prisma.user.findUnique({
-      where: { email: session.user.email }
-    });
+    // Sageからのメッセージかチェック
+    const isSageMessage = metadata?.isSageResponse === true;
+    let messageUserId: string;
 
-    if (!user) {
-      return NextResponse.json({ error: 'User not found' }, { status: 404 });
-    }
+    if (isSageMessage) {
+      // Sage AIユーザーを取得または作成
+      const sageUser = await prisma.user.upsert({
+        where: { email: 'sage@system.local' },
+        update: {},
+        create: {
+          email: 'sage@system.local',
+          name: '🧙‍♂️ 賢者 (Sage)',
+          image: null
+        }
+      });
+      messageUserId = sageUser.id;
+    } else {
+      // 通常のユーザーメッセージ
+      const user = await prisma.user.findUnique({
+        where: { email: session.user.email }
+      });
 
-    const groupMember = await prisma.groupMember.findFirst({
-      where: {
-        groupId: groupId,
-        userId: user.id
+      if (!user) {
+        return NextResponse.json({ error: 'User not found' }, { status: 404 });
       }
-    });
 
-    if (!groupMember) {
-      return NextResponse.json({ error: 'Access denied - not a group member' }, { status: 403 });
+      const groupMember = await prisma.groupMember.findFirst({
+        where: {
+          groupId: groupId,
+          userId: user.id
+        }
+      });
+
+      if (!groupMember) {
+        return NextResponse.json({ error: 'Access denied - not a group member' }, { status: 403 });
+      }
+
+      messageUserId = user.id;
     }
 
     // グループチャットを取得または作成
@@ -157,7 +177,7 @@ export async function POST(
     const message = await prisma.groupChatMessage.create({
       data: {
         chatId: groupChat.id,
-        userId: user.id,
+        userId: messageUserId,
         content: content.trim(),
         messageType,
         metadata

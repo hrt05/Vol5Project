@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import MessageList from './MessageList';
 import MessageInput from './MessageInput';
+// Chat functionality with AI integration
 
 interface ChatMessage {
   id: string;
@@ -52,6 +53,8 @@ export default function ChatContainer({ groupId, groupName }: ChatContainerProps
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const [lastMessageTime, setLastMessageTime] = useState<string | null>(null);
+  const [sagePending, setSagePending] = useState(false);
+  const [scheduleMessage, setScheduleMessage] = useState<string | null>(null);
 
   // メッセージ一覧の最下部にスクロール
   const scrollToBottom = () => {
@@ -139,6 +142,120 @@ export default function ChatContainer({ groupId, groupName }: ChatContainerProps
     } finally {
       setSending(false);
     }
+  };
+
+  // Sage AI機能
+  const handleSageCommand = async (query: string) => {
+    if (sagePending || !query.trim()) return;
+
+    setSagePending(true);
+    try {
+      // コンテキスト情報を取得
+      const contextResponse = await fetch(`/api/groups/${groupId}/sage/context`);
+      if (!contextResponse.ok) {
+        throw new Error('コンテキスト情報の取得に失敗しました');
+      }
+      
+      const { context } = await contextResponse.json();
+
+      // 1. ユーザーのメッセージをDBに保存
+      const userMessageResponse = await fetch(`/api/groups/${groupId}/chat/messages`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          content: `@sage ${query}`,
+          messageType: 'sage_query',
+          metadata: { isUserQuery: true }
+        }),
+      });
+
+      if (!userMessageResponse.ok) {
+        throw new Error('ユーザーメッセージの保存に失敗しました');
+      }
+
+      const userMessageData = await userMessageResponse.json();
+      setMessages(prev => [...prev, userMessageData.message]);
+      setLastMessageTime(userMessageData.message.createdAt);
+      setTimeout(() => scrollToBottom(), 100);
+
+      // 2. Sage AIに質問を送信
+      const sageResponse = await fetch(`/api/groups/${groupId}/sage/chat`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          query,
+          context
+        }),
+      });
+
+      if (!sageResponse.ok) {
+        throw new Error('Sage AIの応答取得に失敗しました');
+      }
+
+      const { response } = await sageResponse.json();
+      
+      // 3. Sage AIの応答をDBに保存
+      const sageMessageResponse = await fetch(`/api/groups/${groupId}/chat/messages`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          content: response.content,
+          messageType: response.type === 'schedule_proposal' ? 'schedule_proposal' : 'sage_response',
+          metadata: {
+            sageResponse: response,
+            proposals: response.proposals || [],
+            isSageResponse: true,
+            originalQuery: query
+          }
+        }),
+      });
+
+      if (!sageMessageResponse.ok) {
+        throw new Error('Sage応答の保存に失敗しました');
+      }
+
+      const sageMessageData = await sageMessageResponse.json();
+      setMessages(prev => [...prev, sageMessageData.message]);
+      setLastMessageTime(sageMessageData.message.createdAt);
+      setTimeout(() => scrollToBottom(), 100);
+
+    } catch (error) {
+      console.error('Sage command error:', error);
+      
+      // エラーメッセージを表示
+      const errorMessage = {
+        id: `error_${Date.now()}`,
+        content: '申し訳ございません。AIアシスタントの応答中にエラーが発生しました。しばらく経ってからもう一度お試しください。',
+        messageType: 'system',
+        metadata: {},
+        isEdited: false,
+        createdAt: new Date().toISOString(),
+        user: {
+          id: 'system',
+          name: 'システム',
+          image: undefined
+        },
+        reactions: []
+      };
+      
+      setMessages(prev => [...prev, errorMessage]);
+      setError('AI機能でエラーが発生しました');
+    } finally {
+      setSagePending(false);
+    }
+  };
+
+  // スケジュール作成のハンドラー
+  const handleScheduleCreate = (_success: boolean, message: string) => {
+    setScheduleMessage(message);
+    // 3秒後にメッセージを消去
+    setTimeout(() => setScheduleMessage(null), 3000);
   };
 
   // メッセージ編集
@@ -287,13 +404,28 @@ export default function ChatContainer({ groupId, groupName }: ChatContainerProps
         </div>
       )}
 
+      {/* スケジュール作成通知 */}
+      {scheduleMessage && (
+        <div className="bg-green-100 border border-green-400 text-green-700 px-4 py-3 mx-4 mt-4 rounded relative">
+          <span className="block sm:inline">{scheduleMessage}</span>
+          <button
+            onClick={() => setScheduleMessage(null)}
+            className="absolute top-0 bottom-0 right-0 px-4 py-3"
+          >
+            ×
+          </button>
+        </div>
+      )}
+
       {/* メッセージ一覧 */}
       <div className="flex-1 overflow-y-auto p-4">
         <MessageList
           messages={messages}
+          groupId={groupId}
           onEditMessage={editMessage}
           onDeleteMessage={deleteMessage}
           onToggleReaction={toggleReaction}
+          onScheduleCreate={handleScheduleCreate}
         />
         <div ref={messagesEndRef} />
       </div>
@@ -302,9 +434,16 @@ export default function ChatContainer({ groupId, groupName }: ChatContainerProps
       <div className="border-t border-gray-200 p-4">
         <MessageInput
           onSendMessage={sendMessage}
-          disabled={sending}
-          placeholder={`${groupName}にメッセージを送信...`}
+          onSageCommand={handleSageCommand}
+          disabled={sending || sagePending}
+          placeholder={`${groupName}にメッセージを送信... (@sage で AI アシスタントを呼び出せます)`}
         />
+        {sagePending && (
+          <div className="mt-2 text-sm text-blue-600 flex items-center">
+            <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-blue-600 mr-2"></div>
+            🧙‍♂️ 賢者が考えています...
+          </div>
+        )}
       </div>
     </div>
   );

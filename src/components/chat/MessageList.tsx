@@ -28,16 +28,20 @@ interface ChatMessage {
 
 interface MessageListProps {
   messages: ChatMessage[];
+  groupId?: string;
   onEditMessage: (messageId: string, newContent: string) => void;
   onDeleteMessage: (messageId: string) => void;
   onToggleReaction: (messageId: string, emoji: string) => void;
+  onScheduleCreate?: (success: boolean, message: string) => void;
 }
 
 export default function MessageList({
   messages,
+  groupId,
   onEditMessage,
   onDeleteMessage,
-  onToggleReaction
+  onToggleReaction,
+  onScheduleCreate
 }: MessageListProps) {
   const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
 
@@ -122,11 +126,13 @@ export default function MessageList({
                 message={message}
                 isConsecutive={isConsecutive}
                 isEditing={editingMessageId === message.id}
+                groupId={groupId}
                 onEditStart={() => handleEditStart(message.id)}
                 onEditCancel={handleEditCancel}
                 onEditSave={(newContent) => handleEditSave(message.id, newContent)}
                 onDelete={() => handleDelete(message.id)}
                 onToggleReaction={(emoji) => onToggleReaction(message.id, emoji)}
+                onScheduleCreate={onScheduleCreate}
               />
             );
           })}

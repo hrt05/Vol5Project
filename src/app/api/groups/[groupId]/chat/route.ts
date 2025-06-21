@@ -75,9 +75,11 @@ export async function GET(
     });
 
     if (!groupChat) {
-      // チャットが存在しない場合は作成
-      groupChat = await prisma.groupChat.create({
-        data: {
+      // チャットが存在しない場合は作成（upsertを使用して同時作成エラーを防ぐ）
+      groupChat = await prisma.groupChat.upsert({
+        where: { groupId: groupId },
+        update: {},
+        create: {
           groupId: groupId
         },
         include: {

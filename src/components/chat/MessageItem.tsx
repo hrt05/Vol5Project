@@ -1,8 +1,10 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, type ReactElement } from 'react';
 import { useSession } from 'next-auth/react';
 import EmojiReactions from './EmojiReactions';
+import ScheduleProposalCard from './ScheduleProposalCard';
+import type { ScheduleProposal } from '@/services/sageService';
 
 interface ChatMessage {
   id: string;
@@ -31,23 +33,27 @@ interface MessageItemProps {
   message: ChatMessage;
   isConsecutive: boolean;
   isEditing: boolean;
+  groupId?: string;
   onEditStart: () => void;
   onEditCancel: () => void;
   onEditSave: (newContent: string) => void;
   onDelete: () => void;
   onToggleReaction: (emoji: string) => void;
+  onScheduleCreate?: (success: boolean, message: string) => void;
 }
 
 export default function MessageItem({
   message,
   isConsecutive,
   isEditing,
+  groupId,
   onEditStart,
   onEditCancel,
   onEditSave,
   onDelete,
-  onToggleReaction
-}: MessageItemProps) {
+  onToggleReaction,
+  onScheduleCreate
+}: MessageItemProps): ReactElement {
   const { data: session } = useSession();
   const [editContent, setEditContent] = useState(message.content);
   const [showActions, setShowActions] = useState(false);
@@ -126,9 +132,7 @@ export default function MessageItem({
           )}
         </div>
 
-        {/* メッセージ内容 */}
         <div className="flex-1 min-w-0">
-          {/* ユーザー名と時刻 */}
           {!isConsecutive && (
             <div className="flex items-baseline space-x-2 mb-1">
               <span className="text-sm font-medium text-gray-900">
@@ -143,10 +147,8 @@ export default function MessageItem({
             </div>
           )}
 
-          {/* メッセージ本文 */}
           <div className="relative">
             {isEditing ? (
-              // 編集モード
               <div className="space-y-2">
                 <textarea
                   ref={editTextareaRef}
@@ -176,7 +178,6 @@ export default function MessageItem({
                 </div>
               </div>
             ) : (
-              // 表示モード
               <div className="bg-gray-50 rounded-lg px-3 py-2 text-sm text-gray-900">
                 {message.content.split('\n').map((line, index) => (
                   <span key={index}>
@@ -187,10 +188,8 @@ export default function MessageItem({
               </div>
             )}
 
-            {/* メッセージアクション */}
             {!isEditing && showActions && (
               <div className="absolute top-0 right-0 -mt-2 -mr-2 flex space-x-1 bg-white border border-gray-200 rounded-lg shadow-sm">
-                {/* リアクションボタン */}
                 <button
                   onClick={() => onToggleReaction('👍')}
                   className="p-1 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded text-sm"
@@ -213,7 +212,6 @@ export default function MessageItem({
                   😄
                 </button>
                 
-                {/* 編集・削除ボタン（作成者のみ） */}
                 {isCurrentUser && (
                   <>
                     {canEdit && (
@@ -238,7 +236,23 @@ export default function MessageItem({
             )}
           </div>
 
-          {/* リアクション表示 */}
+          {message.messageType === 'schedule_proposal' && 
+           message.metadata && 
+           'proposals' in message.metadata &&
+           Array.isArray(message.metadata.proposals) && 
+           groupId ? (
+            <div className="mt-3 space-y-2">
+              {(message.metadata.proposals as ScheduleProposal[]).map((proposal, index) => (
+                <ScheduleProposalCard
+                  key={`${message.id}-proposal-${index}`}
+                  proposal={proposal}
+                  groupId={groupId}
+                  onScheduleCreate={onScheduleCreate}
+                />
+              ))}
+            </div>
+          ) : null}
+
           {message.reactions.length > 0 && (
             <div className="mt-2">
               <EmojiReactions
