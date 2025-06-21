@@ -286,7 +286,7 @@ JSONのみを返答してください。説明文は不要です。
             analysis.extractedDeadline.hasDeadline = false;
             analysis.extractedDeadline.extractedDate = undefined;
           }
-        } catch (dateError) {
+        } catch {
           analysis.extractedDeadline.hasDeadline = false;
           analysis.extractedDeadline.extractedDate = undefined;
         }

@@ -58,7 +58,7 @@ export interface EmailData {
   from: string;
   date: string;
   snippet: string;
-  rawHeaders?: any[];
+  rawHeaders?: Array<{ name: string; value: string }>;
   
   // Gemini分析結果
   geminiAnalysis?: GeminiAnalysis;

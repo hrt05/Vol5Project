@@ -53,7 +53,7 @@ export class CalendarService {
   /**
    * プライマリカレンダー情報を取得
    */
-  async getPrimaryCalendar(): Promise<any> {
+  async getPrimaryCalendar(): Promise<{ id: string; summary: string; timeZone: string }> {
     const response = await fetch(`${this.baseUrl}/calendars/primary`, {
       headers: {
         'Authorization': `Bearer ${this.accessToken}`,
@@ -71,7 +71,7 @@ export class CalendarService {
   /**
    * タスクの期限から適切な開始時刻と終了時刻を計算
    */
-  private calculateEventTimes(task: TaskData): { start: any; end: any } {
+  private calculateEventTimes(task: TaskData): { start: { dateTime: string; timeZone: string }; end: { dateTime: string; timeZone: string } } {
     const now = new Date();
     const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
