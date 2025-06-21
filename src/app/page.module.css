@@ -217,3 +217,90 @@
     margin-bottom: 12px;
   }
 }
+
+
+/* page.module.css に追加するスタイル */
+
+.greetingContainer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  position: relative;
+  overflow: hidden;
+}
+
+.greetingContainer::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: 
+    radial-gradient(circle at 20% 50%, rgba(120, 119, 198, 0.3) 0%, transparent 50%),
+    radial-gradient(circle at 80% 20%, rgba(255, 119, 198, 0.3) 0%, transparent 50%),
+    radial-gradient(circle at 40% 80%, rgba(120, 200, 255, 0.3) 0%, transparent 50%);
+  animation: aurora 4s ease-in-out infinite alternate;
+}
+
+@keyframes aurora {
+  0% {
+    opacity: 0.7;
+    transform: rotate(0deg) scale(1);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(180deg) scale(1.1);
+  }
+}
+
+.greetingText {
+  text-align: center;
+  z-index: 1;
+  position: relative;
+}
+
+.arsGramorius {
+  font-size: 3rem;
+  font-weight: bold;
+  color: #ffffff;
+  text-shadow: 
+    0 0 10px rgba(255, 255, 255, 0.8),
+    0 0 20px rgba(255, 255, 255, 0.6),
+    0 0 30px rgba(255, 255, 255, 0.4);
+  margin: 0;
+  animation: textGlow 2s ease-in-out infinite alternate;
+  font-family: 'Noto Sans JP', sans-serif;
+  letter-spacing: 0.1em;
+}
+
+@keyframes textGlow {
+  from {
+    text-shadow: 
+      0 0 10px rgba(255, 255, 255, 0.8),
+      0 0 20px rgba(255, 255, 255, 0.6),
+      0 0 30px rgba(255, 255, 255, 0.4);
+  }
+  to {
+    text-shadow: 
+      0 0 20px rgba(255, 255, 255, 1),
+      0 0 30px rgba(255, 255, 255, 0.8),
+      0 0 40px rgba(255, 255, 255, 0.6),
+      0 0 50px rgba(120, 119, 198, 0.4);
+  }
+}
+
+/* レスポンシブ対応 */
+@media (max-width: 768px) {
+  .arsGramorius {
+    font-size: 2rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .arsGramorius {
+    font-size: 1.5rem;
+  }
+}

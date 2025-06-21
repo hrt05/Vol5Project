@@ -1,7 +1,6 @@
 "use client";
-
 import { useSession } from "next-auth/react";
-import UserProfile from "./UserProfile";
+import UserProfileLoader from "./UserProfileLoader";
 import Login from "./Login";
 import styles from "@/app/page.module.css";
 
@@ -18,7 +17,7 @@ export default function AuthButton() {
   }
 
   if (session) {
-    return <UserProfile session={session} />;
+    return <UserProfileLoader session={session} />;
   }
 
   return <Login />;
