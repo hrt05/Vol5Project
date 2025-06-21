@@ -21,6 +21,9 @@ const Gmail: React.FC = () => {
   const { data: session, status } = useSession();
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<'emails' | 'tasks'>('emails');
+  const [showMailSyncDialog, setShowMailSyncDialog] = useState<boolean>(false);
+  const [syncGroups, setSyncGroups] = useState<Array<{id: string; name: string}>>([]);
+  const [selectedSyncGroup, setSelectedSyncGroup] = useState<string>('');
   
   // 認証チェック
   useEffect(() => {
@@ -55,6 +58,48 @@ const Gmail: React.FC = () => {
 
   const handleScheduleAllTasks = async (): Promise<void> => {
     await mailCalendar.scheduleAllTasks(mailData.tasks, auth.accessToken);
+  };
+
+  // グループ取得
+  const fetchGroups = async () => {
+    try {
+      const response = await fetch('/api/groups');
+      if (response.ok) {
+        const data = await response.json();
+        setSyncGroups(data.groups);
+      }
+    } catch (error) {
+      console.error('グループ取得エラー:', error);
+    }
+  };
+
+  // メール同期
+  const handleSyncToGroups = async () => {
+    if (!selectedSyncGroup || mailData.emails.length === 0) return;
+
+    try {
+      const response = await fetch('/api/mail/sync', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          emails: mailData.emails,
+          groupId: selectedSyncGroup
+        }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        alert(`${data.successCount}/${data.totalEmails} メールが同期されました`);
+        setShowMailSyncDialog(false);
+      } else {
+        mailData.setError('グループへの同期に失敗しました');
+      }
+    } catch (error) {
+      console.error('同期エラー:', error);
+      mailData.setError('同期中にエラーが発生しました');
+    }
   };
 
   // 認証が成功した時のコールバック
@@ -115,6 +160,7 @@ const Gmail: React.FC = () => {
             scheduled: mailCalendar.scheduledTasks.size
           }}
           onFetchEmails={() => mailData.fetchEmails(auth.accessToken)}
+          onAnalyzeEmails={mailData.analyzeEmails}
           onScheduleAllTasks={handleScheduleAllTasks}
           loading={mailData.loading}
           isAnalyzing={mailData.isAnalyzing}
@@ -153,6 +199,60 @@ const Gmail: React.FC = () => {
           isScheduling={mailCalendar.isScheduling}
           onScheduleTask={handleScheduleTask}
         />
+      )}
+
+      {auth.isAuthenticated && mailData.emails.length > 0 && (
+        <div className="mt-6 text-center">
+          <button
+            onClick={() => {
+              setShowMailSyncDialog(true);
+              fetchGroups();
+            }}
+            className="px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+          >
+            グループにメール同期
+          </button>
+        </div>
+      )}
+
+      {showMailSyncDialog && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 w-full max-w-md">
+            <h3 className="text-lg font-semibold mb-4">グループにメールを同期</h3>
+            <div className="mb-4">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                同期先グループを選択
+              </label>
+              <select
+                value={selectedSyncGroup}
+                onChange={(e) => setSelectedSyncGroup(e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="">グループを選択してください</option>
+                {syncGroups.map((group) => (
+                  <option key={group.id} value={group.id}>
+                    {group.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex gap-2 justify-end">
+              <button
+                onClick={() => setShowMailSyncDialog(false)}
+                className="px-4 py-2 text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50"
+              >
+                キャンセル
+              </button>
+              <button
+                onClick={handleSyncToGroups}
+                disabled={!selectedSyncGroup}
+                className="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 disabled:opacity-50"
+              >
+                同期実行
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
