@@ -1,0 +1,21 @@
+version: '3.8'
+
+services: # ⬅️ servicesブロック
+  postgres:
+    image: postgres:15-alpine
+    container_name: postgres
+    ports:
+      - 5433:5432
+    volumes:
+      - ./docker/postgres/init.d:/docker-entrypoint-initdb.d
+      - postgres-data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_USER: myuser
+      POSTGRES_PASSWORD: mysecretpassword
+      POSTGRES_DB: mydb
+    hostname: postgres
+    restart: always
+
+# サービスブロックの外、同じ階層にvolumesブロックを定義
+volumes: # ⬅️ ここはインデントしない
+  postgres-data:
