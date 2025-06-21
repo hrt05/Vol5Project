@@ -31,6 +31,7 @@ interface SearchAndFilterSectionProps {
 
   // アクション
   onFetchEmails: () => void;
+  onAnalyzeEmails?: () => void;
   onScheduleAllTasks?: () => void;
   loading: boolean;
   isAnalyzing: boolean;
@@ -52,6 +53,7 @@ const SearchAndFilterSection: React.FC<SearchAndFilterSectionProps> = ({
   onShowCompletedChange,
   stats,
   onFetchEmails,
+  onAnalyzeEmails,
   onScheduleAllTasks,
   loading,
   isAnalyzing,
@@ -73,6 +75,17 @@ const SearchAndFilterSection: React.FC<SearchAndFilterSectionProps> = ({
             <RefreshCw className={`${styles.fetchIcon} ${(loading || isAnalyzing) ? styles.spinning : ''}`} size={20} />
             {isAnalyzing ? 'AI分析中...' : loading ? 'メール取得中...' : 'メールを取得'}
           </button>
+          
+          {geminiEnabled && onAnalyzeEmails && (
+            <button 
+              onClick={onAnalyzeEmails} 
+              disabled={loading || isAnalyzing} 
+              className={styles.analyzeButton}
+            >
+              <Brain className={`${styles.analyzeIcon} ${isAnalyzing ? styles.spinning : ''}`} size={20} />
+              {isAnalyzing ? 'AI分析中...' : 'AI分析実行'}
+            </button>
+          )}
           
           {geminiEnabled && (
             <div className={styles.geminiStatus}>

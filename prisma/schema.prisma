@@ -64,6 +64,7 @@ model User {
   ownedGroups   Group[]      @relation("GroupOwner")
   groupMembers  GroupMember[]
   groupEvents   GroupEvent[]
+  groupEmails   GroupEmail[]
 }
 
 // ★ AIチャット履歴を保存するモデル
@@ -90,6 +91,7 @@ model Group {
   
   members     GroupMember[]
   events      GroupEvent[]
+  emails      GroupEmail[]
   invites     GroupInvite[]
 }
 
@@ -141,4 +143,31 @@ model GroupEvent {
   user          User  @relation(fields: [userId], references: [id], onDelete: Cascade)
   
   @@unique([googleEventId, userId, groupId])
+}
+
+// ★ グループメール保存モデル
+model GroupEmail {
+  id          String   @id @default(cuid())
+  gmailId     String?  // Gmail API ID
+  groupId     String
+  userId      String   // 共有したユーザー
+  
+  // 基本メール情報
+  subject     String
+  fromEmail   String
+  fromName    String?
+  snippet     String   @db.Text
+  receivedAt  DateTime
+  
+  // 表示制御
+  visibility  String   @default("public") // "public", "private", "title_only"
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // リレーション
+  group       Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user        User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@unique([gmailId, userId, groupId])
 }

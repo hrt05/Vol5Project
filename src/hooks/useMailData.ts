@@ -28,6 +28,7 @@ export interface UseMailDataReturn {
   setShowCompleted: (show: boolean) => void;
   toggleTaskCompletion: (taskId: string) => void;
   fetchEmails: (accessToken: string) => Promise<void>;
+  analyzeEmails: () => Promise<void>;
   setError: (error: string) => void;
   
   // ユーティリティ
@@ -294,33 +295,16 @@ export const useMailData = (): UseMailDataReturn => {
       const resolvedEmails = (await Promise.all(emailPromises)).filter(Boolean) as EmailData[];
       setEmails(resolvedEmails);
       
-      // Gemini APIで分析
-      let analyzedEmails = resolvedEmails;
-      if (geminiEnabled) {
-        setIsAnalyzing(true);
-        try {
-          analyzedEmails = await geminiService.batchAnalyzeEmails(resolvedEmails);
-          setEmails(analyzedEmails);
-          setError(`✅ ${resolvedEmails.length}件のメールを取得し、Gemini AIで分析しました！`);
-        } catch (geminiError) {
-          console.error('Gemini分析エラー:', geminiError);
-          setError(`✅ ${resolvedEmails.length}件のメールを取得しました（Gemini分析はスキップされました）`);
-        } finally {
-          setIsAnalyzing(false);
-        }
-      } else {
-        setError(`✅ ${resolvedEmails.length}件のメールを取得しました！`);
-      }
+      // メール取得完了（AI分析は手動実行に変更）
+      setError(`✅ ${resolvedEmails.length}件のメールを取得しました！`);
       
-      // タスクを抽出
-      const extractedTasks = extractTasks(analyzedEmails);
+      // タスクを抽出（未分析の状態で基本的なタスクを抽出）
+      const extractedTasks = extractTasks(resolvedEmails);
       setTasks(extractedTasks);
+      setError(prev => prev + ` (タスク: ${extractedTasks.length}件)`);
       
       if (geminiEnabled) {
-        const deadlineCount = extractedTasks.filter(task => task.deadline?.hasDeadline).length;
-        setError(prev => prev + ` (タスク: ${extractedTasks.length}件, 期限付き: ${deadlineCount}件)`);
-      } else {
-        setError(prev => prev + ` (タスク: ${extractedTasks.length}件)`);
+        setError(prev => prev + ` AI分析を実行するには「AI分析実行」ボタンを押してください。`);
       }
 
     } catch (err) {
@@ -329,6 +313,32 @@ export const useMailData = (): UseMailDataReturn => {
       setLoading(false);
     }
   }, [geminiEnabled, geminiService, extractTasks]);
+
+  // 手動AI分析実行
+  const analyzeEmails = useCallback(async (): Promise<void> => {
+    if (!geminiEnabled || emails.length === 0) {
+      setError('AI分析の実行条件が満たされていません');
+      return;
+    }
+
+    setIsAnalyzing(true);
+    try {
+      const analyzedEmails = await geminiService.batchAnalyzeEmails(emails);
+      setEmails(analyzedEmails);
+      
+      // タスクを再抽出（AI分析結果を含む）
+      const extractedTasks = extractTasks(analyzedEmails);
+      setTasks(extractedTasks);
+      
+      const deadlineCount = extractedTasks.filter(task => task.deadline?.hasDeadline).length;
+      setError(`✅ AI分析が完了しました！ (タスク: ${extractedTasks.length}件, 期限付き: ${deadlineCount}件)`);
+    } catch (geminiError) {
+      console.error('AI分析エラー:', geminiError);
+      setError('AI分析に失敗しました。もう一度お試しください。');
+    } finally {
+      setIsAnalyzing(false);
+    }
+  }, [geminiEnabled, emails, extractTasks, geminiService]);
 
   // 検索・フィルター処理
   useEffect(() => {
@@ -360,6 +370,7 @@ export const useMailData = (): UseMailDataReturn => {
     setShowCompleted,
     toggleTaskCompletion,
     fetchEmails,
+    analyzeEmails,
     setError,
     
     // ユーティリティ
