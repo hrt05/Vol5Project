@@ -6,7 +6,24 @@ import styles from './Home.module.css';
 interface VoiceActor {
   id: string;
   name: string;
-  description?: string;
+  nameReading?: string;
+  age?: number;
+  gender?: string;
+  birthMonth?: number;
+  birthDay?: number;
+  smallImageUrl?: string;
+  mediumImageUrl?: string;
+  largeImageUrl?: string;
+  sampleVoiceUrl?: string;
+  sampleScript?: string;
+  recommendedVoiceSpeed?: number;
+  recommendedEmotionalLevel?: number;
+  recommendedSoundDuration?: number;
+  voiceStyles?: Array<{
+    id: number;
+    style: string;
+  }>;
+  imageUrl?: string; // 表示用の画像URL
 }
 
 interface SpeechRequest {
@@ -39,9 +56,17 @@ export default function Home() {
       
       if (response.ok) {
         const data = await response.json();
-        setVoiceActors(data.voiceActors || []);
-        if (data.voiceActors && data.voiceActors.length > 0) {
-          setSelectedVoiceActor(data.voiceActors[0].id);
+        const actors = data.voiceActors || [];
+        
+        // APIから取得した画像URLを設定（大きい画像を優先）
+        const actorsWithImages = actors.map((actor: VoiceActor) => ({
+          ...actor,
+          imageUrl: actor.largeImageUrl || actor.mediumImageUrl || actor.smallImageUrl || '/images/default-character.jpg'
+        }));
+        
+        setVoiceActors(actorsWithImages);
+        if (actorsWithImages.length > 0) {
+          setSelectedVoiceActor(actorsWithImages[0].id);
         }
       } else {
         const errorData = await response.json();
@@ -161,6 +186,9 @@ export default function Home() {
     };
   }, [audioUrl]);
 
+  // 選択されたキャラクターの情報を取得
+  const selectedCharacter = voiceActors.find(actor => actor.id === selectedVoiceActor);
+
   return (
     <div className={styles.container}>
       <header className={styles.header}>
@@ -175,25 +203,86 @@ export default function Home() {
           <div className={styles.loading}>音声キャラクターを読み込み中...</div>
         ) : (
           <>
-            <div className={styles.section}>
-              <label className={styles.label}>
-                キャラクター選択
-              </label>
-              <select
-                value={selectedVoiceActor}
-                onChange={(e) => setSelectedVoiceActor(e.target.value)}
-                className={styles.select}
-              >
-                {voiceActors.length === 0 ? (
-                  <option value="">キャラクターが見つかりません</option>
-                ) : (
-                  voiceActors.map((actor) => (
-                    <option key={actor.id} value={actor.id}>
-                      {actor.name}
-                    </option>
-                  ))
-                )}
-              </select>
+            <div className={styles.characterSection}>
+              <div className={styles.section}>
+                <label className={styles.label}>
+                  キャラクター選択
+                </label>
+                <select
+                  value={selectedVoiceActor}
+                  onChange={(e) => setSelectedVoiceActor(e.target.value)}
+                  className={styles.select}
+                >
+                  {voiceActors.length === 0 ? (
+                    <option value="">キャラクターが見つかりません</option>
+                  ) : (
+                    voiceActors.map((actor) => (
+                      <option key={actor.id} value={actor.id}>
+                        {actor.name}
+                      </option>
+                    ))
+                  )}
+                </select>
+              </div>
+
+              {/* キャラクター画像表示 */}
+              {selectedCharacter && (
+                <div className={styles.characterDisplay}>
+                  <div className={styles.characterImageContainer}>
+                    <img
+                      src={selectedCharacter.imageUrl}
+                      alt={selectedCharacter.name}
+                      className={styles.characterImage}
+                      onError={(e) => {
+                        // 画像読み込みエラー時のフォールバック
+                        const target = e.target as HTMLImageElement;
+                        target.src = '/images/default-character.jpg';
+                      }}
+                    />
+                  </div>
+                  <div className={styles.characterInfo}>
+                    <h3 className={styles.characterName}>
+                      {selectedCharacter.name}
+                      {selectedCharacter.nameReading && (
+                        <span className={styles.characterReading}>
+                          （{selectedCharacter.nameReading}）
+                        </span>
+                      )}
+                    </h3>
+                    <div className={styles.characterDetails}>
+                      {selectedCharacter.age && (
+                        <span className={styles.characterAge}>
+                          {selectedCharacter.age}歳
+                        </span>
+                      )}
+                      {selectedCharacter.gender && (
+                        <span className={styles.characterGender}>
+                          {selectedCharacter.gender === 'FEMALE' ? '女性' : '男性'}
+                        </span>
+                      )}
+                      {selectedCharacter.birthMonth && selectedCharacter.birthDay && (
+                        <span className={styles.characterBirthday}>
+                          {selectedCharacter.birthMonth}/{selectedCharacter.birthDay}生まれ
+                        </span>
+                      )}
+                    </div>
+                    {selectedCharacter.voiceStyles && selectedCharacter.voiceStyles.length > 0 && (
+                      <div className={styles.voiceStyles}>
+                        {selectedCharacter.voiceStyles.map((style) => (
+                          <span key={style.id} className={styles.voiceStyleTag}>
+                            {style.style}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    {selectedCharacter.sampleScript && (
+                      <p className={styles.sampleScript}>
+                        「{selectedCharacter.sampleScript}」
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className={styles.section}>
@@ -213,6 +302,11 @@ export default function Home() {
               <div className={styles.controlGroup}>
                 <label className={styles.label}>
                   速度: {speed.toFixed(1)}
+                  {selectedCharacter?.recommendedVoiceSpeed && (
+                    <span className={styles.recommendedValue}>
+                      （推奨: {selectedCharacter.recommendedVoiceSpeed}）
+                    </span>
+                  )}
                 </label>
                 <input
                   type="range"
