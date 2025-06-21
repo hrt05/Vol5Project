@@ -46,6 +46,8 @@
   backdrop-filter: blur(10px);
   position: relative;
   z-index: 1;
+  cursor: pointer;
+  transition: all 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
 .card::before {
@@ -70,10 +72,89 @@
   50% { opacity: 1; }
 }
 
+/* 魔法陣エフェクト */
+.magicCircleOuter {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 600px;
+  height: 600px;
+  transform: translate(-50%, -50%) rotate(0deg);
+  opacity: 0;
+  z-index: -2;
+  transition: all 1.2s cubic-bezier(0.23, 1, 0.32, 1);
+  pointer-events: none;
+}
+
+.magicCircleOuter svg {
+  width: 100%;
+  height: 100%;
+  animation: rotateClockwise 20s linear infinite;
+}
+
+.magicCircleInner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 300px;
+  height: 300px;
+  transform: translate(-50%, -50%) rotate(0deg);
+  opacity: 0;
+  z-index: -1;
+  transition: all 1s cubic-bezier(0.23, 1, 0.32, 1);
+  pointer-events: none;
+}
+
+.magicCircleInner svg {
+  width: 100%;
+  height: 100%;
+  animation: rotateCounterClockwise 15s linear infinite;
+}
+
+/* ホバー時のエフェクト */
+.card:hover .magicCircleOuter {
+  opacity: 1;
+  width: 700px;
+  height: 700px;
+}
+
+.card:hover .magicCircleInner {
+  opacity: 1;
+  width: 350px;
+  height: 350px;
+}
+
+.card:hover .magicCircleOuter svg {
+  animation: rotateClockwise 8s linear infinite;
+  filter: drop-shadow(0 0 20px rgba(59, 130, 246, 0.8));
+}
+
+.card:hover .magicCircleInner svg {
+  animation: rotateCounterClockwise 6s linear infinite;
+  filter: drop-shadow(0 0 15px rgba(29, 78, 216, 0.9));
+}
+
+/* 認証後は魔法陣エフェクトを無効化 */
+.card.authenticated .magicCircleOuter,
+.card.authenticated .magicCircleInner {
+  display: none;
+}
+
+/* 回転アニメーション */
+@keyframes rotateClockwise {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes rotateCounterClockwise {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(-360deg); }
+}
+
 .title {
   font-size: 32px;
   font-weight: 700;
-  background: linear-gradient(135deg, #1e40af 0%, #3b82f6 50%, #2563eb 100%);
+  background: linear-gradient(135deg, #ddd 0%, #333 50%, #ccc 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -82,6 +163,12 @@
   text-shadow: 0 0 20px rgba(59, 130, 246, 0.4);
   font-family: 'Times New Roman', serif;
   letter-spacing: 1px;
+  transition: all 0.6s ease;
+}
+
+.card:hover .title {
+  text-shadow: 0 0 30px rgba(59, 130, 246, 0.8);
+  transform: translateZ(10px);
 }
 
 .description {
@@ -90,6 +177,12 @@
   font-size: 16px;
   font-style: italic;
   text-shadow: 0 0 10px rgba(71, 85, 105, 0.2);
+  transition: all 0.6s ease;
+}
+
+.card:hover .description {
+  color: #1e40af;
+  text-shadow: 0 0 15px rgba(30, 64, 175, 0.5);
 }
 
 .userInfo {
@@ -144,13 +237,21 @@
   font-size: 18px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
   gap: 12px;
   text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
   position: relative;
   overflow: hidden;
   font-family: 'Times New Roman', serif;
   letter-spacing: 0.5px;
+  transform: translateZ(0);
+}
+
+.card:hover .loginButton {
+  transform: translateZ(20px) scale(1.05);
+  box-shadow: 
+    0 15px 35px rgba(59, 130, 246, 0.5),
+    0 0 40px rgba(59, 130, 246, 0.4);
 }
 
 .loginButton::before {
@@ -312,5 +413,16 @@
   .loginButton {
     font-size: 16px;
     padding: 14px 20px;
+  }
+
+  /* モバイルでの魔法陣サイズ調整 */
+  .card:hover .magicCircleOuter {
+    width: 450px;
+    height: 450px;
+  }
+
+  .card:hover .magicCircleInner {
+    width: 250px;
+    height: 250px;
   }
 }
