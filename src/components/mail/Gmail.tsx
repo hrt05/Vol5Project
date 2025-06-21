@@ -366,19 +366,18 @@ const Gmail: React.FC = () => {
   const handleSignOut = (): void => {
     try {
       if (accessToken) {
-        window.google.accounts.oauth2.revoke(accessToken, () => {
-          setAccessToken('');
-          setIsAuthenticated(false);
-          setEmails([]);
-          setTasks([]);
-          setError('');
-          setSearchQuery('');
-          setCompletedTasks(new Set());
-          setPriorityFilter('all');
-          setShowCompleted(true);
-          setCalendarEnabled(false);
-          setScheduledTasks(new Set());
-        });
+        window.google.accounts.oauth2.revoke(accessToken);
+        setAccessToken('');
+        setIsAuthenticated(false);
+        setEmails([]);
+        setTasks([]);
+        setError('');
+        setSearchQuery('');
+        setCompletedTasks(new Set());
+        setPriorityFilter('all');
+        setShowCompleted(true);
+        setCalendarEnabled(false);
+        setScheduledTasks(new Set());
       } else {
         setAccessToken('');
         setIsAuthenticated(false);
