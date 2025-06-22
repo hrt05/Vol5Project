@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
-import { Mail } from 'lucide-react';
+import { Mail, Users } from 'lucide-react';
 import styles from './Gmail.module.css';
 import type { TaskData } from '../../types/email';
 import { useMailData } from '../../hooks/useMailData';
@@ -208,8 +208,9 @@ const Gmail: React.FC = () => {
               setShowMailSyncDialog(true);
               fetchGroups();
             }}
-            className="px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+            className={styles.groupSyncButton}
           >
+            <Users className={styles.groupSyncIcon} size={20} />
             グループにメール同期
           </button>
         </div>
