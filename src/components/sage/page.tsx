@@ -26,6 +26,13 @@ interface VoiceActor {
   imageUrl?: string; // 表示用の画像URL
 }
 
+// interface SpeechRequest {
+//   text: string;
+//   voice_actor_id: string;
+//   speed?: number;
+//   volume?: number;
+//   format?: string;
+// }
 
 // キャラクター選択モーダルコンポーネント
 interface CharacterModalProps {
@@ -125,6 +132,7 @@ export default function NijiVoiceSynthesizer() {
   const [isLoadingVoices, setIsLoadingVoices] = useState<boolean>(true);
   const [audioUrl, setAudioUrl] = useState<string>('');
   const [speed, setSpeed] = useState<number>(1.0);
+  // const [volume, setVolume] = useState<number>(1.0);
   const [error, setError] = useState<string>('');
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
 

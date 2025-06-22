@@ -32,13 +32,15 @@ interface GroupCardProps {
   isSelected?: boolean;
   onSelect?: (groupId: string) => void;
   onAddMember?: (groupId: string) => void;
+  onShowSettings?: (group: Group) => void;
 }
 
 const GroupCard: React.FC<GroupCardProps> = ({
   group,
   isSelected = false,
   onSelect,
-  onAddMember
+  onAddMember,
+  onShowSettings
 }) => {
   return (
     <div
@@ -72,13 +74,23 @@ const GroupCard: React.FC<GroupCardProps> = ({
               e.stopPropagation();
               onAddMember?.(group.id);
             }}
-            className={styles.addMemberButton}
+            className={`${styles.actionButton} ${styles.primary}`}
             title="メンバーを追加"
+            aria-label="メンバーを追加"
           >
-            <UserPlus className={styles.addMemberIcon} />
+            <UserPlus className={styles.actionButtonIcon} />
+            招待
           </button>
-          <button className={styles.addMemberButton}>
-            <Settings className={styles.addMemberIcon} />
+          <button 
+            className={styles.settingsButton}
+            title="グループ設定"
+            aria-label="グループ設定"
+            onClick={(e) => {
+              e.stopPropagation();
+              onShowSettings?.(group);
+            }}
+          >
+            <Settings className={styles.actionButtonIcon} />
           </button>
         </div>
       </div>

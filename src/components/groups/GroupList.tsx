@@ -1,8 +1,9 @@
 'use client';
 
 import React from 'react';
-import { Users } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import GroupCard from './GroupCard';
+import styles from './GroupList.module.css';
 
 interface Group {
   id: string;
@@ -33,6 +34,7 @@ interface GroupListProps {
   selectedGroupId?: string;
   onGroupSelect?: (groupId: string) => void;
   onAddMember?: (groupId: string) => void;
+  onShowSettings?: (group: Group) => void;
 }
 
 const GroupList: React.FC<GroupListProps> = ({
@@ -40,28 +42,35 @@ const GroupList: React.FC<GroupListProps> = ({
   loading,
   selectedGroupId,
   onGroupSelect,
-  onAddMember
+  onAddMember,
+  onShowSettings
 }) => {
   if (loading && groups.length === 0) {
     return (
-      <div className="flex items-center justify-center p-4">
-        <div className="text-gray-500">グループを読み込み中...</div>
+      <div className={styles.loading}>
+        <div className={styles.loadingSpinner}></div>
+        グループを読み込み中...
       </div>
     );
   }
 
   if (groups.length === 0 && !loading) {
     return (
-      <div className="text-center py-8 text-gray-500">
-        <Users className="w-12 h-12 mx-auto mb-4 opacity-50" />
-        <p>まだグループがありません</p>
-        <p className="text-sm">新しいグループを作成してメンバーを招待しましょう</p>
+      <div className={styles.emptyState}>
+        <Sparkles className={styles.emptyIcon} />
+        <h3 className={styles.emptyTitle}>新しいスタートを切りましょう</h3>
+        <p className={styles.emptyDescription}>
+          グループを作成してチームメンバーとコラボレーションを始めましょう
+        </p>
+        <div className={styles.emptyHint}>
+          🚀 「新規作成」ボタンで最初のプロジェクトを作成してください
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-4">
+    <div className={styles.container}>
       {groups.map((group) => (
         <GroupCard
           key={group.id}
@@ -69,6 +78,7 @@ const GroupList: React.FC<GroupListProps> = ({
           isSelected={selectedGroupId === group.id}
           onSelect={onGroupSelect}
           onAddMember={onAddMember}
+          onShowSettings={onShowSettings}
         />
       ))}
     </div>
