@@ -1,3 +1,4 @@
+// GoogleCalendar.tsx
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -11,6 +12,7 @@ import { useUserPreferences } from '@/hooks/useUserPreferences';
 import { useCalendarLogic } from '@/hooks/useCalendarLogic';
 import CalendarSection from './CalendarSection';
 import AIAdviceSection from './AIAdviceSection';
+import { ArrowLeft, Share2, X } from 'lucide-react';
 import styles from './GoogleCalendar.module.css';
 
 const GoogleCalendar: React.FC = () => {
@@ -217,12 +219,30 @@ const GoogleCalendar: React.FC = () => {
 
   return (
     <div className={styles.container}>
-      <div className={styles.header}>
+      <div className={styles.pageHeader}>
         <button onClick={handleBackToHome} className={styles.backButton}>
-          ← ホームに戻る
+          <ArrowLeft size={20} />
+          <span>ホームに戻る</span>
         </button>
-        <h1>Google Calendar</h1>
+        <h1 className={styles.pageTitle}>Google Calendar</h1>
       </div>
+      
+      {/* グループ同期ボタンを上部に移動 */}
+      {isSignedIn && events.length > 0 && (
+        <div className={styles.syncSection}>
+          <button
+            onClick={() => {
+              setShowSyncDialog(true);
+              fetchGroups();
+            }}
+            className={styles.syncButton}
+          >
+            <Share2 size={18} />
+            <span>グループに同期</span>
+          </button>
+        </div>
+      )}
+      
       <div className={styles.grid}>
         <CalendarSection
           events={events}
@@ -251,52 +271,56 @@ const GoogleCalendar: React.FC = () => {
         />
       </div>
 
-      {isSignedIn && events.length > 0 && (
-        <div className="mt-6 text-center">
-          <button
-            onClick={() => {
-              setShowSyncDialog(true);
-              fetchGroups();
-            }}
-            className="px-6 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors"
-          >
-            グループに同期
-          </button>
-        </div>
-      )}
-
       {showSyncDialog && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 w-full max-w-md">
-            <h3 className="text-lg font-semibold mb-4">グループにカレンダーを同期</h3>
-            <div className="mb-4">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                同期先グループを選択
-              </label>
-              <select
-                value={selectedSyncGroup}
-                onChange={(e) => setSelectedSyncGroup(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="">グループを選択してください</option>
-                {syncGroups.map((group) => (
-                  <option key={group.id} value={group.id}>
-                    {group.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="flex gap-2 justify-end">
+        <div className={styles.modalOverlay}>
+          <div className={styles.modalContent}>
+            <div className={styles.modalHeader}>
+              <h3 className={styles.modalTitle}>グループにカレンダーを同期</h3>
               <button
                 onClick={() => setShowSyncDialog(false)}
-                className="px-4 py-2 text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50"
+                className={styles.modalCloseButton}
+              >
+                <X size={20} />
+              </button>
+            </div>
+            
+            <div className={styles.modalBody}>
+              <div className={styles.selectGroup}>
+                <label className={styles.selectLabel}>
+                  同期先グループを選択
+                </label>
+                <select
+                  value={selectedSyncGroup}
+                  onChange={(e) => setSelectedSyncGroup(e.target.value)}
+                  className={styles.selectInput}
+                >
+                  <option value="">グループを選択してください</option>
+                  {syncGroups.map((group) => (
+                    <option key={group.id} value={group.id}>
+                      {group.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              
+              <div className={styles.syncInfo}>
+                <p className={styles.syncInfoText}>
+                  {events.length}件のイベントが同期されます
+                </p>
+              </div>
+            </div>
+            
+            <div className={styles.modalFooter}>
+              <button
+                onClick={() => setShowSyncDialog(false)}
+                className={styles.modalCancelButton}
               >
                 キャンセル
               </button>
               <button
                 onClick={handleSyncToGroups}
                 disabled={!selectedSyncGroup}
-                className="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 disabled:opacity-50"
+                className={styles.modalSyncButton}
               >
                 同期実行
               </button>
