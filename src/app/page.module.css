@@ -304,3 +304,20 @@
     font-size: 1.5rem;
   }
 }
+
+.enterButton {
+  background-color: rgba(255, 255, 255, 0.1);
+  border: 1px solid white;
+  color: white;
+  padding: 10px 20px;
+  font-size: 1.2rem;
+  font-family: inherit; /* 親要素のフォントを継承 */
+  cursor: pointer;
+  margin-top: 2rem;
+  transition: background-color 0.3s, color 0.3s;
+}
+
+.enterButton:hover {
+  background-color: white;
+  color: black;
+}
