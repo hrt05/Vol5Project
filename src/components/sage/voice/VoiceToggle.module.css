@@ -1,0 +1,292 @@
+/* VoiceToggle.module.css */
+
+.voiceToggle {
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px;
+  transition: all 0.2s ease;
+}
+
+.voiceToggle:hover {
+  border-color: #cbd5e0;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.toggleHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 16px;
+}
+
+.toggleTitle {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex: 1;
+}
+
+.titleIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  background: #f1f5f9;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+
+.icon {
+  width: 20px;
+  height: 20px;
+  color: #64748b;
+}
+
+.title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0 0 4px 0;
+}
+
+.description {
+  font-size: 0.9rem;
+  color: #64748b;
+  line-height: 1.4;
+  margin: 0;
+}
+
+.toggleButton {
+  position: relative;
+  width: 60px;
+  height: 32px;
+  border: none;
+  border-radius: 16px;
+  background: #e2e8f0;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  flex-shrink: 0;
+}
+
+.toggleButton:hover:not(:disabled) {
+  background: #cbd5e0;
+}
+
+.toggleButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.toggleButton.enabled {
+  background: #3b82f6;
+}
+
+.toggleButton.enabled:hover:not(:disabled) {
+  background: #2563eb;
+}
+
+.toggleSlider {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 28px;
+  height: 28px;
+  background: white;
+  border-radius: 50%;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.sliderEnabled {
+  transform: translateX(28px);
+}
+
+.loadingSpinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid #e2e8f0;
+  border-top: 2px solid #3b82f6;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.statusSection {
+  border-top: 1px solid #f1f5f9;
+  padding-top: 16px;
+}
+
+.statusIndicator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.statusDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  transition: all 0.2s ease;
+}
+
+.statusActive .statusDot {
+  background: #10b981;
+}
+
+.statusInactive .statusDot {
+  background: #6b7280;
+}
+
+.statusText {
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.statusActive .statusText {
+  color: #065f46;
+}
+
+.statusInactive .statusText {
+  color: #6b7280;
+}
+
+.enabledInfo {
+  background: #f0f9ff;
+  border: 1px solid #e0f2fe;
+  border-radius: 8px;
+  padding: 12px;
+  space-y: 6px;
+}
+
+.infoItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+}
+
+.infoItem:not(:last-child) {
+  margin-bottom: 6px;
+}
+
+.infoLabel {
+  color: #0369a1;
+  font-weight: 500;
+  min-width: 80px;
+}
+
+.infoValue {
+  color: #0c4a6e;
+}
+
+/* レスポンシブ対応 */
+@media (max-width: 640px) {
+  .voiceToggle {
+    padding: 16px;
+  }
+  
+  .toggleHeader {
+    flex-direction: column;
+    gap: 16px;
+    align-items: stretch;
+  }
+  
+  .toggleTitle {
+    align-items: center;
+  }
+  
+  .titleIcon {
+    width: 36px;
+    height: 36px;
+  }
+  
+  .icon {
+    width: 18px;
+    height: 18px;
+  }
+  
+  .title {
+    font-size: 1rem;
+  }
+  
+  .description {
+    font-size: 0.85rem;
+  }
+  
+  .toggleButton {
+    align-self: flex-start;
+  }
+  
+  .infoItem {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+  
+  .infoLabel {
+    min-width: auto;
+  }
+}
+
+/* ダークモード対応 */
+@media (prefers-color-scheme: dark) {
+  .voiceToggle {
+    background: #1e293b;
+    border-color: #334155;
+  }
+  
+  .voiceToggle:hover {
+    border-color: #475569;
+  }
+  
+  .titleIcon {
+    background: #334155;
+  }
+  
+  .icon {
+    color: #94a3b8;
+  }
+  
+  .title {
+    color: #f1f5f9;
+  }
+  
+  .description {
+    color: #94a3b8;
+  }
+  
+  .statusSection {
+    border-top-color: #334155;
+  }
+  
+  .statusActive .statusText {
+    color: #34d399;
+  }
+  
+  .statusInactive .statusText {
+    color: #94a3b8;
+  }
+  
+  .enabledInfo {
+    background: #0f172a;
+    border-color: #1e293b;
+  }
+  
+  .infoLabel {
+    color: #60a5fa;
+  }
+  
+  .infoValue {
+    color: #94a3b8;
+  }
+}
