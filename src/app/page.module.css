@@ -5,32 +5,184 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #3b82f6 0%, #1e40af 30%, #1d4ed8 70%, #2563eb 100%);
+  background-attachment: fixed;
+  position: relative;
   padding: 20px;
+  overflow: hidden;
+}
+
+.container::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-image: 
+    radial-gradient(circle at 25% 25%, rgba(59, 130, 246, 0.1) 0%, transparent 50%),
+    radial-gradient(circle at 75% 75%, rgba(37, 99, 235, 0.12) 0%, transparent 50%),
+    radial-gradient(circle at 50% 50%, rgba(29, 78, 216, 0.08) 0%, transparent 50%);
+  animation: intellectualGlow 6s ease-in-out infinite alternate;
+}
+
+@keyframes intellectualGlow {
+  0% { opacity: 0.4; }
+  100% { opacity: 0.8; }
 }
 
 .card {
-  background: white;
-  border-radius: 16px;
+  background: linear-gradient(145deg, rgba(248, 250, 252, 0.95), rgba(241, 245, 249, 0.9));
+  border: 2px solid rgba(59, 130, 246, 0.3);
+  border-radius: 20px;
   padding: 40px;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  box-shadow: 
+    0 25px 50px rgba(0, 0, 0, 0.15),
+    0 0 30px rgba(59, 130, 246, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
   max-width: 400px;
   width: 100%;
   text-align: center;
+  backdrop-filter: blur(10px);
+  position: relative;
+  z-index: 1;
+  cursor: pointer;
+  transition: all 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  right: -2px;
+  bottom: -2px;
+  background: linear-gradient(45deg, 
+    rgba(59, 130, 246, 0.4), 
+    rgba(37, 99, 235, 0.3), 
+    rgba(29, 78, 216, 0.4), 
+    rgba(59, 130, 246, 0.4));
+  border-radius: 22px;
+  z-index: -1;
+  animation: borderGlow 4s ease-in-out infinite;
+}
+
+@keyframes borderGlow {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+
+/* 魔法陣エフェクト */
+.magicCircleOuter {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 600px;
+  height: 600px;
+  transform: translate(-50%, -50%) rotate(0deg);
+  opacity: 0;
+  z-index: -2;
+  transition: all 1.2s cubic-bezier(0.23, 1, 0.32, 1);
+  pointer-events: none;
+}
+
+.magicCircleOuter svg {
+  width: 100%;
+  height: 100%;
+  animation: rotateClockwise 20s linear infinite;
+}
+
+.magicCircleInner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 300px;
+  height: 300px;
+  transform: translate(-50%, -50%) rotate(0deg);
+  opacity: 0;
+  z-index: -1;
+  transition: all 1s cubic-bezier(0.23, 1, 0.32, 1);
+  pointer-events: none;
+}
+
+.magicCircleInner svg {
+  width: 100%;
+  height: 100%;
+  animation: rotateCounterClockwise 15s linear infinite;
+}
+
+/* ホバー時のエフェクト */
+.card:hover .magicCircleOuter {
+  opacity: 1;
+  width: 700px;
+  height: 700px;
+}
+
+.card:hover .magicCircleInner {
+  opacity: 1;
+  width: 350px;
+  height: 350px;
+}
+
+.card:hover .magicCircleOuter svg {
+  animation: rotateClockwise 8s linear infinite;
+  filter: drop-shadow(0 0 20px rgba(59, 130, 246, 0.8));
+}
+
+.card:hover .magicCircleInner svg {
+  animation: rotateCounterClockwise 6s linear infinite;
+  filter: drop-shadow(0 0 15px rgba(29, 78, 216, 0.9));
+}
+
+/* 認証後は魔法陣エフェクトを無効化 */
+.card.authenticated .magicCircleOuter,
+.card.authenticated .magicCircleInner {
+  display: none;
+}
+
+/* 回転アニメーション */
+@keyframes rotateClockwise {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes rotateCounterClockwise {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(-360deg); }
 }
 
 .title {
-  font-size: 28px;
+  font-size: 32px;
   font-weight: 700;
-  color: #1f2937;
+  background: linear-gradient(135deg, #ddd 0%, #333 50%, #ccc 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
   margin-bottom: 20px;
   margin-top: 0;
+  text-shadow: 0 0 20px rgba(59, 130, 246, 0.4);
+  font-family: 'Times New Roman', serif;
+  letter-spacing: 1px;
+  transition: all 0.6s ease;
+}
+
+.card:hover .title {
+  text-shadow: 0 0 30px rgba(59, 130, 246, 0.8);
+  transform: translateZ(10px);
 }
 
 .description {
-  color: #6b7280;
+  color: #475569;
   margin-bottom: 30px;
   font-size: 16px;
+  font-style: italic;
+  text-shadow: 0 0 10px rgba(71, 85, 105, 0.2);
+  transition: all 0.6s ease;
+}
+
+.card:hover .description {
+  color: #1e40af;
+  text-shadow: 0 0 15px rgba(30, 64, 175, 0.5);
 }
 
 .userInfo {
@@ -38,9 +190,11 @@
   align-items: center;
   margin-bottom: 30px;
   padding: 20px;
-  background: #f9fafb;
-  border-radius: 12px;
+  background: linear-gradient(145deg, rgba(241, 245, 249, 0.8), rgba(226, 232, 240, 0.6));
+  border: 1px solid rgba(59, 130, 246, 0.2);
+  border-radius: 16px;
   text-align: left;
+  backdrop-filter: blur(5px);
 }
 
 .avatar {
@@ -48,7 +202,8 @@
   height: 60px;
   border-radius: 50%;
   margin-right: 16px;
-  border: 3px solid #e5e7eb;
+  border: 3px solid rgba(59, 130, 246, 0.5);
+  box-shadow: 0 0 15px rgba(59, 130, 246, 0.3);
 }
 
 .userDetails {
@@ -58,12 +213,13 @@
 .userName {
   font-weight: 600;
   font-size: 18px;
-  color: #1f2937;
+  color: #1e40af;
   margin: 0 0 8px 0;
+  text-shadow: 0 0 10px rgba(30, 64, 175, 0.2);
 }
 
 .userEmail {
-  color: #6b7280;
+  color: #64748b;
   font-size: 14px;
   margin: 0;
 }
@@ -73,22 +229,53 @@
   align-items: center;
   justify-content: center;
   width: 100%;
-  background: #4285f4;
-  color: white;
-  border: none;
-  border-radius: 8px;
-  padding: 12px 24px;
-  font-size: 16px;
-  font-weight: 500;
+  background: linear-gradient(135deg, #3b82f6 0%, #1e40af 50%, #2563eb 100%);
+  color: #ffffff;
+  border: 2px solid rgba(59, 130, 246, 0.5);
+  border-radius: 12px;
+  padding: 16px 24px;
+  font-size: 18px;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
   gap: 12px;
+  text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+  position: relative;
+  overflow: hidden;
+  font-family: 'Times New Roman', serif;
+  letter-spacing: 0.5px;
+  transform: translateZ(0);
+}
+
+.card:hover .loginButton {
+  transform: translateZ(20px) scale(1.05);
+  box-shadow: 
+    0 15px 35px rgba(59, 130, 246, 0.5),
+    0 0 40px rgba(59, 130, 246, 0.4);
+}
+
+.loginButton::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+  transition: left 0.5s;
 }
 
 .loginButton:hover {
-  background: #3367d6;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(66, 133, 244, 0.3);
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 50%, #3b82f6 100%);
+  transform: translateY(-2px);
+  box-shadow: 
+    0 8px 25px rgba(59, 130, 246, 0.4),
+    0 0 30px rgba(59, 130, 246, 0.3);
+  border-color: rgba(59, 130, 246, 0.8);
+}
+
+.loginButton:hover::before {
+  left: 100%;
 }
 
 .loginButton:active {
@@ -97,21 +284,23 @@
 
 .logoutButton {
   width: 100%;
-  background: #ef4444;
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
   color: white;
-  border: none;
-  border-radius: 8px;
+  border: 2px solid rgba(239, 68, 68, 0.5);
+  border-radius: 12px;
   padding: 12px 24px;
   font-size: 16px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.3s ease;
+  font-family: 'Times New Roman', serif;
 }
 
 .logoutButton:hover {
-  background: #dc2626;
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+  border-color: rgba(239, 68, 68, 0.8);
 }
 
 .logoutButton:active {
@@ -130,22 +319,23 @@
   align-items: center;
   justify-content: center;
   padding: 12px 16px;
-  background: #f3f4f6;
-  border: 2px solid #e5e7eb;
-  border-radius: 8px;
+  background: linear-gradient(145deg, #f1f5f9 0%, #e2e8f0 100%);
+  border: 2px solid rgba(59, 130, 246, 0.2);
+  border-radius: 12px;
   text-decoration: none;
-  color: #374151;
-  font-weight: 500;
+  color: #1e40af;
+  font-weight: 600;
   font-size: 14px;
-  transition: all 0.2s ease;
+  transition: all 0.3s ease;
   cursor: pointer;
+  backdrop-filter: blur(5px);
 }
 
 .serviceButton:hover {
-  background: #e5e7eb;
-  border-color: #d1d5db;
+  background: linear-gradient(145deg, #e2e8f0 0%, #cbd5e1 100%);
+  border-color: rgba(59, 130, 246, 0.4);
   transform: translateY(-1px);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 4px 8px rgba(59, 130, 246, 0.2);
 }
 
 .serviceButton:active {
@@ -153,19 +343,21 @@
 }
 
 .errorMessage {
-  background: #fee2e2;
-  border: 1px solid #fecaca;
+  background: linear-gradient(145deg, rgba(254, 226, 226, 0.9), rgba(252, 202, 202, 0.8));
+  border: 1px solid rgba(220, 38, 38, 0.3);
   color: #dc2626;
   padding: 12px 16px;
-  border-radius: 8px;
+  border-radius: 12px;
   margin-bottom: 20px;
   font-size: 14px;
   text-align: center;
+  backdrop-filter: blur(5px);
 }
 
 .googleIcon {
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
+  filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.3));
 }
 
 .loadingContainer {
@@ -174,18 +366,19 @@
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
+  background: linear-gradient(135deg, #3b82f6 0%, #1e40af 30%, #1d4ed8 70%, #2563eb 100%);
+  color: #f1f5f9;
 }
 
 .spinner {
-  width: 40px;
-  height: 40px;
-  border: 4px solid rgba(255, 255, 255, 0.3);
-  border-top: 4px solid white;
+  width: 50px;
+  height: 50px;
+  border: 4px solid rgba(59, 130, 246, 0.3);
+  border-top: 4px solid #3b82f6;
   border-radius: 50%;
-  animation: spin 1s linear infinite;
+  animation: spin 1.5s linear infinite;
   margin-bottom: 16px;
+  box-shadow: 0 0 20px rgba(59, 130, 246, 0.3);
 }
 
 @keyframes spin {
@@ -204,7 +397,7 @@
   }
   
   .title {
-    font-size: 24px;
+    font-size: 28px;
   }
   
   .userInfo {
@@ -215,5 +408,21 @@
   .avatar {
     margin-right: 0;
     margin-bottom: 12px;
+  }
+
+  .loginButton {
+    font-size: 16px;
+    padding: 14px 20px;
+  }
+
+  /* モバイルでの魔法陣サイズ調整 */
+  .card:hover .magicCircleOuter {
+    width: 450px;
+    height: 450px;
+  }
+
+  .card:hover .magicCircleInner {
+    width: 250px;
+    height: 250px;
   }
 }
