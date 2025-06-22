@@ -115,7 +115,7 @@ export async function POST(
 
     const { groupId } = await context.params;
     const body = await request.json();
-    const { content, messageType = 'text', metadata } = body;
+    const { content, messageType = 'text', metadata, voiceUrl, voiceContent } = body;
 
     // バリデーション
     if (!content || content.trim().length === 0) {
@@ -180,7 +180,9 @@ export async function POST(
         userId: messageUserId,
         content: content.trim(),
         messageType,
-        metadata
+        metadata,
+        voiceUrl,
+        voiceContent
       },
       include: {
         user: {

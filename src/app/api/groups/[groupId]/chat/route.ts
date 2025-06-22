@@ -75,50 +75,91 @@ export async function GET(
     });
 
     if (!groupChat) {
-      // チャットが存在しない場合は作成（upsertを使用して同時作成エラーを防ぐ）
-      groupChat = await prisma.groupChat.upsert({
-        where: { groupId: groupId },
-        update: {},
-        create: {
-          groupId: groupId
-        },
-        include: {
-          messages: {
-            take: 50,
-            orderBy: { createdAt: 'desc' },
-            include: {
-              user: {
-                select: {
-                  id: true,
-                  name: true,
-                  image: true
-                }
-              },
-              reactions: {
-                include: {
-                  user: {
-                    select: {
-                      id: true,
-                      name: true
+      try {
+        // チャットが存在しない場合は作成（競合エラーを処理）
+        groupChat = await prisma.groupChat.create({
+          data: {
+            groupId: groupId
+          },
+          include: {
+            messages: {
+              take: 50,
+              orderBy: { createdAt: 'desc' },
+              include: {
+                user: {
+                  select: {
+                    id: true,
+                    name: true,
+                    image: true
+                  }
+                },
+                reactions: {
+                  include: {
+                    user: {
+                      select: {
+                        id: true,
+                        name: true
+                      }
                     }
                   }
                 }
               }
-            }
-          },
-          group: {
-            select: {
-              id: true,
-              name: true,
-              description: true
+            },
+            group: {
+              select: {
+                id: true,
+                name: true,
+                description: true
+              }
             }
           }
+        });
+      } catch (error: unknown) {
+        // 競合エラーの場合は既存のチャットを再取得
+        if (error && typeof error === 'object' && 'code' in error && error.code === 'P2002') {
+          groupChat = await prisma.groupChat.findUnique({
+            where: { groupId: groupId },
+            include: {
+              messages: {
+                take: 50,
+                orderBy: { createdAt: 'desc' },
+                include: {
+                  user: {
+                    select: {
+                      id: true,
+                      name: true,
+                      image: true
+                    }
+                  },
+                  reactions: {
+                    include: {
+                      user: {
+                        select: {
+                          id: true,
+                          name: true
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              group: {
+                select: {
+                  id: true,
+                  name: true,
+                  description: true
+                }
+              }
+            }
+          });
+        } else {
+          throw error;
         }
-      });
+      }
     }
 
     // メッセージを新しい順に並び替え（表示用）
-    const sortedMessages = groupChat.messages.reverse();
+    const sortedMessages = groupChat?.messages?.reverse() || [];
 
     return NextResponse.json({
       chat: {

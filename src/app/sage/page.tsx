@@ -1,5 +1,5 @@
-import NijiVoiceSynthesizer from '@/components/sage/page';
+import SageSettings from '@/components/sage/SageSettings';
 
 export default function SagePage() {
-  return <NijiVoiceSynthesizer />;
+  return <SageSettings />;
 }
