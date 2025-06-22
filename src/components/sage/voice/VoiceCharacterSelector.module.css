@@ -1,0 +1,521 @@
+/* VoiceCharacterSelector.module.css */
+
+.characterSelector {
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 40px;
+  color: #64748b;
+}
+
+.loadingSpinner {
+  width: 20px;
+  height: 20px;
+  border: 2px solid #e2e8f0;
+  border-top: 2px solid #3b82f6;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  color: #dc2626;
+  font-size: 0.9rem;
+}
+
+.errorIcon {
+  font-size: 1rem;
+}
+
+.retryButton {
+  margin-left: auto;
+  padding: 4px 12px;
+  background: #dc2626;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.retryButton:hover {
+  background: #b91c1c;
+}
+
+.selectorHeader {
+  margin-bottom: 20px;
+}
+
+.title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0 0 4px 0;
+}
+
+.description {
+  font-size: 0.9rem;
+  color: #64748b;
+  margin: 0;
+  line-height: 1.4;
+}
+
+.dropdownContainer {
+  position: relative;
+  margin-bottom: 20px;
+}
+
+/* キャラクター選択ボタンのスタイル */
+.characterSelectButton {
+  width: 100%;
+  padding: 15px;
+  border: 2px solid #e2e8f0;
+  border-radius: 8px;
+  background: white;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: all 0.2s;
+  font-size: 1rem;
+}
+
+.characterSelectButton:hover {
+  border-color: #3182ce;
+  background: #f7fafc;
+}
+
+.selectedCharacterPreview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.selectedCharacterImage {
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 2px solid #e2e8f0;
+}
+
+.selectedCharacterName {
+  font-weight: 600;
+  color: #2d3748;
+}
+
+.selectButtonArrow {
+  color: #718096;
+  font-size: 0.8rem;
+}
+
+/* モーダルのスタイル */
+.modalOverlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.modalContent {
+  background: white;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 900px;
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+.modalHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 24px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.modalTitle {
+  font-size: 1.5rem;
+  font-weight: bold;
+  color: #2d3748;
+  margin: 0;
+}
+
+.closeButton {
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  color: #718096;
+  cursor: pointer;
+  padding: 4px;
+  line-height: 1;
+  transition: color 0.2s;
+}
+
+.closeButton:hover {
+  color: #2d3748;
+}
+
+.characterScrollContainer {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+}
+
+.characterGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.characterCard {
+  background: white;
+  border: 2px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+}
+
+.characterCard:hover {
+  border-color: #3182ce;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.selectedCard {
+  border-color: #3182ce;
+  background: #f0f8ff;
+  box-shadow: 0 0 0 1px #3182ce;
+}
+
+.characterCardImage {
+  width: 100%;
+  aspect-ratio: 1;
+  margin-bottom: 12px;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+.characterCardImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.characterCardInfo {
+  text-align: center;
+}
+
+.characterCardName {
+  font-size: 1rem;
+  font-weight: bold;
+  color: #2d3748;
+  margin: 0 0 4px 0;
+  line-height: 1.3;
+}
+
+.characterCardReading {
+  font-size: 0.8rem;
+  color: #718096;
+  margin: 0 0 8px 0;
+}
+
+.characterCardDetails {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.characterCardAge,
+.characterCardGender {
+  background: #e2e8f0;
+  color: #2d3748;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-size: 0.7rem;
+  font-weight: 500;
+}
+
+.characterCardStyles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: center;
+}
+
+.characterCardStyleTag {
+  background: #bee3f8;
+  color: #2c5aa0;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-size: 0.65rem;
+  font-weight: 500;
+}
+
+.previewButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.previewButton:hover:not(:disabled) {
+  background: #e2e8f0;
+  border-color: #cbd5e0;
+}
+
+.previewButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.previewIcon {
+  width: 14px;
+  height: 14px;
+  color: #475569;
+}
+
+.selectedCharacterPreview {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.previewHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.previewTitle {
+  font-weight: 500;
+  color: #1e293b;
+  font-size: 0.9rem;
+}
+
+.previewTestButton {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: #3b82f6;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.previewTestButton:hover:not(:disabled) {
+  background: #2563eb;
+}
+
+.previewTestButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.sampleScript {
+  font-size: 0.85rem;
+  color: #4b5563;
+  font-style: italic;
+  line-height: 1.4;
+  background: white;
+  padding: 8px 12px;
+  border-radius: 6px;
+  border: 1px solid #e5e7eb;
+}
+
+/* レスポンシブ対応 */
+@media (max-width: 640px) {
+  .characterSelector {
+    padding: 16px;
+  }
+  
+  .selectedCharacterButton {
+    padding: 12px;
+  }
+  
+  .selectedCharacterImage {
+    width: 36px;
+    height: 36px;
+  }
+  
+  .characterItem {
+    padding: 10px 12px;
+    gap: 10px;
+  }
+  
+  .characterImage {
+    width: 40px;
+    height: 40px;
+  }
+  
+  .previewButton {
+    width: 28px;
+    height: 28px;
+  }
+  
+  .previewIcon {
+    width: 12px;
+    height: 12px;
+  }
+  
+  .previewHeader {
+    flex-direction: column;
+    gap: 8px;
+    align-items: stretch;
+  }
+  
+  .previewTestButton {
+    justify-content: center;
+  }
+}
+
+/* ダークモード対応 */
+@media (prefers-color-scheme: dark) {
+  .characterSelector {
+    background: #1e293b;
+    border-color: #334155;
+  }
+  
+  .title {
+    color: #f1f5f9;
+  }
+  
+  .description {
+    color: #94a3b8;
+  }
+  
+  .selectedCharacterButton {
+    background: #1e293b;
+    border-color: #334155;
+    color: #f1f5f9;
+  }
+  
+  .selectedCharacterButton:hover:not(:disabled) {
+    border-color: #475569;
+    background: #334155;
+  }
+  
+  .dropdown {
+    background: #1e293b;
+    border-color: #3b82f6;
+  }
+  
+  .dropdownHeader {
+    background: #334155;
+    border-bottom-color: #475569;
+  }
+  
+  .dropdownTitle {
+    color: #f1f5f9;
+  }
+  
+  .characterCount {
+    color: #94a3b8;
+  }
+  
+  .characterItem {
+    border-bottom-color: #334155;
+  }
+  
+  .characterItem:hover {
+    background: #334155;
+  }
+  
+  .characterItem.selected {
+    background: #1e3a8a;
+    border-color: #3b82f6;
+  }
+  
+  .characterName {
+    color: #f1f5f9;
+  }
+  
+  .characterReading {
+    color: #94a3b8;
+  }
+  
+  .characterAge,
+  .characterGender {
+    background: #334155;
+    color: #cbd5e0;
+  }
+  
+  .voiceStyleTag {
+    background: #1e3a8a;
+    color: #93c5fd;
+  }
+  
+  .previewButton {
+    background: #334155;
+    border-color: #475569;
+  }
+  
+  .previewButton:hover:not(:disabled) {
+    background: #475569;
+  }
+  
+  .previewIcon {
+    color: #cbd5e0;
+  }
+  
+  .selectedCharacterPreview {
+    background: #334155;
+    border-color: #475569;
+  }
+  
+  .previewTitle {
+    color: #f1f5f9;
+  }
+  
+  .sampleScript {
+    background: #1e293b;
+    border-color: #475569;
+    color: #cbd5e0;
+  }
+}
