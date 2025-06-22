@@ -1,0 +1,289 @@
+/* グループページ全体のレイアウト統合CSS */
+
+/* =================================
+   Z-INDEX 管理システム
+   ================================= */
+
+/* z-index階層定義 */
+:root {
+  --z-index-modal: 99999;
+  --z-index-overlay: 90000;
+  --z-index-dropdown: 1000;
+  --z-index-header: 100;
+  --z-index-content: 10;
+  --z-index-base: 1;
+  --z-index-background: -1;
+}
+
+/* =================================
+   モーダル最前面保証
+   ================================= */
+
+/* すべてのモーダルオーバーレイ */
+.modalOverlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--z-index-modal);
+  background: linear-gradient(135deg, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.7));
+  backdrop-filter: blur(16px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn var(--motion-duration-slow) var(--motion-ease-out);
+}
+
+/* モーダルコンテンツ */
+.modalContent {
+  position: relative;
+  z-index: calc(var(--z-index-modal) + 1);
+  background: linear-gradient(135deg, var(--surface-elevated), rgba(255, 255, 255, 0.98));
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-2xl), 0 0 80px rgba(0, 0, 0, 0.15);
+  border: 1px solid var(--border-subtle);
+  max-width: 90vw;
+  max-height: 90vh;
+  overflow: hidden;
+  animation: slideUp var(--motion-duration-slow) var(--motion-spring);
+}
+
+@keyframes fadeIn {
+  from { 
+    opacity: 0;
+    backdrop-filter: blur(0px);
+  }
+  to { 
+    opacity: 1;
+    backdrop-filter: blur(16px);
+  }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(60px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* =================================
+   レイアウト構造
+   ================================= */
+
+.pageContainer {
+  min-height: 100vh;
+  background: linear-gradient(135deg, 
+    var(--surface-primary) 0%, 
+    var(--surface-secondary) 50%, 
+    var(--surface-tertiary) 100%
+  );
+  position: relative;
+  z-index: var(--z-index-base);
+}
+
+.pageWrapper {
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: var(--space-2xl);
+  position: relative;
+  z-index: var(--z-index-content);
+}
+
+/* ヘッダーセクション */
+.headerSection {
+  margin-bottom: var(--space-3xl);
+  position: relative;
+  z-index: var(--z-index-header);
+}
+
+/* メインコンテンツレイアウト */
+.mainLayout {
+  display: grid;
+  grid-template-columns: 400px 1fr;
+  gap: var(--space-2xl);
+  align-items: start;
+  position: relative;
+  z-index: var(--z-index-content);
+}
+
+/* サイドバー */
+.sidebar {
+  position: sticky;
+  top: var(--space-2xl);
+  height: fit-content;
+  z-index: var(--z-index-content);
+}
+
+/* メインコンテンツエリア */
+.mainContent {
+  position: relative;
+  z-index: var(--z-index-content);
+}
+
+/* =================================
+   コンテンツパネル
+   ================================= */
+
+.contentPanel {
+  background: linear-gradient(135deg, var(--surface-elevated), rgba(255, 255, 255, 0.95));
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--border-subtle);
+  position: relative;
+  z-index: var(--z-index-content);
+  overflow: hidden;
+  min-height: 600px;
+}
+
+.tabContainer {
+  background: linear-gradient(135deg, var(--surface-secondary), var(--surface-tertiary));
+  border-bottom: 1px solid var(--border-subtle);
+  position: relative;
+  z-index: calc(var(--z-index-content) + 1);
+}
+
+.tabContent {
+  position: relative;
+  z-index: var(--z-index-content);
+  background: var(--surface-elevated);
+}
+
+/* =================================
+   空状態の背景処理
+   ================================= */
+
+.emptyState {
+  position: relative;
+  z-index: var(--z-index-background);
+  background: linear-gradient(135deg, var(--surface-elevated), rgba(255, 255, 255, 0.8));
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--border-subtle);
+  min-height: 500px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.emptyStateContent {
+  position: relative;
+  z-index: calc(var(--z-index-background) + 1);
+  text-align: center;
+  padding: var(--space-2xl);
+}
+
+/* =================================
+   レスポンシブデザイン
+   ================================= */
+
+@media (max-width: 1400px) {
+  .mainLayout {
+    grid-template-columns: 350px 1fr;
+    gap: var(--space-xl);
+  }
+}
+
+@media (max-width: 1024px) {
+  .mainLayout {
+    grid-template-columns: 1fr;
+    gap: var(--space-xl);
+  }
+  
+  .sidebar {
+    position: static;
+  }
+  
+  .pageWrapper {
+    padding: var(--space-xl);
+  }
+}
+
+@media (max-width: 768px) {
+  .pageWrapper {
+    padding: var(--space-lg);
+  }
+  
+  .mainLayout {
+    gap: var(--space-lg);
+  }
+  
+  .modalContent {
+    max-width: 95vw;
+    max-height: 95vh;
+    margin: var(--space-md);
+  }
+}
+
+@media (max-width: 480px) {
+  .pageWrapper {
+    padding: var(--space-md);
+  }
+  
+  .modalContent {
+    max-width: 98vw;
+    margin: var(--space-sm);
+  }
+}
+
+/* =================================
+   アクセシビリティ
+   ================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .modalOverlay,
+  .modalContent {
+    animation: none;
+  }
+  
+  .contentPanel,
+  .tabContainer {
+    transition: none;
+  }
+}
+
+/* フォーカス管理 */
+.modalContent:focus-within {
+  outline: 3px solid var(--color-primary-500);
+  outline-offset: 2px;
+}
+
+/* =================================
+   プリント対応
+   ================================= */
+
+@media print {
+  .pageContainer {
+    background: white;
+  }
+  
+  .modalOverlay {
+    display: none;
+  }
+  
+  .contentPanel {
+    box-shadow: none;
+    border: 1px solid #000;
+  }
+}
+
+/* =================================
+   デバッグ用（開発時のみ）
+   ================================= */
+
+.debug .modalOverlay::before {
+  content: 'Modal z-index: ' var(--z-index-modal);
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background: red;
+  color: white;
+  padding: 4px 8px;
+  font-size: 12px;
+  border-radius: 4px;
+  z-index: 10000;
+}

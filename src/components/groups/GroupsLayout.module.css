@@ -1,0 +1,86 @@
+/* グループレイアウトコンポーネント専用CSS */
+
+.pageContainer {
+  min-height: 100vh;
+  background: linear-gradient(135deg, 
+    var(--surface-primary) 0%, 
+    var(--surface-secondary) 50%, 
+    var(--surface-tertiary) 100%
+  );
+  position: relative;
+  z-index: 1;
+}
+
+.pageWrapper {
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: var(--space-2xl);
+  position: relative;
+  z-index: 10;
+}
+
+.headerSection {
+  margin-bottom: var(--space-3xl);
+  position: relative;
+  z-index: 100;
+}
+
+.mainLayout {
+  display: grid;
+  grid-template-columns: 400px 1fr;
+  gap: var(--space-2xl);
+  align-items: start;
+  position: relative;
+  z-index: 10;
+}
+
+.sidebar {
+  position: sticky;
+  top: var(--space-2xl);
+  height: fit-content;
+  z-index: 50;
+}
+
+.mainContent {
+  position: relative;
+  z-index: 10;
+}
+
+/* レスポンシブデザイン */
+@media (max-width: 1400px) {
+  .mainLayout {
+    grid-template-columns: 350px 1fr;
+    gap: var(--space-xl);
+  }
+}
+
+@media (max-width: 1024px) {
+  .mainLayout {
+    grid-template-columns: 1fr;
+    gap: var(--space-xl);
+  }
+  
+  .sidebar {
+    position: static;
+  }
+  
+  .pageWrapper {
+    padding: var(--space-xl);
+  }
+}
+
+@media (max-width: 768px) {
+  .pageWrapper {
+    padding: var(--space-lg);
+  }
+  
+  .mainLayout {
+    gap: var(--space-lg);
+  }
+}
+
+@media (max-width: 480px) {
+  .pageWrapper {
+    padding: var(--space-md);
+  }
+}

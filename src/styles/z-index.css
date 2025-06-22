@@ -1,0 +1,41 @@
+/* Z-Index管理システム */
+
+:root {
+  /* Z-Index レイヤー定義 */
+  --z-modal: 999999;          /* モーダル（最高優先度） */
+  --z-overlay: 990000;        /* オーバーレイ */
+  --z-dropdown: 10000;        /* ドロップダウン */
+  --z-header: 1000;           /* ヘッダー */
+  --z-navigation: 100;        /* ナビゲーション */
+  --z-content: 10;            /* 通常コンテンツ */
+  --z-base: 1;                /* ベースレベル */
+  --z-background: -1;         /* 背景（装飾的要素） */
+}
+
+/* デバッグモード（開発時のみ） */
+.debug-z-index * {
+  position: relative;
+}
+
+.debug-z-index *::before {
+  content: 'z:' attr(data-z-index);
+  position: absolute;
+  top: 0;
+  right: 0;
+  background: red;
+  color: white;
+  font-size: 10px;
+  padding: 2px 4px;
+  pointer-events: none;
+  z-index: 10000;
+}
+
+/* ユーティリティクラス */
+.z-modal { z-index: var(--z-modal); }
+.z-overlay { z-index: var(--z-overlay); }
+.z-dropdown { z-index: var(--z-dropdown); }
+.z-header { z-index: var(--z-header); }
+.z-navigation { z-index: var(--z-navigation); }
+.z-content { z-index: var(--z-content); }
+.z-base { z-index: var(--z-base); }
+.z-background { z-index: var(--z-background); }

@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
-import { Users, CheckCircle } from 'lucide-react';
+import { Users, CheckCircle, AlertCircle } from 'lucide-react';
+import styles from './InviteAcceptPage.module.css';
 
 interface InviteData {
   id: string;
@@ -83,20 +84,28 @@ const InviteAcceptPage: React.FC<InviteAcceptPageProps> = ({ token }) => {
 
   if (status === 'loading' || loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="text-gray-500">読み込み中...</div>
+      <div className={styles.container}>
+        <div className={styles.loadingContainer}>
+          <div className={styles.loadingSpinner}></div>
+          <div className={styles.loadingText}>読み込み中...</div>
+        </div>
       </div>
     );
   }
 
   if (status === 'unauthenticated') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="bg-white p-8 rounded-lg shadow-md max-w-md w-full">
-          <h1 className="text-xl font-semibold mb-4">ログインが必要です</h1>
-          <p className="text-gray-600 mb-4">
-            グループ招待を承認するには、まずログインしてください。
-          </p>
+      <div className={styles.container}>
+        <div className={styles.card}>
+          <div className={styles.header}>
+            <div className={styles.iconContainer}>
+              <AlertCircle className={styles.mainIcon} />
+            </div>
+            <h1 className={styles.authTitle}>ログインが必要です</h1>
+            <p className={styles.authMessage}>
+              グループ招待を承認するには、まずログインしてください。
+            </p>
+          </div>
         </div>
       </div>
     );
@@ -104,10 +113,13 @@ const InviteAcceptPage: React.FC<InviteAcceptPageProps> = ({ token }) => {
 
   if (error || !invite) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="bg-white p-8 rounded-lg shadow-md max-w-md w-full">
-          <h1 className="text-xl font-semibold mb-4 text-red-600">エラー</h1>
-          <p className="text-gray-600">{error || '招待が見つかりません'}</p>
+      <div className={styles.container}>
+        <div className={styles.card}>
+          <div className={styles.errorContainer}>
+            <AlertCircle className={styles.errorIcon} />
+            <h1 className={styles.errorTitle}>エラー</h1>
+            <p className={styles.errorMessage}>{error || '招待が見つかりません'}</p>
+          </div>
         </div>
       </div>
     );
@@ -115,76 +127,88 @@ const InviteAcceptPage: React.FC<InviteAcceptPageProps> = ({ token }) => {
 
   if (accepted) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="bg-white p-8 rounded-lg shadow-md max-w-md w-full text-center">
-          <CheckCircle className="w-16 h-16 text-green-500 mx-auto mb-4" />
-          <h1 className="text-xl font-semibold mb-4">招待を承認しました！</h1>
-          <p className="text-gray-600 mb-4">
-            グループ「{invite.group.name}」のメンバーになりました。
-          </p>
-          <a
-            href="/groups"
-            className="inline-block px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors"
-          >
-            グループページへ
-          </a>
+      <div className={styles.container}>
+        <div className={styles.card}>
+          <div className={styles.successContainer}>
+            <div className={styles.successIconContainer}>
+              <CheckCircle className={styles.successIcon} />
+            </div>
+            <h1 className={styles.successTitle}>招待を承認しました！</h1>
+            <p className={styles.successMessage}>
+              グループ「{invite.group.name}」のメンバーになりました。
+            </p>
+            <a href="/groups" className={styles.groupsLink}>
+              グループページへ
+            </a>
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="bg-white p-8 rounded-lg shadow-md max-w-md w-full">
-        <div className="text-center mb-6">
-          <Users className="w-16 h-16 text-blue-500 mx-auto mb-4" />
-          <h1 className="text-xl font-semibold mb-2">グループ招待</h1>
-          <p className="text-gray-600">
+    <div className={styles.container}>
+      <div className={styles.card}>
+        <div className={styles.header}>
+          <div className={styles.iconContainer}>
+            <Users className={styles.mainIcon} />
+          </div>
+          <h1 className={styles.title}>グループ招待</h1>
+          <p className={styles.subtitle}>
             あなたがグループに招待されました
           </p>
         </div>
 
-        <div className="bg-gray-50 p-4 rounded-lg mb-6">
-          <h3 className="font-medium text-gray-900 mb-2">{invite.group.name}</h3>
+        <div className={styles.groupInfo}>
+          <h3 className={styles.groupName}>{invite.group.name}</h3>
           {invite.group.description && (
-            <p className="text-sm text-gray-600 mb-2">{invite.group.description}</p>
+            <p className={styles.groupDescription}>{invite.group.description}</p>
           )}
-          <div className="flex items-center gap-4 text-xs text-gray-500">
-            <span className="flex items-center gap-1">
-              <Users className="w-3 h-3" />
+          <div className={styles.groupStats}>
+            <span className={styles.stat}>
+              <Users className={styles.statIcon} />
               {invite.group._count?.members || 0} メンバー
             </span>
-            <span>作成者: {invite.group.owner.name}</span>
+            <span className={styles.stat}>
+              作成者: {invite.group.owner.name}
+            </span>
           </div>
         </div>
 
-        <div className="mb-6">
-          <p className="text-sm text-gray-600 mb-2">
-            招待メール: {invite.email}
-          </p>
-          <p className="text-sm text-gray-600 mb-2">
-            権限: {invite.role === 'admin' ? '管理者' : 'メンバー'}
-          </p>
-          <p className="text-sm text-gray-600">
-            有効期限: {new Date(invite.expiresAt).toLocaleDateString('ja-JP')}
-          </p>
+        <div className={styles.inviteDetails}>
+          <div className={styles.detailRow}>
+            <span className={styles.detailLabel}>招待メール:</span>
+            <span className={styles.detailValue}>{invite.email}</span>
+          </div>
+          <div className={styles.detailRow}>
+            <span className={styles.detailLabel}>権限:</span>
+            <span className={invite.role === 'admin' ? styles.roleAdmin : styles.roleMember}>
+              {invite.role === 'admin' ? '管理者' : 'メンバー'}
+            </span>
+          </div>
+          <div className={styles.detailRow}>
+            <span className={styles.detailLabel}>有効期限:</span>
+            <span className={styles.detailValue}>
+              {new Date(invite.expiresAt).toLocaleDateString('ja-JP')}
+            </span>
+          </div>
         </div>
 
-        {isExpired ? (
-          <div className="text-center">
-            <p className="text-red-600 mb-4">この招待は期限切れです</p>
-          </div>
-        ) : (
-          <div className="text-center">
+        <div className={styles.actionSection}>
+          {isExpired ? (
+            <div className={styles.expiredWarning}>
+              この招待は期限切れです
+            </div>
+          ) : (
             <button
               onClick={acceptInvite}
               disabled={accepting}
-              className="w-full px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 disabled:opacity-50 transition-colors"
+              className={styles.acceptButton}
             >
               {accepting ? '承認中...' : 'グループに参加する'}
             </button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </div>
   );

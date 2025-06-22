@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { Mail, User, Calendar } from 'lucide-react';
+import { Mail, User, Calendar, RefreshCw, AlertCircle } from 'lucide-react';
+import styles from './GroupEmailView.module.css';
 
 interface GroupEmail {
   id: string;
@@ -65,12 +66,10 @@ const GroupEmailView: React.FC<GroupEmailViewProps> = ({ groupId }) => {
 
   if (loading) {
     return (
-      <div className="bg-white rounded-lg shadow-md p-6">
-        <div className="flex items-center justify-center h-64">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mx-auto mb-4"></div>
-            <p className="text-gray-500">グループメールを読み込み中...</p>
-          </div>
+      <div className={styles.container}>
+        <div className={styles.loading}>
+          <div className={styles.loadingSpinner}></div>
+          <p className={styles.loadingText}>グループメールを読み込み中...</p>
         </div>
       </div>
     );
@@ -78,13 +77,17 @@ const GroupEmailView: React.FC<GroupEmailViewProps> = ({ groupId }) => {
 
   if (error) {
     return (
-      <div className="bg-white rounded-lg shadow-md p-6">
-        <div className="text-center text-red-500">
-          <p>{error}</p>
+      <div className={styles.container}>
+        <div className={styles.error}>
+          <div className={styles.errorMessage}>
+            <AlertCircle size={20} style={{ marginRight: 'var(--space-sm)' }} />
+            {error}
+          </div>
           <button
             onClick={fetchGroupEmails}
-            className="mt-4 px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600"
+            className={styles.retryButton}
           >
+            <RefreshCw size={16} />
             再試行
           </button>
         </div>
@@ -94,13 +97,13 @@ const GroupEmailView: React.FC<GroupEmailViewProps> = ({ groupId }) => {
 
   if (emails.length === 0) {
     return (
-      <div className="bg-white rounded-lg shadow-md p-6">
-        <div className="text-center py-12">
-          <Mail className="w-12 h-12 mx-auto mb-4 text-gray-400" />
-          <h3 className="text-lg font-medium text-gray-900 mb-2">
-            共有されたメールがありません
+      <div className={styles.container}>
+        <div className={styles.emptyState}>
+          <Mail className={styles.emptyIcon} />
+          <h3 className={styles.emptyTitle}>
+            共有メールはまだありません
           </h3>
-          <p className="text-gray-500">
+          <p className={styles.emptyDescription}>
             メールページでメールを取得し、このグループに同期してください。
           </p>
         </div>
@@ -109,62 +112,64 @@ const GroupEmailView: React.FC<GroupEmailViewProps> = ({ groupId }) => {
   }
 
   return (
-    <div className="bg-white rounded-lg shadow-md">
-      <div className="p-6 border-b border-gray-200">
-        <div className="flex items-center justify-between">
-          <h3 className="text-lg font-medium text-gray-900">
-            グループメール ({emails.length}件)
-          </h3>
-          <button
-            onClick={fetchGroupEmails}
-            className="px-3 py-1 text-sm bg-gray-100 text-gray-700 rounded-md hover:bg-gray-200"
-          >
-            更新
-          </button>
+    <div className={styles.container}>
+      <div className={styles.header}>
+        <div className={styles.headerTitle}>
+          <div className={styles.titleIcon}>
+            <Mail />
+          </div>
+          <h3 className={styles.titleText}>グループメール</h3>
+          <div className={styles.emailCount}>{emails.length}件</div>
         </div>
+        <button
+          onClick={fetchGroupEmails}
+          className={styles.refreshButton}
+        >
+          <RefreshCw size={16} />
+          更新
+        </button>
       </div>
       
-      <div className="divide-y divide-gray-200 max-h-96 overflow-y-auto">
+      <div className={styles.content}>
         {emails.map((email) => (
-          <div key={email.id} className="p-6 hover:bg-gray-50">
-            <div className="flex items-start space-x-4">
-              <div className="flex-shrink-0">
-                <Mail className="w-5 h-5 text-blue-500 mt-1" />
+          <div key={email.id} className={styles.emailItem}>
+            <div className={styles.emailHeader}>
+              <div className={styles.emailIcon}>
+                <Mail />
               </div>
               
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between mb-2">
-                  <h4 className="text-sm font-medium text-gray-900 truncate">
+              <div className={styles.emailContent}>
+                <div className={styles.emailTitleRow}>
+                  <h4 className={styles.emailSubject}>
                     {email.subject}
                   </h4>
-                  <span className="text-xs text-gray-500">
+                  <span className={styles.emailDate}>
                     {formatDate(email.receivedAt)}
                   </span>
                 </div>
                 
-                <div className="flex items-center space-x-4 mb-2">
-                  <div className="flex items-center text-sm text-gray-500">
-                    <User className="w-4 h-4 mr-1" />
+                <div className={styles.emailMeta}>
+                  <div className={styles.metaItem}>
+                    <User className={styles.metaIcon} />
                     <span>
                       {email.fromName || email.fromEmail}
                     </span>
                   </div>
                   
-                  <div className="flex items-center text-xs text-gray-400">
-                    <Calendar className="w-3 h-3 mr-1" />
+                  <div className={styles.metaItem}>
+                    <Calendar className={styles.metaIcon} />
                     <span>共有者: {email.user.name}</span>
                   </div>
                 </div>
                 
-                <p className="text-sm text-gray-600 line-clamp-2">
+                <p className={styles.emailSnippet}>
                   {email.snippet}
                 </p>
                 
                 {email.visibility === 'title_only' && (
-                  <div className="mt-2">
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
-                      タイトルのみ表示
-                    </span>
+                  <div className={styles.visibilityBadge}>
+                    <AlertCircle size={12} />
+                    タイトルのみ表示
                   </div>
                 )}
               </div>
