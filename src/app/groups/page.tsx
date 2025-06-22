@@ -72,13 +72,6 @@ export default function GroupsPage() {
               グループメンバーとカレンダーやメールを共有し、効率的にコラボレーションしましょう。
             </p>
           </div>
-          <button
-            onClick={() => setShowCreateForm(true)}
-            className={styles.createButton}
-          >
-            <Plus className={styles.createButtonIcon} />
-            新しいグループを作成
-          </button>
         </div>
       </div>
 
@@ -137,10 +130,21 @@ export default function GroupsPage() {
             <>
               {/* Group Selection */}
               <div className={styles.groupSelection}>
-                <h2 className={styles.sectionTitle}>グループを選択</h2>
-                <p className={styles.sectionDescription}>
-                  管理するグループを選択してください
-                </p>
+                <div className={styles.groupSelectionHeader}>
+                  <div>
+                    <h2 className={styles.sectionTitle}>グループを選択</h2>
+                    <p className={styles.sectionDescription}>
+                      管理するグループを選択してください
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => setShowCreateForm(true)}
+                    className={styles.createButton}
+                  >
+                    <Plus className={styles.createButtonIcon} />
+                    新しいグループを作成
+                  </button>
+                </div>
                 
                 <GroupManager
                   onGroupSelect={setSelectedGroup}

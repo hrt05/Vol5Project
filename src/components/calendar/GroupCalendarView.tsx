@@ -176,16 +176,21 @@ const GroupCalendarView: React.FC<GroupCalendarViewProps> = ({ groupId }) => {
           <div className={styles.titleIcon}>
             <Calendar />
           </div>
-          <h2 className={styles.titleText}>グループカレンダー</h2>
+          <div>
+            <h2>グループカレンダー</h2>
+            <p className={styles.subtitle}>{filteredEvents.length}件のイベント</p>
+          </div>
         </div>
-        <button
-          onClick={fetchGroupEvents}
-          className={styles.refreshButton}
-          aria-label="カレンダーを更新"
-        >
-          <RefreshCw size={18} />
-          更新
-        </button>
+        <div className={styles.headerActions}>
+          <button
+            onClick={fetchGroupEvents}
+            className={styles.refreshButton}
+            aria-label="カレンダーを更新"
+          >
+            <RefreshCw className={styles.refreshIcon} />
+            更新
+          </button>
+        </div>
       </div>
 
       {/* User Filter */}
