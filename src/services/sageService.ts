@@ -1,5 +1,6 @@
 // src/services/sageService.ts
 import { GeminiService } from './geminiService';
+import { getJSTForSageContext, getJSTNow, formatJSTDate } from '@/lib/timezone';
 
 export interface SageContext {
   // チャット履歴
@@ -185,7 +186,7 @@ export class SageService {
    * Sage用のプロンプトを作成
    */
   private createSagePrompt(userQuery: string, context: SageContext): string {
-    const currentTime = new Date().toISOString();
+    const currentTime = getJSTForSageContext();
     
     return `
 あなたは「賢者(Sage)」という名前のグループアシスタントです。
@@ -205,20 +206,20 @@ ${context.groupMembers.map(member =>
 
 【最近のチャット履歴】
 ${context.chatHistory.slice(-10).map(msg => 
-  `[${new Date(msg.createdAt).toLocaleString('ja-JP')}] ${msg.user.name}: ${msg.content}`
+  `[${formatJSTDate(msg.createdAt)}] ${msg.user.name}: ${msg.content}`
 ).join('\n')}
 
 【今後の予定 (直近2週間)】
 ${context.groupEvents
-  .filter(event => new Date(event.startTime) > new Date())
+  .filter(event => new Date(event.startTime) > getJSTNow())
   .slice(0, 10)
   .map(event => 
-    `- ${event.title} | ${new Date(event.startTime).toLocaleString('ja-JP')} - ${new Date(event.endTime).toLocaleString('ja-JP')} | 主催: ${event.user.name}${event.location ? ` | 場所: ${event.location}` : ''}`
+    `- ${event.title} | ${formatJSTDate(event.startTime)} - ${formatJSTDate(event.endTime)} | 主催: ${event.user.name}${event.location ? ` | 場所: ${event.location}` : ''}`
   ).join('\n')}
 
 【最近のメール (直近10件)】
 ${context.groupEmails.slice(-10).map(email => 
-  `- [${new Date(email.receivedAt).toLocaleString('ja-JP')}] ${email.subject} | 送信者: ${email.fromName || email.fromEmail} | 共有者: ${email.user.name}`
+  `- [${formatJSTDate(email.receivedAt)}] ${email.subject} | 送信者: ${email.fromName || email.fromEmail} | 共有者: ${email.user.name}`
 ).join('\n')}
 
 【ユーザーの質問】

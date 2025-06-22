@@ -1,0 +1,484 @@
+/* SageSettings.module.css */
+
+.settingsContainer {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 20px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 60px 20px;
+  color: #64748b;
+}
+
+.loadingSpinner {
+  width: 24px;
+  height: 24px;
+  border: 2px solid #e2e8f0;
+  border-top: 2px solid #3b82f6;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.error {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 12px;
+  color: #dc2626;
+  font-size: 1rem;
+}
+
+.errorIcon {
+  font-size: 1.2rem;
+}
+
+.header {
+  background: white;
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 24px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  position: relative;
+}
+
+.headerContent {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.headerIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+
+.icon {
+  width: 24px;
+  height: 24px;
+  color: white;
+}
+
+.title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 0 0 4px 0;
+}
+
+.subtitle {
+  font-size: 1rem;
+  color: #64748b;
+  margin: 0;
+  line-height: 1.4;
+}
+
+.saveMessage {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  animation: slideIn 0.3s ease-out;
+}
+
+.saveMessage.success {
+  background: #d1fae5;
+  color: #065f46;
+  border: 1px solid #a7f3d0;
+}
+
+.saveMessage.errorMessage {
+  background: #fef2f2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.tabNavigation {
+  display: flex;
+  background: white;
+  border-radius: 12px;
+  padding: 6px;
+  margin-bottom: 24px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  gap: 4px;
+}
+
+.tabButton {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #64748b;
+  flex: 1;
+  justify-content: center;
+}
+
+.tabButton:hover {
+  background: #f8fafc;
+  color: #1e293b;
+}
+
+.tabButton.active {
+  background: #3b82f6;
+  color: white;
+  box-shadow: 0 2px 4px rgba(59, 130, 246, 0.3);
+}
+
+.tabIcon {
+  width: 16px;
+  height: 16px;
+}
+
+.tabContent {
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+}
+
+.voiceSettings,
+.generalSettings,
+.notificationSettings {
+  padding: 24px;
+}
+
+.settingSection {
+  margin-bottom: 24px;
+}
+
+.settingSection:last-child {
+  margin-bottom: 0;
+}
+
+.sectionTitle {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0 0 8px 0;
+}
+
+.sectionDescription {
+  font-size: 0.9rem;
+  color: #64748b;
+  margin: 0 0 16px 0;
+  line-height: 1.5;
+}
+
+.voiceControls {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.controlGroup {
+  margin-bottom: 20px;
+}
+
+.controlGroup:last-child {
+  margin-bottom: 0;
+}
+
+.controlLabel {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #374151;
+  margin-bottom: 8px;
+}
+
+.slider {
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background: #e2e8f0;
+  outline: none;
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+
+.slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #3b82f6;
+  cursor: pointer;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #3b82f6;
+  cursor: pointer;
+  border: none;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.slider:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.sliderLabels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: #6b7280;
+}
+
+.placeholderSetting {
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 12px;
+}
+
+.placeholderContent {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.placeholderIcon {
+  width: 32px;
+  height: 32px;
+  color: #9ca3af;
+  flex-shrink: 0;
+}
+
+.placeholderTitle {
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: #374151;
+  margin: 0 0 2px 0;
+}
+
+.placeholderDescription {
+  font-size: 0.8rem;
+  color: #9ca3af;
+  margin: 0;
+}
+
+/* レスポンシブ対応 */
+@media (max-width: 768px) {
+  .settingsContainer {
+    padding: 16px;
+  }
+  
+  .header {
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+  
+  .headerContent {
+    gap: 12px;
+  }
+  
+  .headerIcon {
+    width: 40px;
+    height: 40px;
+  }
+  
+  .icon {
+    width: 20px;
+    height: 20px;
+  }
+  
+  .title {
+    font-size: 1.3rem;
+  }
+  
+  .subtitle {
+    font-size: 0.9rem;
+  }
+  
+  .tabNavigation {
+    flex-direction: column;
+    gap: 2px;
+  }
+  
+  .tabButton {
+    justify-content: flex-start;
+    padding: 10px 16px;
+  }
+  
+  .voiceSettings,
+  .generalSettings,
+  .notificationSettings {
+    padding: 20px;
+  }
+  
+  .settingSection {
+    margin-bottom: 20px;
+  }
+  
+  .voiceControls {
+    padding: 16px;
+  }
+  
+  .saveMessage {
+    position: static;
+    margin-top: 12px;
+    text-align: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .settingsContainer {
+    padding: 12px;
+  }
+  
+  .header {
+    padding: 16px;
+  }
+  
+  .headerContent {
+    flex-direction: column;
+    text-align: center;
+  }
+  
+  .title {
+    font-size: 1.2rem;
+  }
+  
+  .tabButton {
+    font-size: 0.85rem;
+    padding: 8px 12px;
+  }
+  
+  .voiceSettings,
+  .generalSettings,
+  .notificationSettings {
+    padding: 16px;
+  }
+}
+
+/* ダークモード対応 */
+@media (prefers-color-scheme: dark) {
+  .settingsContainer {
+    background: #0f172a;
+  }
+  
+  .header {
+    background: #1e293b;
+    border: 1px solid #334155;
+  }
+  
+  .title {
+    color: #f1f5f9;
+  }
+  
+  .subtitle {
+    color: #94a3b8;
+  }
+  
+  .tabNavigation {
+    background: #1e293b;
+    border: 1px solid #334155;
+  }
+  
+  .tabButton {
+    color: #94a3b8;
+  }
+  
+  .tabButton:hover {
+    background: #334155;
+    color: #f1f5f9;
+  }
+  
+  .tabButton.active {
+    background: #3b82f6;
+    color: white;
+  }
+  
+  .tabContent {
+    background: #1e293b;
+    border: 1px solid #334155;
+  }
+  
+  .sectionTitle {
+    color: #f1f5f9;
+  }
+  
+  .sectionDescription {
+    color: #94a3b8;
+  }
+  
+  .voiceControls {
+    background: #334155;
+    border-color: #475569;
+  }
+  
+  .controlLabel {
+    color: #cbd5e0;
+  }
+  
+  .slider {
+    background: #475569;
+  }
+  
+  .sliderLabels {
+    color: #94a3b8;
+  }
+  
+  .placeholderSetting {
+    background: #334155;
+    border-color: #475569;
+  }
+  
+  .placeholderTitle {
+    color: #cbd5e0;
+  }
+  
+  .placeholderDescription {
+    color: #94a3b8;
+  }
+  
+  .placeholderIcon {
+    color: #64748b;
+  }
+}

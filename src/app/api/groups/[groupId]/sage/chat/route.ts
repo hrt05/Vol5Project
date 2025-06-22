@@ -4,6 +4,8 @@ import { authOptions } from '@/lib/auth';
 import { PrismaClient } from '@prisma/client';
 import { SageService } from '@/services/sageService';
 import type { SageContext } from '@/services/sageService';
+import { sageVoiceContentFilter } from '@/services/voiceContentFilter';
+import { sageVoiceService } from '@/services/sageVoiceService';
 
 const prisma = new PrismaClient();
 
@@ -59,6 +61,56 @@ export async function POST(
       sageContext as SageContext
     );
 
+    // 音声生成の判定と処理
+    let voiceUrl: string | undefined;
+    let voiceContent: string | undefined;
+    
+    // ユーザーの音声設定を取得
+    const userVoiceSettings = await prisma.user.findUnique({
+      where: { id: user.id },
+      select: {
+        sageVoiceEnabled: true,
+        sageVoiceCharacterId: true,
+        sageVoiceSettings: true,
+      }
+    });
+
+    // 音声生成の条件チェック
+    const shouldGenerateVoice = userVoiceSettings?.sageVoiceEnabled && 
+                               userVoiceSettings.sageVoiceCharacterId &&
+                               sageVoiceContentFilter.shouldGenerateVoice(
+                                 sageResponse.content,
+                                 sageResponse.type
+                               );
+
+    if (shouldGenerateVoice) {
+      try {
+        // 音声化対象のテキストを取得
+        voiceContent = sageVoiceContentFilter.getVoiceContent(
+          sageResponse.content,
+          sageResponse.type
+        );
+
+        // 音声生成
+        const voiceSettings = (userVoiceSettings.sageVoiceSettings as Record<string, unknown>) || {};
+        const voiceResult = await sageVoiceService.generateVoice(voiceContent, {
+          characterId: userVoiceSettings.sageVoiceCharacterId!,
+          speed: (voiceSettings.voiceSpeed as number) || 1.0,
+          volume: (voiceSettings.volume as number) || 1.0,
+        });
+
+        if (voiceResult.success) {
+          voiceUrl = voiceResult.audioUrl;
+        } else {
+          console.warn('Voice generation failed:', voiceResult.error);
+          // 音声生成失敗時は voiceUrl を undefined のままにして続行
+        }
+      } catch (error) {
+        console.error('Voice generation error:', error);
+        // 音声生成エラー時も続行（テキストのみ表示）
+      }
+    }
+
     // Sage履歴をデータベースに保存
     await prisma.$transaction(async (tx) => {
       // SageInteractionテーブルが存在する場合のみ保存
@@ -75,6 +127,8 @@ export async function POST(
 
     return NextResponse.json({ 
       response: sageResponse,
+      voiceUrl,
+      voiceContent,
       timestamp: new Date().toISOString()
     });
 

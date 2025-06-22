@@ -4,7 +4,9 @@ import { useState, useRef, useEffect, type ReactElement } from 'react';
 import { useSession } from 'next-auth/react';
 import EmojiReactions from './EmojiReactions';
 import ScheduleProposalCard from './ScheduleProposalCard';
+import VoiceMessagePlayer from './VoiceMessagePlayer';
 import type { ScheduleProposal } from '@/services/sageService';
+import { formatJSTTime } from '@/lib/timezone';
 
 interface ChatMessage {
   id: string;
@@ -14,6 +16,8 @@ interface ChatMessage {
   isEdited: boolean;
   editedAt?: string;
   createdAt: string;
+  voiceUrl?: string;
+  voiceContent?: string;
   user: {
     id: string;
     name: string;
@@ -63,6 +67,20 @@ export default function MessageItem({
   const isCurrentUser = session?.user?.email ? 
     message.user.id === session.user.id : false;
 
+  // Sageメッセージかチェック（Sage AIユーザーのemailで判定）
+  const isSageMessage = message.user.name === '🧙‍♂️ 賢者 (Sage)' || message.user.id === 'sage';
+  
+  // DEBUG: Log message data in MessageItem
+  console.log('=== MESSAGE ITEM DEBUG ===');
+  console.log('message ID:', message.id);
+  console.log('message user:', message.user);
+  console.log('message user ID:', message.user.id);
+  console.log('message user name:', message.user.name);
+  console.log('isSageMessage:', isSageMessage);
+  console.log('message.voiceUrl:', message.voiceUrl);
+  console.log('message.voiceContent:', message.voiceContent);
+  console.log('========================');
+
   // 編集可能時間チェック（5分以内）
   const canEdit = isCurrentUser && (() => {
     const messageTime = new Date(message.createdAt);
@@ -71,12 +89,9 @@ export default function MessageItem({
     return timeDiff < 5 * 60 * 1000; // 5分
   })();
 
-  // メッセージ時刻の表示
+  // メッセージ時刻の表示（日本時間）
   const formatTime = (dateString: string) => {
-    return new Date(dateString).toLocaleTimeString('ja-JP', {
-      hour: '2-digit',
-      minute: '2-digit'
-    });
+    return formatJSTTime(dateString);
   };
 
   // 編集開始時にテキストエリアにフォーカス
@@ -235,6 +250,17 @@ export default function MessageItem({
               </div>
             )}
           </div>
+
+          {/* 音声プレイヤー - Sageメッセージで音声URLがある場合 */}
+          {isSageMessage && message.voiceUrl && (
+            <div className="mt-3">
+              <VoiceMessagePlayer
+                voiceUrl={message.voiceUrl}
+                voiceContent={message.voiceContent}
+                autoPlay={false}
+              />
+            </div>
+          )}
 
           {message.messageType === 'schedule_proposal' && 
            message.metadata && 

@@ -69,6 +69,11 @@ model User {
   // ★ グループチャット機能のリレーション
   groupChatMessages GroupChatMessage[]
   messageReactions  MessageReaction[]
+  
+  // ★ Sage音声設定機能のフィールド
+  sageVoiceEnabled     Boolean @default(false)
+  sageVoiceCharacterId String?
+  sageVoiceSettings    Json?
 }
 
 // ★ AIチャット履歴を保存するモデル
@@ -204,6 +209,10 @@ model GroupChatMessage {
   editedAt    DateTime?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+  
+  // ★ Sage音声機能のフィールド
+  voiceUrl        String?   // 音声ファイルURL（Sage応答時のみ）
+  voiceContent    String?   // 音声化対象のテキスト
   
   chat        GroupChat @relation(fields: [chatId], references: [id], onDelete: Cascade)
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)

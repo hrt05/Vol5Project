@@ -1,0 +1,70 @@
+.simpleVoicePlayer {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+
+.playButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  background: #3b82f6;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.playButton:hover:not(:disabled) {
+  background: #2563eb;
+  transform: scale(1.05);
+}
+
+.playButton:disabled {
+  background: #94a3b8;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.icon {
+  width: 16px;
+  height: 16px;
+  color: white;
+}
+
+.loadingSpinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top: 2px solid white;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.voiceText {
+  font-size: 0.9rem;
+  color: #64748b;
+  font-style: italic;
+  line-height: 1.4;
+}
+
+/* ダークモード対応 */
+@media (prefers-color-scheme: dark) {
+  .simpleVoicePlayer {
+    background: #334155;
+    border-color: #475569;
+  }
+  
+  .voiceText {
+    color: #cbd5e0;
+  }
+}

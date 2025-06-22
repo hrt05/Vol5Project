@@ -196,24 +196,50 @@ export default function ChatContainer({ groupId, groupName }: ChatContainerProps
         throw new Error('Sage AIの応答取得に失敗しました');
       }
 
-      const { response } = await sageResponse.json();
+      const { response, voiceUrl, voiceContent } = await sageResponse.json();
       
-      // 3. Sage AIの応答をDBに保存
+      // DEBUG: Log voice data received from Sage API
+      console.log('=== SAGE VOICE DATA RECEIVED ===');
+      console.log('voiceUrl:', voiceUrl);
+      console.log('voiceContent:', voiceContent);
+      console.log('response type:', response.type);
+      console.log('response content:', response.content);
+      console.log('================================');
+
+      // 音声URLのログのみ（即座再生は削除）
+      if (voiceUrl) {
+        console.log('🔊 [VOICE GENERATED] Voice URL created successfully:', voiceUrl);
+      } else {
+        console.log('🔇 No voice URL received');
+      }
+      
+      // 3. Sage AIの応答をDBに保存（音声データを含む）
+      const messagePayload = {
+        content: response.content,
+        messageType: response.type === 'schedule_proposal' ? 'schedule_proposal' : 'sage_response',
+        voiceUrl, // 音声URLを追加
+        voiceContent, // 音声コンテンツを追加
+        metadata: {
+          sageResponse: response,
+          proposals: response.proposals || [],
+          isSageResponse: true,
+          originalQuery: query
+        }
+      };
+      
+      // DEBUG: Log data being sent to message API
+      console.log('=== MESSAGE PAYLOAD TO API ===');
+      console.log('payload:', messagePayload);
+      console.log('voiceUrl in payload:', messagePayload.voiceUrl);
+      console.log('voiceContent in payload:', messagePayload.voiceContent);
+      console.log('=============================');
+      
       const sageMessageResponse = await fetch(`/api/groups/${groupId}/chat/messages`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          content: response.content,
-          messageType: response.type === 'schedule_proposal' ? 'schedule_proposal' : 'sage_response',
-          metadata: {
-            sageResponse: response,
-            proposals: response.proposals || [],
-            isSageResponse: true,
-            originalQuery: query
-          }
-        }),
+        body: JSON.stringify(messagePayload),
       });
 
       if (!sageMessageResponse.ok) {
@@ -221,6 +247,16 @@ export default function ChatContainer({ groupId, groupName }: ChatContainerProps
       }
 
       const sageMessageData = await sageMessageResponse.json();
+      
+      // DEBUG: Log message data received from API
+      console.log('=== MESSAGE DATA FROM API ===');
+      console.log('sageMessageData:', sageMessageData);
+      console.log('message:', sageMessageData.message);
+      console.log('message.voiceUrl:', sageMessageData.message?.voiceUrl);
+      console.log('message.voiceContent:', sageMessageData.message?.voiceContent);
+      console.log('message.user.id:', sageMessageData.message?.user?.id);
+      console.log('============================');
+      
       setMessages(prev => [...prev, sageMessageData.message]);
       setLastMessageTime(sageMessageData.message.createdAt);
       setTimeout(() => scrollToBottom(), 100);
