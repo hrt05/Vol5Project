@@ -69,12 +69,12 @@
 }
 
 .heroTitle {
-  font-size: clamp(2rem, 4vw, 3.5rem);
-  font-weight: var(--font-weight-bold);
+  font-size: clamp(1.5rem, 3vw, 2.2rem);
+  font-weight: var(--font-weight-semibold);
   color: var(--text-primary);
-  line-height: 1.1;
+  line-height: 1.2;
   margin: 0;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
 }
 
 .heroGradient {
@@ -87,58 +87,71 @@
 }
 
 .heroSubtitle {
-  font-size: var(--font-size-xl);
+  font-size: var(--font-size-lg);
   color: var(--text-secondary);
-  line-height: 1.6;
-  margin: 0 0 var(--space-xl);
-  max-width: 600px;
+  line-height: 1.4;
+  margin: var(--space-sm) 0 0 0;
+  max-width: 500px;
+  font-weight: var(--font-weight-medium);
 }
 
-/* Create Team Button */
-.createTeamButton {
+.heroDescription {
+  font-size: var(--font-size-md);
+  color: var(--text-secondary);
+  line-height: 1.5;
+  margin: var(--space-md) 0 0 0;
+  max-width: 450px;
+  font-weight: var(--font-weight-normal);
+}
+
+/* Create Button */
+.createButton {
   display: inline-flex;
   align-items: center;
   gap: var(--space-sm);
-  padding: var(--space-lg) var(--space-2xl);
+  padding: var(--space-md) var(--space-lg);
   background: var(--gradient-primary);
   color: var(--text-inverse);
   border: none;
-  border-radius: var(--radius-xl);
-  font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-bold);
+  border-radius: var(--radius-lg);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
   cursor: pointer;
   transition: all var(--motion-duration-normal) var(--motion-ease-out);
-  box-shadow: var(--shadow-xl);
+  box-shadow: var(--shadow-md);
   position: relative;
   overflow: hidden;
   text-decoration: none;
-  min-height: 56px;
+  min-height: 44px;
 }
 
-.createTeamButton::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
-  transition: left var(--motion-duration-slow) var(--motion-ease-out);
+.createButtonIcon {
+  width: 18px;
+  height: 18px;
 }
 
-.createTeamButton:hover {
+.createButton:hover {
   background: linear-gradient(135deg, var(--color-primary-600), var(--color-primary-700));
-  box-shadow: var(--shadow-2xl);
-  transform: translateY(-2px) scale(1.02);
+  box-shadow: var(--shadow-lg);
+  transform: translateY(-1px);
 }
 
-.createTeamButton:hover::before {
-  left: 100%;
-}
-
-.createTeamButton:active {
-  transform: translateY(-1px) scale(1.01);
+.createButton:active {
+  transform: translateY(0px);
   transition-duration: var(--motion-duration-fast);
+}
+
+/* Group Selection Header */
+.groupSelectionHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: var(--space-lg);
+  gap: var(--space-lg);
+}
+
+.groupSelectionHeader > div {
+  flex: 1;
 }
 
 /* Stats Grid */

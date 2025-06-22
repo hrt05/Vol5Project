@@ -1,8 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { Mail, User, Calendar, RefreshCw, AlertCircle, MessageCircle } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { Mail, User, Calendar, RefreshCw, AlertCircle } from 'lucide-react';
 import styles from './GroupEmailView.module.css';
 
 interface GroupEmail {
@@ -25,7 +24,6 @@ interface GroupEmailViewProps {
 }
 
 const GroupEmailView: React.FC<GroupEmailViewProps> = ({ groupId }) => {
-  const router = useRouter();
   const [emails, setEmails] = useState<GroupEmail[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>('');
@@ -129,17 +127,15 @@ const GroupEmailView: React.FC<GroupEmailViewProps> = ({ groupId }) => {
       {/* Header with filters */}
       <div className={styles.header}>
         <div className={styles.headerTitle}>
-          <Mail className={styles.headerIcon} />
-          <h2>共有メール ({filteredEmails.length})</h2>
+          <div className={styles.titleIcon}>
+            <Mail />
+          </div>
+          <div>
+            <h2>共有メール</h2>
+            <p className={styles.subtitle}>{filteredEmails.length}件のメール</p>
+          </div>
         </div>
         <div className={styles.headerActions}>
-          <button 
-            onClick={() => router.push(`/groups/${groupId}/chat`)}
-            className={styles.chatButton}
-          >
-            <MessageCircle className={styles.chatIcon} />
-            チャット
-          </button>
           <button onClick={fetchGroupEmails} className={styles.refreshButton}>
             <RefreshCw className={styles.refreshIcon} />
             更新

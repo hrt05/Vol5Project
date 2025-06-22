@@ -1,8 +1,10 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { MessageSquare } from 'lucide-react';
 import MessageList from './MessageList';
 import MessageInput from './MessageInput';
+import styles from './ChatContainer.module.css';
 // Chat functionality with AI integration
 
 interface ChatMessage {
@@ -419,21 +421,24 @@ export default function ChatContainer({ groupId, groupName }: ChatContainerProps
 
   if (loading) {
     return (
-      <div className="h-96 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+      <div className={styles.chatContainer}>
+        <div className={styles.loading}>
+          <div className={styles.loadingSpinner}></div>
+          <span>チャットを読み込み中...</span>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col h-screen bg-white">
+    <div className={styles.chatContainer}>
       {/* エラー表示 */}
       {error && (
-        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 mx-4 mt-4 rounded relative">
-          <span className="block sm:inline">{error}</span>
+        <div className={`${styles.notification} ${styles.errorNotification}`}>
+          <span>{error}</span>
           <button
             onClick={() => setError(null)}
-            className="absolute top-0 bottom-0 right-0 px-4 py-3"
+            className={styles.notificationClose}
           >
             ×
           </button>
@@ -442,19 +447,30 @@ export default function ChatContainer({ groupId, groupName }: ChatContainerProps
 
       {/* スケジュール作成通知 */}
       {scheduleMessage && (
-        <div className="bg-green-100 border border-green-400 text-green-700 px-4 py-3 mx-4 mt-4 rounded relative">
-          <span className="block sm:inline">{scheduleMessage}</span>
+        <div className={`${styles.notification} ${styles.successNotification}`}>
+          <span>{scheduleMessage}</span>
           <button
             onClick={() => setScheduleMessage(null)}
-            className="absolute top-0 bottom-0 right-0 px-4 py-3"
+            className={styles.notificationClose}
           >
             ×
           </button>
         </div>
       )}
 
+      {/* ヘッダー */}
+      <div className={styles.chatHeader}>
+        <div className={styles.headerIcon}>
+          <MessageSquare />
+        </div>
+        <div>
+          <h3 className={styles.headerTitle}>{groupName}</h3>
+          <p className={styles.headerSubtitle}>グループチャット ・ {messages.length}件のメッセージ</p>
+        </div>
+      </div>
+
       {/* メッセージ一覧 */}
-      <div className="flex-1 overflow-y-auto p-4">
+      <div className={styles.messagesContainer}>
         <MessageList
           messages={messages}
           groupId={groupId}
@@ -467,12 +483,12 @@ export default function ChatContainer({ groupId, groupName }: ChatContainerProps
       </div>
 
       {/* メッセージ入力 */}
-      <div className="border-t border-gray-200 p-4">
+      <div className={styles.inputContainer}>
         <MessageInput
           onSendMessage={sendMessage}
           onSageCommand={handleSageCommand}
           disabled={sending || sagePending}
-          placeholder={`${groupName}にメッセージを送信... (@sage で AI アシスタントを呼び出せます)`}
+          placeholder={`#general へメッセージを送信... (@sage で AI アシスタントを呼び出せます)`}
         />
         {sagePending && (
           <div className="mt-2 text-sm text-blue-600 flex items-center">
