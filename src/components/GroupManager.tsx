@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
-import { Users, Plus } from 'lucide-react';
+import { Users } from 'lucide-react';
 import { GroupList, CreateGroupForm } from './groups';
 import styles from './GroupManager.module.css';
 
@@ -30,14 +30,14 @@ interface Group {
 }
 
 interface GroupManagerProps {
-  onGroupSelect?: (groupId: string) => void;
+  onGroupSelect?: (group: Group | null) => void;
   selectedGroupId?: string;
   onCreateGroup?: () => void;
   onShowSettings?: (group: Group) => void;
   onAddMember?: (groupId: string) => void;
 }
 
-const GroupManager: React.FC<GroupManagerProps> = ({ onGroupSelect, selectedGroupId, onCreateGroup, onShowSettings, onAddMember }) => {
+const GroupManager: React.FC<GroupManagerProps> = ({ onGroupSelect, selectedGroupId, onShowSettings, onAddMember }) => {
   const { status } = useSession();
   const [groups, setGroups] = useState<Group[]>([]);
   const [loading, setLoading] = useState(true);
@@ -183,7 +183,10 @@ const GroupManager: React.FC<GroupManagerProps> = ({ onGroupSelect, selectedGrou
         groups={groups}
         loading={loading}
         selectedGroupId={selectedGroupId}
-        onGroupSelect={onGroupSelect}
+        onGroupSelect={(groupId) => {
+          const group = groups.find(g => g.id === groupId);
+          onGroupSelect?.(group || null);
+        }}
         onAddMember={onAddMember}
         onShowSettings={onShowSettings}
       />

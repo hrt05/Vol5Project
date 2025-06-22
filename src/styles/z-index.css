@@ -1,12 +1,18 @@
 /* Z-Index管理システム */
 
 :root {
-  /* Z-Index レイヤー定義 */
-  --z-modal: 999999;          /* モーダル（最高優先度） */
-  --z-overlay: 990000;        /* オーバーレイ */
+  /* Z-Index レイヤー定義 - 階層化されたモーダルシステム */
+  --z-tooltip: 100000;        /* ツールチップ（最高優先度） */
+  --z-modal-critical: 90000;  /* 重要なモーダル（エラー、確認ダイアログ） */
+  --z-modal-high: 80000;      /* 高優先度モーダル（設定、詳細フォーム） */
+  --z-modal-standard: 70000;  /* 標準モーダル（作成フォーム、編集） */
+  --z-modal-low: 60000;       /* 低優先度モーダル（情報表示） */
+  --z-overlay: 50000;         /* オーバーレイ背景 */
   --z-dropdown: 10000;        /* ドロップダウン */
-  --z-header: 1000;           /* ヘッダー */
-  --z-navigation: 100;        /* ナビゲーション */
+  --z-popover: 5000;          /* ポップオーバー */
+  --z-sticky: 1000;           /* スティッキー要素 */
+  --z-header: 100;            /* ヘッダー */
+  --z-navigation: 50;         /* ナビゲーション */
   --z-content: 10;            /* 通常コンテンツ */
   --z-base: 1;                /* ベースレベル */
   --z-background: -1;         /* 背景（装飾的要素） */
@@ -31,9 +37,15 @@
 }
 
 /* ユーティリティクラス */
-.z-modal { z-index: var(--z-modal); }
+.z-tooltip { z-index: var(--z-tooltip); }
+.z-modal-critical { z-index: var(--z-modal-critical); }
+.z-modal-high { z-index: var(--z-modal-high); }
+.z-modal-standard { z-index: var(--z-modal-standard); }
+.z-modal-low { z-index: var(--z-modal-low); }
 .z-overlay { z-index: var(--z-overlay); }
 .z-dropdown { z-index: var(--z-dropdown); }
+.z-popover { z-index: var(--z-popover); }
+.z-sticky { z-index: var(--z-sticky); }
 .z-header { z-index: var(--z-header); }
 .z-navigation { z-index: var(--z-navigation); }
 .z-content { z-index: var(--z-content); }
