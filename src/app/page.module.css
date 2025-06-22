@@ -409,7 +409,6 @@
     margin-right: 0;
     margin-bottom: 12px;
   }
-<<<<<<< HEAD
 }
 
 
@@ -514,7 +513,6 @@
 .enterButton:hover {
   background-color: white;
   color: black;
-=======
 
   .loginButton {
     font-size: 16px;
@@ -531,5 +529,4 @@
     width: 250px;
     height: 250px;
   }
->>>>>>> 734c5f1d7c27d79446cb516acff3b9cd4c4230c7
 }
