@@ -124,6 +124,12 @@
   gap: 0.5rem;
 }
 
+.buttonGroup {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
 .buttonPrimary {
   background-color: #2563eb;
   color: white;
@@ -158,6 +164,15 @@
 
 .buttonPurple:hover {
   background-color: #6d28d9;
+}
+
+.buttonOrange {
+  background-color: #ea580c;
+  color: white;
+}
+
+.buttonOrange:hover {
+  background-color: #dc2626;
 }
 
 .buttonBlue {

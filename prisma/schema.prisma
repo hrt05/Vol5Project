@@ -74,6 +74,9 @@ model User {
   sageVoiceEnabled     Boolean @default(false)
   sageVoiceCharacterId String?
   sageVoiceSettings    Json?
+  
+  // ★ ユーザー好み学習機能のリレーション
+  preferences          UserPreference?
 }
 
 // ★ AIチャット履歴を保存するモデル
@@ -231,4 +234,16 @@ model MessageReaction {
   user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   
   @@unique([messageId, userId, emoji])
+}
+
+// ★ ユーザー好み学習保存モデル
+model UserPreference {
+  id               String   @id @default(cuid())
+  userId           String   @unique
+  categoryScores   Json     @default("{}") // カテゴリ別好みスコア {"work": {"score": 0.4, "frequency": 10}}
+  timePreferences  Json     @default("{}") // 時間帯別好み {"work": {"morning": 0.2, "afternoon": -0.1, "evening": 0.3}}
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

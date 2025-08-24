@@ -48,7 +48,9 @@ const GoogleCalendar: React.FC = () => {
     geminiAdvice,
     loadingAdvice,
     error: geminiError,
+    diversityMode,
     setError: setGeminiError,
+    setDiversityMode,
     getAdviceFromGemini,
   } = useGeminiAdvice();
 
@@ -98,7 +100,13 @@ const GoogleCalendar: React.FC = () => {
   };
 
   const handleGetAdvice = () => {
-    getAdviceFromGemini(freeTimeSlots, userPreferences);
+    setDiversityMode(false);
+    getAdviceFromGemini(freeTimeSlots, userPreferences, false);
+  };
+
+  const handleGetDiverseAdvice = () => {
+    setDiversityMode(true);
+    getAdviceFromGemini(freeTimeSlots, userPreferences, true);
   };
 
   const handleBackToHome = () => {
@@ -264,7 +272,9 @@ const GoogleCalendar: React.FC = () => {
           isSignedIn={isSignedIn}
           userPreferences={userPreferences}
           addingToCalendar={addingToCalendar}
+          diversityMode={diversityMode}
           onGetAdvice={handleGetAdvice}
+          onGetDiverseAdvice={handleGetDiverseAdvice}
           onSuggestionFeedback={handleSuggestionFeedback}
           onAddToCalendar={addSuggestionToCalendar}
           getTimeOfDay={getTimeOfDay}

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Brain, Clock, Lightbulb, Loader2, Plus, ThumbsUp, ThumbsDown, Coffee } from 'lucide-react';
+import { Brain, Clock, Lightbulb, Loader2, Plus, ThumbsUp, ThumbsDown, Coffee, Shuffle } from 'lucide-react';
 import { FreeTimeSlot, GeminiAdvice, UserPreferences, TimeOfDay } from '@/types/calendar';
 import { SUGGESTION_CATEGORIES } from '@/constants/calendar';
 import styles from './GoogleCalendar.module.css';
@@ -13,7 +13,9 @@ interface AIAdviceSectionProps {
   isSignedIn: boolean;
   userPreferences: UserPreferences;
   addingToCalendar: string | null;
+  diversityMode: boolean;
   onGetAdvice: () => void;
+  onGetDiverseAdvice: () => void;
   onSuggestionFeedback: (suggestionId: string, rating: 'positive' | 'negative', category: string, timeOfDay: TimeOfDay) => void;
   onAddToCalendar: (suggestion: GeminiAdvice['freeTimeSlots'][0]['suggestions'][0], slot: FreeTimeSlot) => void;
   getTimeOfDay: (date: Date) => TimeOfDay;
@@ -26,7 +28,9 @@ const AIAdviceSection: React.FC<AIAdviceSectionProps> = ({
   isSignedIn,
   userPreferences,
   addingToCalendar,
+  diversityMode,
   onGetAdvice,
+  onGetDiverseAdvice,
   onSuggestionFeedback,
   onAddToCalendar,
   getTimeOfDay,
@@ -62,14 +66,25 @@ const AIAdviceSection: React.FC<AIAdviceSectionProps> = ({
         </div>
         
         {freeTimeSlots.length > 0 && (
-          <button
-            onClick={onGetAdvice}
-            disabled={loadingAdvice}
-            className={`${styles.button} ${styles.buttonPurple} ${loadingAdvice ? styles.buttonDisabled : ''}`}
-          >
-            {loadingAdvice ? <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} /> : <Lightbulb size={16} />}
-            <span>アドバイス取得</span>
-          </button>
+          <div className={styles.buttonGroup}>
+            <button
+              onClick={onGetAdvice}
+              disabled={loadingAdvice}
+              className={`${styles.button} ${styles.buttonPurple} ${loadingAdvice ? styles.buttonDisabled : ''}`}
+            >
+              {loadingAdvice ? <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} /> : <Lightbulb size={16} />}
+              <span>通常提案</span>
+            </button>
+            <button
+              onClick={onGetDiverseAdvice}
+              disabled={loadingAdvice}
+              className={`${styles.button} ${styles.buttonOrange} ${loadingAdvice ? styles.buttonDisabled : ''}`}
+              title="普段とは違う新しい活動を提案します"
+            >
+              {loadingAdvice ? <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} /> : <Shuffle size={16} />}
+              <span>いつもと違う提案</span>
+            </button>
+          </div>
         )}
       </div>
 
@@ -119,7 +134,9 @@ const AIAdviceSection: React.FC<AIAdviceSectionProps> = ({
       {geminiAdvice && (
         <div className={styles.adviceContainer}>
           <div className={styles.advicePanel}>
-            <h3 className={styles.advicePanelTitle}>総合アドバイス</h3>
+            <h3 className={styles.advicePanelTitle}>
+              {diversityMode ? '🎲 多様性モード - 新しいチャレンジ' : '🧠 通常モード - あなた好みの提案'}
+            </h3>
             <p className={styles.advicePanelText}>{geminiAdvice.summary}</p>
           </div>
           

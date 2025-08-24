@@ -6,6 +6,7 @@ export const useGeminiAdvice = () => {
   const [geminiAdvice, setGeminiAdvice] = useState<GeminiAdvice | null>(null);
   const [loadingAdvice, setLoadingAdvice] = useState<boolean>(false);
   const [error, setError] = useState<string>('');
+  const [diversityMode, setDiversityMode] = useState<boolean>(false);
 
   const GEMINI_API_KEY = process.env.NEXT_PUBLIC_GEMINI_API_KEY;
 
@@ -18,7 +19,8 @@ export const useGeminiAdvice = () => {
 
   const createPromptForGemini = useCallback((
     freeTimeSlots: FreeTimeSlot[], 
-    userPreferences: UserPreferences
+    userPreferences: UserPreferences,
+    diversityMode: boolean = false
   ): string => {
     const freeTimeSummary = freeTimeSlots.map(slot => {
       const startTime = slot.start.toLocaleString('ja-JP');
@@ -34,11 +36,17 @@ export const useGeminiAdvice = () => {
           .join('\n')}`
       : '\n\nユーザーの好みデータなし（初回利用）';
 
+    // 多様性モードの指示
+    const diversityInstructions = diversityMode 
+      ? `\n\n**多様性モード**: ユーザーが普段選ばないような新しい活動やチャレンジを積極的に提案してください。好みスコアが低いカテゴリや未体験の分野も含めて、バランス良く多様な提案をしてください。新しい経験や気分転換になる活動を重視してください。`
+      : `\n\n**通常モード**: ユーザーの好みを重視した提案を行ってください。好みスコアが高いカテゴリを中心に、満足度の高い活動を提案してください。`;
+
     return `以下の空き時間に基づいて、生産的で実行可能な活動を提案してください。
 
 空き時間:
 ${freeTimeSummary}
 ${preferenceText}
+${diversityInstructions}
 
 **重要**: 回答は必ず以下のJSON形式のみで返してください。マークダウンやコードブロック（\`\`\`）は使用しないでください。
 
@@ -73,7 +81,8 @@ ${preferenceText}
 
   const getAdviceFromGemini = useCallback(async (
     freeTimeSlots: FreeTimeSlot[], 
-    userPreferences: UserPreferences
+    userPreferences: UserPreferences,
+    useDiversityMode?: boolean
   ): Promise<void> => {
     if (!GEMINI_API_KEY || freeTimeSlots.length === 0) return;
 
@@ -81,7 +90,8 @@ ${preferenceText}
     setError('');
     
     try {
-      const prompt = createPromptForGemini(freeTimeSlots, userPreferences);
+      const activeDiversityMode = useDiversityMode !== undefined ? useDiversityMode : diversityMode;
+      const prompt = createPromptForGemini(freeTimeSlots, userPreferences, activeDiversityMode);
       
       const response = await fetch(`${API_CONFIG.GEMINI_API_URL}?key=${GEMINI_API_KEY}`, {
         method: 'POST',
@@ -131,13 +141,15 @@ ${preferenceText}
     } finally {
       setLoadingAdvice(false);
     }
-  }, [GEMINI_API_KEY, createPromptForGemini]);
+  }, [GEMINI_API_KEY, createPromptForGemini, diversityMode]);
 
   return {
     geminiAdvice,
     loadingAdvice,
     error,
+    diversityMode,
     setError,
+    setDiversityMode,
     getAdviceFromGemini,
     setGeminiAdvice,
   };
