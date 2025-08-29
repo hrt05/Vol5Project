@@ -18,15 +18,55 @@
   background: linear-gradient(to bottom right, #dbeafe, #e0e7ff);
 }
 
+/* ページヘッダーのスタイル改善 */
+.pageHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.backButton {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  background-color: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.5rem;
+  color: #374151;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+}
+
+.backButton:hover {
+  background-color: #f9fafb;
+  border-color: #d1d5db;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.pageTitle {
+  font-size: 1.875rem;
+  font-weight: bold;
+  color: #1f2937;
+  margin: 0;
+}
+
 .grid {
   display: grid;
   grid-template-columns: 1fr;
   gap: 1.5rem;
+  align-items: start; /* カードを上部に揃える */
 }
 
 @media (min-width: 1024px) {
   .grid {
     grid-template-columns: 1fr 1fr;
+    align-items: start; /* カードを上部に揃える */
   }
 }
 
@@ -35,6 +75,13 @@
   border-radius: 0.75rem;
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
   padding: 1.5rem;
+  /* 下部の余白を最小限に */
+  padding-bottom: 1rem;
+  /* 高さを制限してスクロール可能にする */
+  max-height: 70vh;
+  overflow-y: auto;
+  /* 最小高さを設定 */
+  min-height: 300px;
 }
 
 .header {
@@ -77,6 +124,12 @@
   gap: 0.5rem;
 }
 
+.buttonGroup {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
 .buttonPrimary {
   background-color: #2563eb;
   color: white;
@@ -111,6 +164,15 @@
 
 .buttonPurple:hover {
   background-color: #6d28d9;
+}
+
+.buttonOrange {
+  background-color: #ea580c;
+  color: white;
+}
+
+.buttonOrange:hover {
+  background-color: #dc2626;
 }
 
 .buttonBlue {
@@ -206,7 +268,7 @@
 
 .emptyState {
   text-align: center;
-  padding: 3rem 0;
+  padding: 1.5rem 0; /* paddingをさらに減らして余白を最小限に */
 }
 
 .emptyStateIcon {
@@ -229,8 +291,10 @@
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  max-height: 24rem;
+  max-height: 20rem; /* 高さを制限 */
   overflow-y: auto;
+  /* 下部のマージンを削除 */
+  margin-bottom: 0;
 }
 
 .eventsTitle {
@@ -251,6 +315,19 @@
   background-color: #f9fafb;
 }
 
+.eventCardPast {
+  border: 1px solid #d1d5db;
+  border-radius: 0.5rem;
+  padding: 1rem;
+  transition: background-color 0.2s;
+  background-color: #f3f4f6;
+  opacity: 0.7;
+}
+
+.eventCardPast:hover {
+  background-color: #e5e7eb;
+}
+
 .eventHeader {
   display: flex;
   align-items: flex-start;
@@ -267,12 +344,36 @@
   margin-bottom: 0.5rem;
 }
 
+.eventTitlePast {
+  font-weight: 500;
+  color: #6b7280;
+  margin-bottom: 0.5rem;
+  text-decoration: line-through;
+}
+
 .eventDetails {
   display: flex;
   align-items: center;
   gap: 1rem;
   font-size: 0.875rem;
   color: #6b7280;
+}
+
+.eventDetailsPast {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  font-size: 0.875rem;
+  color: #9ca3af;
+}
+
+.pastLabel {
+  font-size: 0.75rem;
+  background-color: #f3f4f6;
+  color: #6b7280;
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.25rem;
+  border: 1px solid #d1d5db;
 }
 
 .eventDetail {
@@ -292,8 +393,194 @@
   font-size: 0.875rem;
   color: #6b7280;
   text-align: center;
+  margin-top: 0.5rem;
+  margin-bottom: 0; /* 下部マージンを削除 */
 }
 
+/* 同期セクションのスタイル */
+.syncSection {
+  margin-top: 1rem; /* 上部マージンを減らす */
+  margin-bottom: 1rem; /* 下部マージンを追加 */
+  display: flex;
+  justify-content: center;
+}
+
+@media (min-width: 1024px) {
+  .syncSection {
+    position: sticky; /* デスクトップでは固定 */
+    top: 1rem;
+    z-index: 10;
+    margin-bottom: 0;
+  }
+}
+
+.syncButton {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.5rem;
+  background: linear-gradient(135deg, #059669, #047857);
+  color: white;
+  border: none;
+  border-radius: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.syncButton:hover {
+  background: linear-gradient(135deg, #047857, #065f46);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 12px -2px rgba(0, 0, 0, 0.15);
+}
+
+/* モーダルのスタイル改善 */
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  backdrop-filter: blur(4px);
+}
+
+.modalContent {
+  background-color: white;
+  border-radius: 1rem;
+  width: 100%;
+  max-width: 28rem;
+  max-height: 90vh;
+  overflow: hidden;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+}
+
+.modalHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.5rem;
+  border-bottom: 1px solid #e5e7eb;
+  background-color: #f9fafb;
+}
+
+.modalTitle {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #1f2937;
+  margin: 0;
+}
+
+.modalCloseButton {
+  padding: 0.5rem;
+  background-color: transparent;
+  border: none;
+  color: #6b7280;
+  cursor: pointer;
+  border-radius: 0.5rem;
+  transition: all 0.2s;
+}
+
+.modalCloseButton:hover {
+  background-color: #e5e7eb;
+  color: #374151;
+}
+
+.modalBody {
+  padding: 1.5rem;
+}
+
+.selectGroup {
+  margin-bottom: 1rem;
+}
+
+.selectLabel {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 0.5rem;
+}
+
+.selectInput {
+  width: 100%;
+  padding: 0.75rem;
+  border: 2px solid #e5e7eb;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  transition: all 0.2s;
+  background-color: white;
+}
+
+.selectInput:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.syncInfo {
+  background-color: #eff6ff;
+  padding: 1rem;
+  border-radius: 0.5rem;
+  border-left: 4px solid #2563eb;
+}
+
+.syncInfoText {
+  font-size: 0.875rem;
+  color: #1e40af;
+  margin: 0;
+}
+
+.modalFooter {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: flex-end;
+  padding: 1.5rem;
+  background-color: #f9fafb;
+  border-top: 1px solid #e5e7eb;
+}
+
+.modalCancelButton {
+  padding: 0.75rem 1.5rem;
+  background-color: white;
+  color: #374151;
+  border: 1px solid #d1d5db;
+  border-radius: 0.5rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.modalCancelButton:hover {
+  background-color: #f9fafb;
+  border-color: #9ca3af;
+}
+
+.modalSyncButton {
+  padding: 0.75rem 1.5rem;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  color: white;
+  border: none;
+  border-radius: 0.5rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.modalSyncButton:hover:not(:disabled) {
+  background: linear-gradient(135deg, #1d4ed8, #1e40af);
+  transform: translateY(-1px);
+}
+
+.modalSyncButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* その他既存のスタイル */
 .advicePanel {
   background-color: #faf5ff;
   padding: 1rem;
@@ -558,4 +845,22 @@
   display: block;
   margin-top: 0.25rem;
   font-family: monospace;
+}
+
+.loadingContainer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  gap: 1rem;
+}
+
+.spinner {
+  width: 2rem;
+  height: 2rem;
+  border: 3px solid #e5e7eb;
+  border-top: 3px solid #2563eb;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
 }

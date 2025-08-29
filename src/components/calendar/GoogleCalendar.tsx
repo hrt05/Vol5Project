@@ -1,6 +1,9 @@
+// GoogleCalendar.tsx
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useSession } from 'next-auth/react';
+import { useRouter } from 'next/navigation';
 import { CalendarEvent, FreeTimeSlot, CalendarEventResource } from '@/types/calendar';
 import { CATEGORY_COLORS } from '@/constants/calendar';
 import { useGoogleAuth } from '@/hooks/useGoogleAuth';
@@ -9,9 +12,12 @@ import { useUserPreferences } from '@/hooks/useUserPreferences';
 import { useCalendarLogic } from '@/hooks/useCalendarLogic';
 import CalendarSection from './CalendarSection';
 import AIAdviceSection from './AIAdviceSection';
+import { ArrowLeft, Share2, X } from 'lucide-react';
 import styles from './GoogleCalendar.module.css';
 
 const GoogleCalendar: React.FC = () => {
+  const { data: session, status } = useSession();
+  const router = useRouter();
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [freeTimeSlots, setFreeTimeSlots] = useState<FreeTimeSlot[]>([]);
   const [showPreferences, setShowPreferences] = useState<boolean>(false);
@@ -20,14 +26,21 @@ const GoogleCalendar: React.FC = () => {
   const [syncGroups, setSyncGroups] = useState<Array<{id: string; name: string}>>([]);
   const [selectedSyncGroup, setSelectedSyncGroup] = useState<string>('');
 
+  // 認証チェック
+  useEffect(() => {
+    if (status === 'unauthenticated') {
+      router.push('/?error=authentication_required');
+    } else if (status === 'authenticated' && session && !session.accessToken) {
+      router.push('/?error=token_expired');
+    }
+  }, [status, router, session]);
+
   const {
     isSignedIn,
     loading,
     error: authError,
     setError: setAuthError,
     initializeGapi,
-    handleAuthClick,
-    handleSignoutClick,
     fetchMonthEvents,
   } = useGoogleAuth();
 
@@ -35,9 +48,10 @@ const GoogleCalendar: React.FC = () => {
     geminiAdvice,
     loadingAdvice,
     error: geminiError,
+    diversityMode,
     setError: setGeminiError,
+    setDiversityMode,
     getAdviceFromGemini,
-    setGeminiAdvice,
   } = useGeminiAdvice();
 
   const {
@@ -74,6 +88,7 @@ const GoogleCalendar: React.FC = () => {
 
   const handleFetchEvents = async () => {
     try {
+      console.log('アクセストークン確認:', session?.accessToken ? 'あり' : 'なし');
       const fetchedEvents = await fetchMonthEvents();
       setEvents(fetchedEvents);
       
@@ -85,14 +100,17 @@ const GoogleCalendar: React.FC = () => {
   };
 
   const handleGetAdvice = () => {
-    getAdviceFromGemini(freeTimeSlots, userPreferences);
+    setDiversityMode(false);
+    getAdviceFromGemini(freeTimeSlots, userPreferences, false);
   };
 
-  const handleSignout = () => {
-    handleSignoutClick();
-    setEvents([]);
-    setFreeTimeSlots([]);
-    setGeminiAdvice(null);
+  const handleGetDiverseAdvice = () => {
+    setDiversityMode(true);
+    getAdviceFromGemini(freeTimeSlots, userPreferences, true);
+  };
+
+  const handleBackToHome = () => {
+    router.push('/');
   };
 
   const getCategoryColor = (category: string): string => {
@@ -197,8 +215,42 @@ const GoogleCalendar: React.FC = () => {
 
   const combinedError = authError || geminiError;
 
+  // ローディング中の表示
+  if (status === 'loading') {
+    return (
+      <div className={styles.loadingContainer}>
+        <div className={styles.spinner}></div>
+        <p>認証情報を確認中...</p>
+      </div>
+    );
+  }
+
   return (
     <div className={styles.container}>
+      <div className={styles.pageHeader}>
+        <button onClick={handleBackToHome} className={styles.backButton}>
+          <ArrowLeft size={20} />
+          <span>ホームに戻る</span>
+        </button>
+        <h1 className={styles.pageTitle}>Google Calendar</h1>
+      </div>
+      
+      {/* グループ同期ボタンを上部に移動 */}
+      {isSignedIn && events.length > 0 && (
+        <div className={styles.syncSection}>
+          <button
+            onClick={() => {
+              setShowSyncDialog(true);
+              fetchGroups();
+            }}
+            className={styles.syncButton}
+          >
+            <Share2 size={18} />
+            <span>グループに同期</span>
+          </button>
+        </div>
+      )}
+      
       <div className={styles.grid}>
         <CalendarSection
           events={events}
@@ -208,8 +260,6 @@ const GoogleCalendar: React.FC = () => {
           userPreferences={userPreferences}
           showPreferences={showPreferences}
           onTogglePreferences={() => setShowPreferences(!showPreferences)}
-          onAuthClick={handleAuthClick}
-          onSignoutClick={handleSignout}
           onRefreshEvents={handleFetchEvents}
           formatTime={formatTime}
           formatDate={formatDate}
@@ -222,59 +272,65 @@ const GoogleCalendar: React.FC = () => {
           isSignedIn={isSignedIn}
           userPreferences={userPreferences}
           addingToCalendar={addingToCalendar}
+          diversityMode={diversityMode}
           onGetAdvice={handleGetAdvice}
+          onGetDiverseAdvice={handleGetDiverseAdvice}
           onSuggestionFeedback={handleSuggestionFeedback}
           onAddToCalendar={addSuggestionToCalendar}
           getTimeOfDay={getTimeOfDay}
         />
       </div>
 
-      {isSignedIn && events.length > 0 && (
-        <div className="mt-6 text-center">
-          <button
-            onClick={() => {
-              setShowSyncDialog(true);
-              fetchGroups();
-            }}
-            className="px-6 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors"
-          >
-            グループに同期
-          </button>
-        </div>
-      )}
-
       {showSyncDialog && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 w-full max-w-md">
-            <h3 className="text-lg font-semibold mb-4">グループにカレンダーを同期</h3>
-            <div className="mb-4">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                同期先グループを選択
-              </label>
-              <select
-                value={selectedSyncGroup}
-                onChange={(e) => setSelectedSyncGroup(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="">グループを選択してください</option>
-                {syncGroups.map((group) => (
-                  <option key={group.id} value={group.id}>
-                    {group.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="flex gap-2 justify-end">
+        <div className={styles.modalOverlay}>
+          <div className={styles.modalContent}>
+            <div className={styles.modalHeader}>
+              <h3 className={styles.modalTitle}>グループにカレンダーを同期</h3>
               <button
                 onClick={() => setShowSyncDialog(false)}
-                className="px-4 py-2 text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50"
+                className={styles.modalCloseButton}
+              >
+                <X size={20} />
+              </button>
+            </div>
+            
+            <div className={styles.modalBody}>
+              <div className={styles.selectGroup}>
+                <label className={styles.selectLabel}>
+                  同期先グループを選択
+                </label>
+                <select
+                  value={selectedSyncGroup}
+                  onChange={(e) => setSelectedSyncGroup(e.target.value)}
+                  className={styles.selectInput}
+                >
+                  <option value="">グループを選択してください</option>
+                  {syncGroups.map((group) => (
+                    <option key={group.id} value={group.id}>
+                      {group.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              
+              <div className={styles.syncInfo}>
+                <p className={styles.syncInfoText}>
+                  {events.length}件のイベントが同期されます
+                </p>
+              </div>
+            </div>
+            
+            <div className={styles.modalFooter}>
+              <button
+                onClick={() => setShowSyncDialog(false)}
+                className={styles.modalCancelButton}
               >
                 キャンセル
               </button>
               <button
                 onClick={handleSyncToGroups}
                 disabled={!selectedSyncGroup}
-                className="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 disabled:opacity-50"
+                className={styles.modalSyncButton}
               >
                 同期実行
               </button>

@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, X, UserPlus, Info } from 'lucide-react';
+import styles from './AddMemberForm.module.css';
 
 interface AddMemberFormProps {
   isOpen: boolean;
@@ -59,75 +60,101 @@ const AddMemberForm: React.FC<AddMemberFormProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg p-6 w-full max-w-md">
-        <h3 className="text-lg font-semibold mb-4">メンバーを追加</h3>
-        <form onSubmit={handleSubmit}>
-          <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              権限
-            </label>
-            <select
-              value={formData.role}
-              onChange={(e) => setFormData({ ...formData, role: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="member">メンバー</option>
-              <option value="admin">管理者</option>
-            </select>
+    <div className={styles.overlay}>
+      <div className={styles.modal}>
+        <div className={styles.header}>
+          <button className={styles.closeButton} onClick={onClose}>
+            <X />
+          </button>
+          <div className={styles.headerIcon}>
+            <UserPlus />
           </div>
-
-          <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              メンバーのメールアドレス
-            </label>
-            {formData.memberEmails.map((email, index) => (
-              <div key={index} className="flex gap-2 mb-2">
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => updateEmailField(index, e.target.value)}
-                  className="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="member@example.com"
-                />
-                {formData.memberEmails.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => removeEmailField(index)}
-                    className="px-2 py-2 text-red-500 hover:text-red-700"
-                  >
-                    ×
-                  </button>
-                )}
+          <h2 className={styles.title}>メンバーを追加</h2>
+          <p className={styles.subtitle}>新しいメンバーをグループに招待</p>
+        </div>
+        
+        <div className={styles.content}>
+          <form onSubmit={handleSubmit} className={styles.form}>
+            <div className={styles.fieldGroup}>
+              <label className={styles.label}>
+                権限 <span className={styles.required}>*</span>
+              </label>
+              <select
+                value={formData.role}
+                onChange={(e) => setFormData({ ...formData, role: e.target.value })}
+                className={styles.select}
+              >
+                <option value="member">メンバー</option>
+                <option value="admin">管理者</option>
+              </select>
+              <div className={styles.roleInfo}>
+                <div className={styles.roleTitle}>
+                  <Info />
+                  権限について
+                </div>
+                <p className={styles.roleDescription}>
+                  {formData.role === 'admin' 
+                    ? '管理者はグループの設定、メンバー管理、イベント作成などすべての機能を利用できます。'
+                    : 'メンバーはグループのコンテンツを閲覧し、イベントに参加することができます。'}
+                </p>
               </div>
-            ))}
-            <button
-              type="button"
-              onClick={addEmailField}
-              className="flex items-center gap-1 text-sm text-blue-500 hover:text-blue-700"
-            >
-              <Plus className="w-3 h-3" />
-              メールアドレスを追加
-            </button>
-          </div>
+            </div>
 
-          <div className="flex gap-2 justify-end">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50"
-            >
-              キャンセル
-            </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 disabled:opacity-50"
-            >
-              招待送信
-            </button>
-          </div>
-        </form>
+            <div className={styles.emailSection}>
+              <label className={styles.label}>
+                メンバーのメールアドレス <span className={styles.required}>*</span>
+              </label>
+              <div className={styles.emailList}>
+                {formData.memberEmails.map((email, index) => (
+                  <div key={index} className={styles.emailRow}>
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(e) => updateEmailField(index, e.target.value)}
+                      className={styles.emailInput}
+                      placeholder="member@example.com"
+                    />
+                    {formData.memberEmails.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => removeEmailField(index)}
+                        className={styles.removeButton}
+                      >
+                        ×
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={addEmailField}
+                className={styles.addButton}
+              >
+                <Plus />
+                メールアドレスを追加
+              </button>
+            </div>
+          </form>
+        </div>
+        
+        <div className={styles.footer}>
+          <button
+            type="button"
+            onClick={onClose}
+            className={styles.cancelButton}
+          >
+            キャンセル
+          </button>
+          <button
+            onClick={handleSubmit}
+            disabled={loading}
+            className={styles.submitButton}
+          >
+            {loading && <div className={styles.loading} />}
+            招待送信
+          </button>
+        </div>
       </div>
     </div>
   );

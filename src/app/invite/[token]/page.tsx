@@ -16,8 +16,14 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
 
   if (!token) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-gray-500">読み込み中...</div>
+      <div style={{
+        minHeight: '100vh',
+        backgroundColor: 'var(--mono-surface)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center'
+      }}>
+        <div style={{ color: 'var(--mono-text-secondary)' }}>読み込み中...</div>
       </div>
     );
   }

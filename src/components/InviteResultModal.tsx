@@ -1,8 +1,8 @@
 'use client';
 
 import React from 'react';
-import { X } from 'lucide-react';
-import { InviteResultList } from './invite';
+import { X, CheckCircle, Link, Mail, Copy, Clock, Lightbulb } from 'lucide-react';
+import styles from './InviteResultModal.module.css';
 
 interface InviteResult {
   email: string;
@@ -40,37 +40,103 @@ const InviteResultModal: React.FC<InviteResultModalProps> = ({
     }
   };
 
+  const copyUrl = async (email: string, token: string) => {
+    const url = `${window.location.origin}/invite/${token}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      alert(`${email}の招待URLをコピーしました`);
+    } catch {
+      console.error('コピーに失敗しました');
+    }
+  };
+
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg p-6 w-full max-w-2xl max-h-[80vh] overflow-y-auto">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold">招待完了</h3>
+    <div className={styles.overlay}>
+      <div className={styles.modal}>
+        {/* Header */}
+        <div className={styles.header}>
+          <div className={styles.headerContent}>
+            <h3 className={styles.title}>招待完了</h3>
+            <p className={styles.subtitle}>
+              グループ「{groupName}」に {successInvites.length}名を招待しました
+            </p>
+          </div>
           <button
             onClick={onClose}
-            className="p-1 text-gray-400 hover:text-gray-600"
+            className={styles.closeButton}
           >
-            <X className="w-5 h-5" />
+            <X />
           </button>
         </div>
 
-        <div className="mb-4">
-          <p className="text-gray-600">
-            グループ「{groupName}」に {successInvites.length}名を招待しました
-          </p>
+        {/* Content */}
+        <div className={styles.content}>
+          {/* Success Message */}
+          <div className={styles.successMessage}>
+            <CheckCircle className={styles.successIcon} />
+            <p className={styles.successText}>
+              グループ「{groupName}」に {successInvites.length}名を招待しました
+            </p>
+          </div>
+
+          {/* Invite URLs Section */}
+          <div className={styles.section}>
+            <h4 className={styles.sectionTitle}>
+              <Link className={styles.sectionIcon} />
+              招待URL
+            </h4>
+            
+            <button
+              onClick={copyAllUrls}
+              className={styles.copyAllButton}
+            >
+              <Copy className={styles.copyAllIcon} />
+              全てコピー
+            </button>
+
+            {successInvites.map((invite, index) => (
+              <div key={index} className={styles.inviteItem}>
+                <div className={styles.inviteHeader}>
+                  <div className={styles.emailAddress}>
+                    <Mail className={styles.emailIcon} />
+                    {invite.email}
+                  </div>
+                  <button
+                    onClick={() => copyUrl(invite.email, invite.token)}
+                    className={styles.copyButton}
+                  >
+                    <Copy />
+                    コピー
+                  </button>
+                </div>
+                <div className={styles.urlContainer}>
+                  {window.location.origin}/invite/{invite.token}
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
 
-        <InviteResultList
-          inviteResults={inviteResults}
-          onCopyAll={copyAllUrls}
-        />
-
-        <div className="flex justify-end mt-6">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 bg-gray-500 text-white rounded hover:bg-gray-600 transition-colors"
-          >
-            閉じる
-          </button>
+        {/* Footer */}
+        <div className={styles.footer}>
+          <div className={styles.footerContent}>
+            <div className={styles.hint}>
+              <Lightbulb className={styles.hintIcon} />
+              招待URLをメールやチャットで共有して、メンバーを招待しましょう
+            </div>
+            
+            <div className={styles.expiry}>
+              <Clock className={styles.expiryIcon} />
+              招待の有効期限は7日間です
+            </div>
+            
+            <button
+              onClick={onClose}
+              className={styles.closeFooterButton}
+            >
+              閉じる
+            </button>
+          </div>
         </div>
       </div>
     </div>

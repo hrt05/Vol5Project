@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
-import { Calendar, Clock, MapPin, Eye, EyeOff, Users } from 'lucide-react';
+import { Calendar, Clock, MapPin, Eye, EyeOff, Users, RefreshCw } from 'lucide-react';
+import styles from './GroupCalendarView.module.css';
 
 interface GroupEvent {
   id: string;
@@ -28,7 +29,7 @@ interface GroupCalendarViewProps {
   endTime?: string;
 }
 
-const GroupCalendarView: React.FC<GroupCalendarViewProps> = ({ groupId, startTime, endTime }) => {
+const GroupCalendarView: React.FC<GroupCalendarViewProps> = ({ groupId }) => {
   const { status } = useSession();
   const [events, setEvents] = useState<GroupEvent[]>([]);
   const [loading, setLoading] = useState(true);
@@ -38,15 +39,16 @@ const GroupCalendarView: React.FC<GroupCalendarViewProps> = ({ groupId, startTim
   const fetchGroupEvents = useCallback(async () => {
     try {
       setLoading(true);
-      let url = `/api/calendar/group/${groupId}`;
+      const url = `/api/calendar/group/${groupId}`;
       
-      if (startTime && endTime) {
-        const params = new URLSearchParams({
-          startTime,
-          endTime
-        });
-        url += `?${params.toString()}`;
-      }
+      // 時間範囲フィルターを一時的に無効化（デバッグ用）
+      // if (startTime && endTime) {
+      //   const params = new URLSearchParams({
+      //     startTime,
+      //     endTime
+      //   });
+      //   url += `?${params.toString()}`;
+      // }
 
       const response = await fetch(url);
       if (response.ok) {
@@ -64,13 +66,25 @@ const GroupCalendarView: React.FC<GroupCalendarViewProps> = ({ groupId, startTim
     } finally {
       setLoading(false);
     }
-  }, [groupId, startTime, endTime]);
+  }, [groupId]);
 
   useEffect(() => {
     if (groupId && status === 'authenticated') {
       fetchGroupEvents();
     }
-  }, [groupId, startTime, endTime, status, fetchGroupEvents]);
+  }, [groupId, status, fetchGroupEvents]);
+
+  // スケジュール作成イベントを監視
+  useEffect(() => {
+    const handleScheduleCreated = () => {
+      fetchGroupEvents();
+    };
+
+    window.addEventListener('schedule-created', handleScheduleCreated);
+    return () => {
+      window.removeEventListener('schedule-created', handleScheduleCreated);
+    };
+  }, [fetchGroupEvents]);
 
   const formatDateTime = (dateString: string, isAllDay: boolean) => {
     const date = new Date(dateString);
@@ -83,19 +97,15 @@ const GroupCalendarView: React.FC<GroupCalendarViewProps> = ({ groupId, startTim
   const getVisibilityIcon = (visibility: string) => {
     switch (visibility) {
       case 'private':
-        return <EyeOff className="w-3 h-3 text-red-500" />;
+        return <EyeOff className={styles.visibilityIconPrivate} />;
       case 'title_only':
-        return <Eye className="w-3 h-3 text-yellow-500" />;
+        return <Eye className={styles.visibilityIconTitleOnly} />;
       default:
-        return <Eye className="w-3 h-3 text-green-500" />;
+        return <Eye className={styles.visibilityIconPublic} />;
     }
   };
 
-  const getUserAvatarColor = (userId: string) => {
-    const colors = ['bg-blue-500', 'bg-green-500', 'bg-purple-500', 'bg-pink-500', 'bg-indigo-500', 'bg-red-500'];
-    const index = parseInt(userId.slice(-1), 16) % colors.length;
-    return colors[index];
-  };
+  // Avatar color logic moved to CSS classes
 
   const toggleUserFilter = (userId: string) => {
     const newFilters = new Set(userFilters);
@@ -120,128 +130,153 @@ const GroupCalendarView: React.FC<GroupCalendarViewProps> = ({ groupId, startTim
 
   if (status === 'loading') {
     return (
-      <div className="flex items-center justify-center p-8">
-        <div className="text-gray-500">認証確認中...</div>
+      <div className={styles.container}>
+        <div className={styles.authMessage}>
+          認証確認中...
+        </div>
       </div>
     );
   }
 
   if (status === 'unauthenticated') {
     return (
-      <div className="flex items-center justify-center p-8">
-        <div className="text-gray-500">ログインが必要です</div>
+      <div className={styles.container}>
+        <div className={styles.authMessage}>
+          ログインが必要です
+        </div>
       </div>
     );
   }
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center p-8">
-        <div className="text-gray-500">カレンダーを読み込み中...</div>
+      <div className={styles.container}>
+        <div className={styles.loading}>
+          <div className={styles.loadingSpinner}></div>
+          カレンダーを読み込み中...
+        </div>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
-        {error}
+      <div className={styles.container}>
+        <div className={styles.error}>
+          {error}
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="bg-white rounded-lg shadow-md p-6">
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-xl font-semibold flex items-center gap-2">
-          <Calendar className="w-5 h-5" />
-          グループカレンダー
-        </h2>
-        <button
-          onClick={fetchGroupEvents}
-          className="px-4 py-2 text-sm bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
-        >
-          更新
-        </button>
+    <div className={styles.container}>
+      <div className={styles.header}>
+        <div className={styles.headerTitle}>
+          <div className={styles.titleIcon}>
+            <Calendar />
+          </div>
+          <div>
+            <h2>グループカレンダー</h2>
+            <p className={styles.subtitle}>{filteredEvents.length}件のイベント</p>
+          </div>
+        </div>
+        <div className={styles.headerActions}>
+          <button
+            onClick={fetchGroupEvents}
+            className={styles.refreshButton}
+            aria-label="カレンダーを更新"
+          >
+            <RefreshCw className={styles.refreshIcon} />
+            更新
+          </button>
+        </div>
       </div>
 
       {/* User Filter */}
       {uniqueUsers.length > 0 && (
-        <div className="mb-6">
-          <h3 className="text-sm font-medium text-gray-700 mb-3 flex items-center gap-2">
-            <Users className="w-4 h-4" />
+        <div className={styles.filterSection}>
+          <div className={styles.filterHeader}>
+            <Users className={styles.filterIcon} />
             メンバーフィルター
-          </h3>
-          <div className="flex flex-wrap gap-2">
-            {uniqueUsers.map(user => (
-              <button
-                key={user.id}
-                onClick={() => toggleUserFilter(user.id)}
-                className={`flex items-center gap-2 px-3 py-2 rounded-full text-sm transition-colors ${
-                  userFilters.has(user.id)
-                    ? 'bg-blue-100 text-blue-800 border border-blue-300'
-                    : 'bg-gray-100 text-gray-600 border border-gray-300'
-                }`}
-              >
-                <div className={`w-4 h-4 rounded-full ${getUserAvatarColor(user.id)} flex items-center justify-center text-white text-xs`}>
-                  {user.name?.charAt(0) || 'U'}
-                </div>
-                {user.name || user.email}
-              </button>
-            ))}
+          </div>
+          <div className={styles.filterList}>
+            {uniqueUsers.map(user => {
+              const isActive = userFilters.has(user.id);
+              const avatarClass = `avatar${parseInt(user.id.slice(-1), 16) % 6}`;
+              return (
+                <button
+                  key={user.id}
+                  onClick={() => toggleUserFilter(user.id)}
+                  className={`${styles.filterButton} ${isActive ? styles.active : styles.inactive}`}
+                >
+                  <div className={`${styles.userAvatar} ${styles[avatarClass]}`}>
+                    {user.name?.charAt(0) || 'U'}
+                  </div>
+                  {user.name || user.email}
+                </button>
+              );
+            })}
           </div>
         </div>
       )}
 
       {/* Events List */}
-      <div className="space-y-4">
+      <div className={styles.eventsList}>
         {filteredEvents.length === 0 ? (
-          <div className="text-center py-8 text-gray-500">
-            <Calendar className="w-12 h-12 mx-auto mb-4 opacity-50" />
-            <p>表示するイベントがありません</p>
-            {userFilters.size === 0 && (
-              <p className="text-sm">メンバーフィルターでユーザーを選択してください</p>
+          <div className={styles.emptyState}>
+            <Calendar className={styles.emptyIcon} />
+            <h3 className={styles.emptyTitle}>表示するイベントがありません</h3>
+            {userFilters.size === 0 ? (
+              <p className={styles.emptyDescription}>メンバーフィルターでユーザーを選択してください</p>
+            ) : (
+              <p className={styles.emptyDescription}>選択したメンバーのイベントがありません</p>
             )}
           </div>
         ) : (
-          filteredEvents.map(event => (
-            <div key={event.id} className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
-              <div className="flex items-start justify-between">
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-2">
-                    <h3 className="font-medium text-gray-900">{event.title}</h3>
-                    {getVisibilityIcon(event.visibility)}
-                  </div>
-                  
-                  {event.description && (
-                    <p className="text-sm text-gray-600 mb-2">{event.description}</p>
-                  )}
-                  
-                  <div className="flex items-center gap-4 text-xs text-gray-500">
-                    <span className="flex items-center gap-1">
-                      <Clock className="w-3 h-3" />
-                      {formatDateTime(event.startTime, event.isAllDay)}
-                      {!event.isAllDay && ` - ${formatDateTime(event.endTime, false)}`}
-                    </span>
+          filteredEvents.map(event => {
+            const avatarClass = `avatar${parseInt(event.user.id.slice(-1), 16) % 6}`;
+            return (
+              <div key={event.id} className={styles.eventCard}>
+                <div className={styles.eventHeader}>
+                  <div style={{ flex: 1 }}>
+                    <div className={styles.eventTitleRow}>
+                      <h3 className={styles.eventTitle}>{event.title}</h3>
+                      <div className={`${styles.visibilityIcon} ${styles[event.visibility] || styles.public}`}>
+                        {getVisibilityIcon(event.visibility)}
+                      </div>
+                    </div>
                     
-                    {event.location && (
-                      <span className="flex items-center gap-1">
-                        <MapPin className="w-3 h-3" />
-                        {event.location}
-                      </span>
+                    {event.description && (
+                      <p className={styles.eventDescription}>{event.description}</p>
                     )}
+                    
+                    <div className={styles.eventDetails}>
+                      <div className={styles.eventDetail}>
+                        <Clock className={styles.detailIcon} />
+                        {formatDateTime(event.startTime, event.isAllDay)}
+                        {!event.isAllDay && ` - ${formatDateTime(event.endTime, false)}`}
+                      </div>
+                      
+                      {event.location && (
+                        <div className={styles.eventDetail}>
+                          <MapPin className={styles.detailIcon} />
+                          {event.location}
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
-                
-                <div className="flex items-center gap-2">
-                  <div className={`w-6 h-6 rounded-full ${getUserAvatarColor(event.user.id)} flex items-center justify-center text-white text-xs`}>
-                    {event.user.name?.charAt(0) || 'U'}
+                  
+                  <div className={styles.eventAuthor}>
+                    <div className={`${styles.authorAvatar} ${styles[avatarClass]}`}>
+                      {event.user.name?.charAt(0) || 'U'}
+                    </div>
+                    <span className={styles.authorName}>{event.user.name}</span>
                   </div>
-                  <span className="text-xs text-gray-500">{event.user.name}</span>
                 </div>
               </div>
-            </div>
-          ))
+            );
+          })
         )}
       </div>
     </div>

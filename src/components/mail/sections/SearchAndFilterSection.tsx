@@ -1,0 +1,226 @@
+'use client';
+
+import React from 'react';
+import { Search, X, CalendarPlus, RefreshCw, Brain, Calendar } from 'lucide-react';
+import styles from '../Gmail.module.css';
+import type { TaskData } from '../../../types/email';
+
+interface SearchAndFilterSectionProps {
+  // 検索関連
+  searchQuery: string;
+  onSearchChange: (query: string) => void;
+  onClearSearch: () => void;
+  searchResults: {
+    emails: number;
+    tasks: number;
+  };
+
+  // フィルター関連 (タスクタブの場合のみ)
+  activeTab: 'emails' | 'tasks';
+  priorityFilter?: 'all' | 'high' | 'medium' | 'low';
+  onPriorityFilterChange?: (priority: 'all' | 'high' | 'medium' | 'low') => void;
+  showCompleted?: boolean;
+  onShowCompletedChange?: (show: boolean) => void;
+
+  // 統計情報
+  stats?: {
+    total: number;
+    completed: number;
+    scheduled: number;
+  };
+
+  // アクション
+  onFetchEmails: () => void;
+  onAnalyzeEmails?: () => void;
+  onScheduleAllTasks?: () => void;
+  loading: boolean;
+  isAnalyzing: boolean;
+  isScheduling?: boolean;
+  geminiEnabled: boolean;
+  calendarEnabled: boolean;
+  tasks?: TaskData[];
+}
+
+const SearchAndFilterSection: React.FC<SearchAndFilterSectionProps> = ({
+  searchQuery,
+  onSearchChange,
+  onClearSearch,
+  searchResults,
+  activeTab,
+  priorityFilter,
+  onPriorityFilterChange,
+  showCompleted,
+  onShowCompletedChange,
+  stats,
+  onFetchEmails,
+  onAnalyzeEmails,
+  onScheduleAllTasks,
+  loading,
+  isAnalyzing,
+  isScheduling,
+  geminiEnabled,
+  calendarEnabled,
+  tasks
+}) => {
+  return (
+    <div className={styles.controlsSection}>
+      {/* メール取得・API状態表示 */}
+      <div className={styles.fetchSection}>
+        <div className={styles.fetchControls}>
+          <button 
+            onClick={onFetchEmails} 
+            disabled={loading || isAnalyzing} 
+            className={styles.fetchButton}
+          >
+            <RefreshCw className={`${styles.fetchIcon} ${(loading || isAnalyzing) ? styles.spinning : ''}`} size={20} />
+            {isAnalyzing ? 'AI分析中...' : loading ? 'メール取得中...' : 'メールを取得'}
+          </button>
+          
+          {geminiEnabled && onAnalyzeEmails && (
+            <button 
+              onClick={onAnalyzeEmails} 
+              disabled={loading || isAnalyzing} 
+              className={styles.analyzeButton}
+            >
+              <Brain className={`${styles.analyzeIcon} ${isAnalyzing ? styles.spinning : ''}`} size={20} />
+              {isAnalyzing ? 'AI分析中...' : 'AI分析実行'}
+            </button>
+          )}
+          
+          {geminiEnabled && (
+            <div className={styles.geminiStatus}>
+              <Brain className={styles.geminiIcon} size={16} />
+              <span className={styles.geminiText}>Gemini AI分析有効</span>
+            </div>
+          )}
+          
+          {calendarEnabled && (
+            <div className={styles.calendarStatus}>
+              <Calendar className={styles.calendarIcon} size={16} />
+              <span className={styles.calendarText}>Calendar連携有効</span>
+            </div>
+          )}
+        </div>
+        
+        {isAnalyzing && (
+          <div className={styles.analysisProgress}>
+            <Brain className={styles.analysisIcon} size={16} />
+            <span>Gemini AIがメールを分析中です...</span>
+          </div>
+        )}
+      </div>
+
+      {/* 検索ボックス */}
+      <div className={styles.searchSection}>
+        <div className={styles.searchInputWrapper}>
+          <div className={styles.searchIcon}>
+            <Search className={styles.searchIconSvg} />
+          </div>
+          <input
+            type="text"
+            placeholder="メールとタスクを検索... (件名、送信者、内容)"
+            value={searchQuery}
+            onChange={(e) => onSearchChange(e.target.value)}
+            className={styles.searchInput}
+          />
+          {searchQuery && (
+            <button
+              onClick={onClearSearch}
+              className={styles.clearButton}
+            >
+              <X className={styles.clearIcon} />
+            </button>
+          )}
+        </div>
+        {searchQuery && (
+          <div className={styles.searchResults}>
+            検索結果: メール {searchResults.emails}件, タスク {searchResults.tasks}件
+            {activeTab === 'tasks' && (priorityFilter !== 'all' || !showCompleted) && (
+              <span className={styles.filterApplied}>
+                (フィルター適用中)
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* タスクフィルター */}
+      {activeTab === 'tasks' && onPriorityFilterChange && onShowCompletedChange && stats && (
+        <div className={styles.filterSection}>
+          <h3 className={styles.filterTitle}>フィルター & アクション</h3>
+          <div className={styles.filterControls}>
+            {/* 緊急度フィルター */}
+            <div className={styles.priorityFilter}>
+              <span className={styles.filterLabel}>緊急度:</span>
+              <div className={styles.priorityButtons}>
+                <button
+                  onClick={() => onPriorityFilterChange('all')}
+                  className={`${styles.priorityButton} ${priorityFilter === 'all' ? styles.priorityButtonActive : ''}`}
+                >
+                  全て
+                </button>
+                <button
+                  onClick={() => onPriorityFilterChange('high')}
+                  className={`${styles.priorityButton} ${styles.priorityButtonHigh} ${priorityFilter === 'high' ? styles.priorityButtonHighActive : ''}`}
+                >
+                  緊急
+                </button>
+                <button
+                  onClick={() => onPriorityFilterChange('medium')}
+                  className={`${styles.priorityButton} ${styles.priorityButtonMedium} ${priorityFilter === 'medium' ? styles.priorityButtonMediumActive : ''}`}
+                >
+                  中
+                </button>
+                <button
+                  onClick={() => onPriorityFilterChange('low')}
+                  className={`${styles.priorityButton} ${styles.priorityButtonLow} ${priorityFilter === 'low' ? styles.priorityButtonLowActive : ''}`}
+                >
+                  通常
+                </button>
+              </div>
+            </div>
+
+            {/* 完了タスク表示切り替え */}
+            <div className={styles.completedFilter}>
+              <label className={styles.checkboxLabel}>
+                <input
+                  type="checkbox"
+                  checked={showCompleted}
+                  onChange={(e) => onShowCompletedChange(e.target.checked)}
+                  className={styles.checkbox}
+                />
+                <span className={styles.checkboxText}>完了済みタスクを表示</span>
+              </label>
+            </div>
+
+            {/* カレンダー連携ボタン */}
+            {calendarEnabled && onScheduleAllTasks && tasks && (
+              <div className={styles.calendarActions}>
+                <button
+                  onClick={onScheduleAllTasks}
+                  disabled={isScheduling || tasks.filter(t => t.deadline?.hasDeadline && !t.isScheduled).length === 0}
+                  className={styles.scheduleAllButton}
+                >
+                  <CalendarPlus className={`${styles.scheduleIcon} ${isScheduling ? styles.spinning : ''}`} size={16} />
+                  {isScheduling ? 'カレンダー登録中...' : '全タスクをカレンダーに登録'}
+                </button>
+              </div>
+            )}
+
+            {/* 統計情報 */}
+            <div className={styles.stats}>
+              <span>全体: {stats.total}件</span>
+              <span>完了: {stats.completed}件</span>
+              <span>未完了: {stats.total - stats.completed}件</span>
+              {calendarEnabled && (
+                <span>スケジュール済み: {stats.scheduled}件</span>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default SearchAndFilterSection;
