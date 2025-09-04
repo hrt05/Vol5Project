@@ -12,7 +12,7 @@ import { useUserPreferences } from '@/hooks/useUserPreferences';
 import { useCalendarLogic } from '@/hooks/useCalendarLogic';
 import CalendarSection from './CalendarSection';
 import AIAdviceSection from './AIAdviceSection';
-import { ArrowLeft, Share2, X } from 'lucide-react';
+import { ArrowLeft, Share2, X, Mail, Users, MessageCircle, Calendar } from 'lucide-react';
 import styles from './GoogleCalendar.module.css';
 
 const GoogleCalendar: React.FC = () => {
@@ -112,6 +112,24 @@ const GoogleCalendar: React.FC = () => {
   const handleBackToHome = () => {
     router.push('/');
   };
+
+  const quickActions = [
+    {
+      icon: <Mail className={styles.actionIcon} />,
+      title: 'Gmail',
+      href: '/mail',
+    },
+    {
+      icon: <Users className={styles.actionIcon} />,
+      title: 'グループ',
+      href: '/groups',
+    },
+    {
+      icon: <MessageCircle className={styles.actionIcon} />,
+      title: 'Sage AI',
+      href: '/sage',
+    }
+  ];
 
   const getCategoryColor = (category: string): string => {
     return CATEGORY_COLORS[category] || '7';
@@ -227,12 +245,39 @@ const GoogleCalendar: React.FC = () => {
 
   return (
     <div className={styles.container}>
+      {/* ヘッダー */}
       <div className={styles.pageHeader}>
-        <button onClick={handleBackToHome} className={styles.backButton}>
-          <ArrowLeft size={20} />
-          <span>ホームに戻る</span>
-        </button>
-        <h1 className={styles.pageTitle}>Google Calendar</h1>
+        <div className={styles.headerContent}>
+          <button onClick={handleBackToHome} className={styles.backButton}>
+            <ArrowLeft style={{ width: '16px', height: '16px' }} />
+            ダッシュボード
+          </button>
+          <div className={styles.headerTitle}>
+            <Calendar className={styles.titleIcon} />
+            <div>
+              <h1 className={styles.pageTitle}>カレンダー</h1>
+              <p className={styles.subtitle}>スケジュール管理</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ナビゲーションバー */}
+      <div className={styles.navigationBar}>
+        {quickActions.map((action, index) => (
+          <button
+            key={index}
+            className={styles.navButton}
+            onClick={() => router.push(action.href)}
+          >
+            {action.icon}
+            <span className={styles.navButtonText}>{action.title}</span>
+          </button>
+        ))}
+        <div className={styles.activeNavItem}>
+          <Calendar className={styles.navIcon} />
+          <span className={styles.navText}>カレンダー</span>
+        </div>
       </div>
       
       {/* グループ同期ボタンを上部に移動 */}

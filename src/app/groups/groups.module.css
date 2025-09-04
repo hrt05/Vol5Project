@@ -486,6 +486,24 @@
   box-shadow: var(--shadow-sm);
 }
 
+/* Group Selection */
+.groupSelection {
+  padding: 2rem;
+}
+
+.sectionTitle {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: #333333;
+  margin: 0 0 0.5rem 0;
+}
+
+.sectionDescription {
+  font-size: 1rem;
+  color: #666666;
+  margin: 0;
+}
+
 /* Responsive Design */
 @media (max-width: 1200px) {
   .mainGrid {
