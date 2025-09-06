@@ -212,13 +212,13 @@ export const useMailData = (): UseMailDataReturn => {
     setError('');
     
     try {
-      // 3か月前の日付を計算
-      const threeMonthsAgo = new Date();
-      threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3);
-      const afterDate = threeMonthsAgo.toISOString().split('T')[0]; // YYYY-MM-DD形式
+      // 1か月前の日付を計算
+      const oneMonthAgo = new Date();
+      oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
+      const afterDate = oneMonthAgo.toISOString().split('T')[0]; // YYYY-MM-DD形式
       
-      // 3か月前以降のメールを取得（件数制限を大幅に増加）
-      const listResponse = await fetch(`https://www.googleapis.com/gmail/v1/users/me/messages?maxResults=500&q=in:inbox after:${afterDate}`, {
+      // 1か月前以降のメールを取得（件数制限を100件に設定）
+      const listResponse = await fetch(`https://www.googleapis.com/gmail/v1/users/me/messages?maxResults=100&q=in:inbox after:${afterDate}`, {
         headers: { 'Authorization': `Bearer ${accessToken}` }
       });
       
