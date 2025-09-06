@@ -39,6 +39,10 @@ interface SearchAndFilterSectionProps {
   geminiEnabled: boolean;
   calendarEnabled: boolean;
   tasks?: TaskData[];
+  
+  // AI分析件数設定
+  analysisCount?: number;
+  onAnalysisCountChange?: (count: number) => void;
 }
 
 const SearchAndFilterSection: React.FC<SearchAndFilterSectionProps> = ({
@@ -60,7 +64,9 @@ const SearchAndFilterSection: React.FC<SearchAndFilterSectionProps> = ({
   isScheduling,
   geminiEnabled,
   calendarEnabled,
-  tasks
+  tasks,
+  analysisCount = 10,
+  onAnalysisCountChange
 }) => {
   return (
     <div className={styles.controlsSection}>
@@ -77,14 +83,34 @@ const SearchAndFilterSection: React.FC<SearchAndFilterSectionProps> = ({
           </button>
           
           {geminiEnabled && onAnalyzeEmails && (
-            <button 
-              onClick={onAnalyzeEmails} 
-              disabled={loading || isAnalyzing} 
-              className={styles.analyzeButton}
-            >
-              <Brain className={`${styles.analyzeIcon} ${isAnalyzing ? styles.spinning : ''}`} size={20} />
-              {isAnalyzing ? 'AI分析中...' : 'AI分析実行'}
-            </button>
+            <div className={styles.analyzeSection}>
+              <button 
+                onClick={onAnalyzeEmails} 
+                disabled={loading || isAnalyzing} 
+                className={styles.analyzeButton}
+              >
+                <Brain className={`${styles.analyzeIcon} ${isAnalyzing ? styles.spinning : ''}`} size={20} />
+                {isAnalyzing ? 'AI分析中...' : `AI分析実行 (${analysisCount}件)`}
+              </button>
+              <div className={styles.analysisCountWrapper}>
+                <label htmlFor="analysisCount" className={styles.analysisCountLabel}>
+                  分析件数:
+                </label>
+                <select
+                  id="analysisCount"
+                  value={analysisCount}
+                  onChange={(e) => onAnalysisCountChange?.(Number(e.target.value))}
+                  disabled={loading || isAnalyzing}
+                  className={styles.analysisCountSelect}
+                >
+                  {[...Array(30)].map((_, i) => (
+                    <option key={i + 1} value={i + 1}>
+                      {i + 1}件
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
           )}
           
           {geminiEnabled && (
