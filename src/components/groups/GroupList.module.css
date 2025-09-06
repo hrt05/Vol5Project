@@ -1,9 +1,8 @@
-/* 高品質GroupList - 統一されたデザイン */
-
+/* モノクロ・ミニマルデザインシステム - Group List */
 .container {
   display: flex;
   flex-direction: column;
-  gap: var(--space-lg);
+  gap: 1.5rem;
 }
 
 /* ローディング状態 */
@@ -11,21 +10,21 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: var(--space-2xl);
-  color: var(--text-secondary);
-  font-size: var(--font-size-base);
-  gap: var(--space-sm);
-  background: linear-gradient(135deg, var(--surface-secondary), var(--surface-tertiary));
-  border-radius: var(--radius-xl);
-  border: 1px solid var(--border-subtle);
+  padding: 3rem 1rem;
+  color: #666666;
+  font-size: 0.875rem;
+  gap: 0.5rem;
+  background: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 12px;
 }
 
 .loadingSpinner {
   width: 20px;
   height: 20px;
-  border: 2px solid var(--border-default);
-  border-top: 2px solid var(--color-primary-500);
-  border-radius: var(--radius-full);
+  border: 2px solid #f0f0f0;
+  border-top: 2px solid #333333;
+  border-radius: 50%;
   animation: spin 1s linear infinite;
 }
 
@@ -37,108 +36,214 @@
 /* 空状態 */
 .emptyState {
   text-align: center;
-  padding: var(--space-4xl) var(--space-xl);
-  background: linear-gradient(135deg, var(--surface-secondary), var(--surface-tertiary));
-  border-radius: var(--radius-xl);
-  border: 1px solid var(--border-subtle);
+  padding: 3rem 1rem;
+  background: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 12px;
+  color: #666666;
+}
+
+.emptyStateIcon {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 1rem;
+  opacity: 0.5;
+}
+
+.emptyStateTitle {
+  font-size: 1rem;
+  font-weight: 500;
+  color: #333333;
+  margin: 0 0 0.5rem 0;
+}
+
+.emptyStateDescription {
+  font-size: 0.875rem;
+  color: #666666;
+  margin: 0 0 1.5rem 0;
+  line-height: 1.4;
+}
+
+/* グループグリッド */
+.groupGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1.5rem;
+}
+
+.groupCard {
+  background: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 12px;
+  padding: 1.5rem;
+  transition: all 0.2s ease;
+  cursor: pointer;
   position: relative;
   overflow: hidden;
 }
 
-.emptyState::before {
+.groupCard::before {
   content: '';
   position: absolute;
-  top: -50%;
-  left: -50%;
-  width: 200%;
-  height: 200%;
-  background: radial-gradient(circle at center, var(--color-primary-50) 0%, transparent 70%);
-  opacity: 0.3;
-  animation: float 8s ease-in-out infinite;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: #000000;
 }
 
-@keyframes float {
-  0%, 100% { transform: rotate(0deg) translateY(0px); }
-  33% { transform: rotate(1deg) translateY(-10px); }
-  66% { transform: rotate(-1deg) translateY(5px); }
+.groupCard:hover {
+  border-color: #cccccc;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
-.emptyIcon {
-  width: 80px;
-  height: 80px;
-  margin: 0 auto var(--space-xl);
-  color: var(--text-tertiary);
-  opacity: 0.6;
-  position: relative;
-  z-index: 1;
+.groupCardHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 1rem;
 }
 
-.emptyTitle {
-  font-size: var(--font-size-xl);
-  font-weight: var(--font-weight-bold);
-  color: var(--text-primary);
-  margin: 0 0 var(--space-sm);
-  position: relative;
-  z-index: 1;
+.groupCardTitle {
+  font-size: 1.125rem;
+  font-weight: 500;
+  color: #000000;
+  margin: 0 0 0.25rem 0;
+  line-height: 1.3;
 }
 
-.emptyDescription {
-  font-size: var(--font-size-base);
-  color: var(--text-secondary);
+.groupCardDescription {
+  font-size: 0.875rem;
+  color: #666666;
   margin: 0;
-  line-height: 1.5;
-  position: relative;
-  z-index: 1;
+  line-height: 1.4;
 }
 
-.emptyHint {
-  background: linear-gradient(135deg, var(--color-primary-50), var(--color-primary-100));
-  color: var(--color-primary-800);
-  padding: var(--space-lg);
-  border-radius: var(--radius-lg);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  border: 1px solid var(--color-primary-200);
-  margin-top: var(--space-lg);
-  position: relative;
-  z-index: 1;
+.groupCardActions {
+  display: flex;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  margin-left: 1rem;
 }
 
-/* レスポンシブデザイン */
+.actionButton {
+  background: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  padding: 0.5rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.actionButton:hover {
+  background: #f8f8f8;
+  border-color: #cccccc;
+}
+
+.actionButtonDanger:hover {
+  background: #fef2f2;
+  border-color: #fca5a5;
+  color: #dc2626;
+}
+
+.groupCardStats {
+  display: flex;
+  gap: 1rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid #f0f0f0;
+}
+
+.statItem {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  color: #666666;
+}
+
+.statIcon {
+  width: 14px;
+  height: 14px;
+}
+
+.groupCardRole {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  background: #f0f0f0;
+  color: #666666;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.625rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.roleOwner {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.roleAdmin {
+  background: #fef3c7;
+  color: #d97706;
+}
+
+.roleMember {
+  background: #f0f9ff;
+  color: #0284c7;
+}
+
+/* 作成ボタン */
+.createButton {
+  background: #000000;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 0.75rem 1.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  align-self: flex-start;
+}
+
+.createButton:hover {
+  background: #333333;
+  transform: translateY(-1px);
+}
+
+.createButtonIcon {
+  width: 16px;
+  height: 16px;
+}
+
+/* レスポンシブ */
 @media (max-width: 768px) {
-  .container {
-    gap: var(--space-md);
+  .groupGrid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
   }
-  
-  .emptyState {
-    padding: var(--space-2xl) var(--space-lg);
-  }
-  
-  .emptyIcon {
-    width: 64px;
-    height: 64px;
-  }
-  
-  .emptyTitle {
-    font-size: var(--font-size-lg);
-  }
-  
-  .emptyDescription {
-    font-size: var(--font-size-sm);
-  }
-}
 
-/* アクセシビリティ強化 */
-@media (prefers-reduced-motion: reduce) {
-  .loadingSpinner,
-  .emptyState::before {
-    animation: none;
+  .groupCard {
+    padding: 1rem;
   }
-}
 
-/* プリント対応 */
-@media print {
-  .emptyState::before {
-    display: none;
+  .groupCardActions {
+    margin-left: 0.5rem;
+  }
+
+  .groupCardStats {
+    flex-wrap: wrap;
+    gap: 0.75rem;
   }
 }

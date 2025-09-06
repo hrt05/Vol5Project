@@ -43,6 +43,7 @@ export default function GroupsPage() {
   const [showAddMemberForm, setShowAddMemberForm] = useState(false);
   const [addMemberGroupId, setAddMemberGroupId] = useState('');
 
+
   const handleShowSettings = (group: Group) => {
     setSettingsGroup(group);
     setShowSettingsModal(true);
@@ -55,27 +56,6 @@ export default function GroupsPage() {
 
   return (
     <div className={styles.pageContainer}>
-      {/* Modern Hero Section */}
-      <div className={styles.heroSection}>
-        <div className={styles.heroContent}>
-          <div className={styles.heroText}>
-            <div className={styles.heroIcon}>
-              <Users className={styles.heroIconSvg} />
-            </div>
-            <h1 className={styles.heroTitle}>
-              グループ管理
-              <span className={styles.heroSubtitle}>
-                チームコラボレーション
-              </span>
-            </h1>
-            <p className={styles.heroDescription}>
-              グループメンバーとカレンダーやメールを共有し、効率的にコラボレーションしましょう。
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Content */}
       <main className={styles.mainContent}>
         <div className={styles.contentWrapper}>
           {selectedGroup ? (

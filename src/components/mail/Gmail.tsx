@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
-import { Mail, Users } from 'lucide-react';
+import { Mail, Users, Calendar, MessageCircle, ArrowLeft } from 'lucide-react';
 import styles from './Gmail.module.css';
 import type { TaskData } from '../../types/email';
 import { useMailData } from '../../hooks/useMailData';
@@ -43,6 +43,24 @@ const Gmail: React.FC = () => {
   const handleBackToHome = () => {
     router.push('/');
   };
+
+  const quickActions = [
+    {
+      icon: <Calendar className={styles.actionIcon} />,
+      title: 'カレンダー',
+      href: '/calendar',
+    },
+    {
+      icon: <Users className={styles.actionIcon} />,
+      title: 'グループ',
+      href: '/groups',
+    },
+    {
+      icon: <MessageCircle className={styles.actionIcon} />,
+      title: 'Sage AI',
+      href: '/sage',
+    }
+  ];
   
   const geminiEnabled = !!process.env.NEXT_PUBLIC_GEMINI_API_KEY;
 
@@ -124,15 +142,39 @@ const Gmail: React.FC = () => {
 
   return (
     <div className={styles.container}>
+      {/* ヘッダー */}
       <div className={styles.header}>
-        <button onClick={handleBackToHome} className={styles.backButton}>
-          ← ホームに戻る
-        </button>
-        <h1 className={styles.title}>
-          <Mail className={styles.titleIcon} />
-          Gmail取得システム
-        </h1>
-        <p className={styles.subtitle}>Gmail APIを使用してメールを取得・表示します</p>
+        <div className={styles.headerContent}>
+          <button onClick={handleBackToHome} className={styles.backButton}>
+            <ArrowLeft style={{ width: '16px', height: '16px' }} />
+            ダッシュボード
+          </button>
+          <div className={styles.headerTitle}>
+            <Mail className={styles.titleIcon} />
+            <div>
+              <h1 className={styles.title}>Gmail</h1>
+              <p className={styles.subtitle}>メール確認とAI分析</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ナビゲーションバー */}
+      <div className={styles.navigationBar}>
+        <div className={styles.activeNavItem}>
+          <Mail className={styles.navIcon} />
+          <span className={styles.navText}>Gmail</span>
+        </div>
+        {quickActions.map((action, index) => (
+          <button
+            key={index}
+            className={styles.navButton}
+            onClick={() => router.push(action.href)}
+          >
+            {action.icon}
+            <span className={styles.navButtonText}>{action.title}</span>
+          </button>
+        ))}
       </div>
 
       <ErrorMessage 

@@ -1,55 +1,29 @@
-/* src/components/Gmail.module.css */
-
-/* コンテナ */
+/* モノクロ・ミニマルデザインシステム - Gmail */
 .container {
-  max-width: 64rem;
-  margin: 0 auto;
-  padding: 1.5rem;
-  background-color: #ffffff;
+  min-height: 100vh;
+  background: #ffffff;
+  padding: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
 }
 
-/* ヘッダー */
-.header {
-  margin-bottom: 2rem;
-  position: relative;
-}
-
-.backButton {
-  background: #f3f4f6;
-  border: 1px solid #d1d5db;
-  border-radius: 6px;
-  padding: 8px 12px;
-  font-size: 14px;
-  color: #374151;
-  cursor: pointer;
-  text-decoration: none;
-  transition: all 0.2s ease;
-  margin-bottom: 1rem;
-}
-
-.backButton:hover {
-  margin: 20px 0 20px 0;
-  background: #e5e7eb;
-  transform: translateY(-1px);
-}
-
+/* ローディング */
 .loadingContainer {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 50vh;
-  color: #6b7280;
+  height: 100vh;
+  gap: 1rem;
+  color: #666666;
 }
 
 .spinner {
-  width: 32px;
-  height: 32px;
-  border: 3px solid #e5e7eb;
-  border-top: 3px solid #3b82f6;
+  width: 24px;
+  height: 24px;
+  border: 2px solid #f0f0f0;
+  border-top: 2px solid #333333;
   border-radius: 50%;
   animation: spin 1s linear infinite;
-  margin-bottom: 12px;
 }
 
 @keyframes spin {
@@ -57,186 +31,286 @@
   100% { transform: rotate(360deg); }
 }
 
-.title {
-  font-size: 1.875rem;
-  font-weight: 700;
-  color: #1f2937;
-  margin-bottom: 0.5rem;
+/* ヘッダー */
+.header {
+  background: #ffffff;
+  border-bottom: 1px solid #e0e0e0;
+  padding: 2rem 2rem 1.5rem;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.headerContent {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.headerTitle {
   display: flex;
   align-items: center;
+  gap: 0.75rem;
+  flex: 1;
+  justify-content: center;
+}
+
+.backButton {
+  background: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  text-decoration: none;
+  color: #333333;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.backButton:hover {
+  background: #f8f8f8;
+  border-color: #cccccc;
+  transform: translateY(-1px);
+}
+
+.headerTitle {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.title {
+  font-size: 1.5rem;
+  font-weight: 300;
+  color: #333333;
+  margin: 0;
+  letter-spacing: -0.01em;
 }
 
 .titleIcon {
-  margin-right: 0.75rem;
-  color: #2563eb;
+  width: 24px;
+  height: 24px;
+  color: #333333;
 }
 
 .subtitle {
-  color: #6b7280;
+  color: #666666;
+  font-size: 0.875rem;
+  margin: 0;
+  margin-top: 0.25rem;
+}
+
+/* メインコンテンツ */
+.container > * {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding-left: 2rem;
+  padding-right: 2rem;
 }
 
 /* 認証セクション */
 .authSection {
-  background-color: #f9fafb;
-  border-radius: 0.5rem;
-  padding: 1.5rem;
-  margin-bottom: 1.5rem;
+  background: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 12px;
+  padding: 2rem;
+  margin: 2rem auto;
+  text-align: center;
 }
 
 .authTitle {
-  font-size: 1.25rem;
-  font-weight: 600;
-  margin-bottom: 1rem;
+  font-size: 1.125rem;
+  font-weight: 500;
+  color: #000000;
+  margin: 0 0 1rem 0;
 }
 
 .signInButton {
-  background-color: #dc2626;
+  background: #000000;
   color: #ffffff;
-  padding: 0.5rem 1.5rem;
-  border-radius: 0.5rem;
   border: none;
+  border-radius: 8px;
+  padding: 0.75rem 1.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
   cursor: pointer;
-  transition: background-color 0.2s;
+  transition: all 0.2s ease;
 }
 
 .signInButton:hover {
-  background-color: #b91c1c;
+  background: #333333;
+  transform: translateY(-1px);
 }
 
 .authSuccess {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 1rem;
 }
 
 .authStatus {
   display: flex;
   align-items: center;
+  gap: 0.5rem;
   color: #059669;
+  font-size: 0.875rem;
 }
 
 .authIcon {
-  margin-right: 0.5rem;
+  width: 16px;
+  height: 16px;
 }
 
 .signOutButton {
-  background-color: #4b5563;
-  color: #ffffff;
+  background: #ffffff;
+  color: #666666;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
   padding: 0.5rem 1rem;
-  border-radius: 0.5rem;
-  border: none;
+  font-size: 0.875rem;
   cursor: pointer;
-  transition: background-color 0.2s;
-  width: fit-content;
+  transition: all 0.2s ease;
 }
 
 .signOutButton:hover {
-  background-color: #374151;
+  background: #f8f8f8;
+  border-color: #cccccc;
 }
 
-/* エラーメッセージ */
+/* エラー・成功メッセージ */
 .errorMessage {
+  background: #fef2f2;
   border: 1px solid #fca5a5;
-  border-radius: 0.5rem;
+  border-radius: 8px;
   padding: 1rem;
-  margin-bottom: 1.5rem;
+  margin: 1rem auto;
   display: flex;
   align-items: flex-start;
-  background-color: #fef2f2;
-  color: #b91c1c;
+  gap: 0.75rem;
+  color: #dc2626;
 }
 
 .successMessage {
-  background-color: #f0fdf4;
-  border-color: #bbf7d0;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
   color: #166534;
 }
 
 .errorIcon {
-  margin-right: 0.75rem;
+  width: 16px;
+  height: 16px;
   flex-shrink: 0;
-  margin-top: 0.25rem;
+  margin-top: 0.125rem;
 }
 
-.successMessage .errorIcon {
-  color: #059669;
+/* コントロールセクション */
+.controlsSection {
+  background: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin: 2rem auto;
 }
 
-/* メール取得セクション */
-.fetchSection {
-  margin-bottom: 1.5rem;
+.controlsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.5rem;
+  margin-bottom: 2rem;
 }
 
-.fetchControls {
+.controlGroup {
   display: flex;
-  gap: 1rem;
-  align-items: center;
-  flex-wrap: wrap;
-  margin-bottom: 1rem;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.controlLabel {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #333333;
 }
 
 .fetchButton {
-  background-color: #2563eb;
+  background: #000000;
   color: #ffffff;
-  padding: 0.75rem 1.5rem;
-  border-radius: 0.5rem;
   border: none;
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
   cursor: pointer;
-  transition: background-color 0.2s;
+  transition: all 0.2s ease;
   display: flex;
   align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
 }
 
 .fetchButton:hover {
-  background-color: #1d4ed8;
+  background: #333333;
+  transform: translateY(-1px);
 }
 
 .fetchButton:disabled {
-  background-color: #9ca3af;
+  background: #cccccc;
   cursor: not-allowed;
+  transform: none;
 }
 
 .fetchIcon {
-  margin-right: 0.5rem;
-}
-
-.analyzeButton {
-  background-color: #7c3aed;
-  color: #ffffff;
-  padding: 0.75rem 1.5rem;
-  border-radius: 0.5rem;
-  border: none;
-  cursor: pointer;
-  transition: background-color 0.2s;
-  display: flex;
-  align-items: center;
-}
-
-.analyzeButton:hover {
-  background-color: #6d28d9;
-}
-
-.analyzeButton:disabled {
-  background-color: #9ca3af;
-  cursor: not-allowed;
-}
-
-.analyzeIcon {
-  margin-right: 0.5rem;
+  width: 16px;
+  height: 16px;
 }
 
 .spinning {
   animation: spin 1s linear infinite;
 }
 
-@keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+.analyzeButton {
+  background: #ffffff;
+  color: #333333;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.analyzeButton:hover {
+  background: #f8f8f8;
+  border-color: #cccccc;
+}
+
+.analyzeButton:disabled {
+  background: #f8f8f8;
+  color: #cccccc;
+  cursor: not-allowed;
+}
+
+.analyzeIcon {
+  width: 16px;
+  height: 16px;
 }
 
 /* 検索セクション */
 .searchSection {
-  margin-bottom: 1.5rem;
+  background: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin: 2rem auto;
 }
 
 .searchInputWrapper {
@@ -246,77 +320,66 @@
 .searchIcon {
   position: absolute;
   top: 50%;
-  left: 0.75rem;
+  left: 1rem;
   transform: translateY(-50%);
   pointer-events: none;
-}
-
-.searchIconSvg {
-  height: 1.25rem;
-  width: 1.25rem;
-  color: #9ca3af;
+  width: 18px;
+  height: 18px;
+  color: #666666;
 }
 
 .searchInput {
-  display: block;
   width: 100%;
-  padding: 0.75rem 2.5rem 0.75rem 2.5rem;
-  border: 1px solid #d1d5db;
-  border-radius: 0.5rem;
+  padding: 0.75rem 3rem 0.75rem 3rem;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
   font-size: 0.875rem;
+  background: #ffffff;
   box-sizing: border-box;
 }
 
 .searchInput:focus {
   outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+  border-color: #333333;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1);
 }
 
 .clearButton {
   position: absolute;
   top: 50%;
-  right: 0.75rem;
+  right: 1rem;
   transform: translateY(-50%);
   background: none;
   border: none;
-  color: #9ca3af;
+  color: #666666;
   cursor: pointer;
+  padding: 0;
+  width: 18px;
+  height: 18px;
 }
 
 .clearButton:hover {
-  color: #6b7280;
+  color: #333333;
 }
 
 .clearIcon {
-  height: 1.25rem;
-  width: 1.25rem;
-}
-
-.searchResults {
-  margin-top: 0.5rem;
-  font-size: 0.875rem;
-  color: #4b5563;
-}
-
-.filterApplied {
-  margin-left: 0.5rem;
-  color: #6b7280;
+  width: 16px;
+  height: 16px;
 }
 
 /* フィルターセクション */
 .filterSection {
-  margin-bottom: 1.5rem;
-  background-color: #f9fafb;
-  border-radius: 0.5rem;
+  background: #f8f8f8;
+  border-radius: 8px;
   padding: 1rem;
+  margin-top: 1rem;
 }
 
 .filterTitle {
   font-size: 0.875rem;
   font-weight: 500;
-  color: #374151;
-  margin-bottom: 0.75rem;
+  color: #333333;
+  margin: 0 0 0.75rem 0;
 }
 
 .filterControls {
@@ -333,8 +396,11 @@
 }
 
 .filterLabel {
-  font-size: 0.875rem;
-  color: #4b5563;
+  font-size: 0.75rem;
+  color: #666666;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
 .priorityButtons {
@@ -344,446 +410,267 @@
 
 .priorityButton {
   padding: 0.25rem 0.75rem;
-  border-radius: 9999px;
+  border-radius: 16px;
   font-size: 0.75rem;
   font-weight: 500;
-  border: 1px solid #d1d5db;
-  background-color: #ffffff;
-  color: #4b5563;
+  border: 1px solid #e0e0e0;
+  background: #ffffff;
+  color: #666666;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.2s ease;
 }
 
 .priorityButton:hover {
-  background-color: #f9fafb;
+  background: #f8f8f8;
 }
 
 .priorityButtonActive {
-  background-color: #dbeafe;
-  color: #1e40af;
-  border-color: #bfdbfe;
+  background: #000000;
+  color: #ffffff;
+  border-color: #000000;
 }
-
 
 .priorityButtonHighActive {
-  background-color: #fee2e2;
-  color: #991b1b;
-  border-color: #fca5a5;
+  background: #dc2626;
+  color: #ffffff;
+  border-color: #dc2626;
 }
-
 
 .priorityButtonMediumActive {
-  background-color: #fef3c7;
-  color: #92400e;
-  border-color: #fcd34d;
+  background: #d97706;
+  color: #ffffff;
+  border-color: #d97706;
 }
-
 
 .priorityButtonLowActive {
-  background-color: #dbeafe;
-  color: #1e40af;
-  border-color: #bfdbfe;
-}
-
-.completedFilter {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.checkboxLabel {
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-}
-
-.checkbox {
-  border-radius: 0.25rem;
-  border: 1px solid #d1d5db;
-  color: #2563eb;
-}
-
-.checkbox:focus {
-  outline: none;
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
-}
-
-.checkboxText {
-  margin-left: 0.5rem;
-  font-size: 0.875rem;
-  color: #4b5563;
-}
-
-.stats {
-  display: flex;
-  gap: 1rem;
-  font-size: 0.75rem;
-  color: #6b7280;
-  margin-left: auto;
-}
-
-/* API状態表示 */
-.geminiStatus {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.75rem;
-  color: #059669;
-  background-color: #f0fdf4;
-  border: 1px solid #bbf7d0;
-  border-radius: 0.5rem;
-  padding: 0.5rem 0.75rem;
-}
-
-.geminiIcon {
-  color: #059669;
-}
-
-.geminiText {
-  font-weight: 500;
-}
-
-.calendarStatus {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.75rem;
-  color: #1d4ed8;
-  background-color: #eff6ff;
-  border: 1px solid #bfdbfe;
-  border-radius: 0.5rem;
-  padding: 0.5rem 0.75rem;
-}
-
-.calendarIcon {
-  color: #1d4ed8;
-}
-
-.calendarText {
-  font-weight: 500;
-}
-
-.analysisProgress {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.875rem;
-  color: #7c3aed;
-  padding: 0.75rem;
-  background-color: #faf5ff;
-  border: 1px solid #e9d5ff;
-  border-radius: 0.5rem;
-}
-
-.analysisIcon {
-  color: #7c3aed;
-}
-
-/* カレンダー登録ボタン関連 */
-.calendarActions {
-  display: flex;
-  gap: 0.75rem;
-  align-items: center;
-}
-
-.scheduleAllButton {
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  background: #0284c7;
   color: #ffffff;
-  padding: 0.75rem 1.25rem;
-  border-radius: 0.75rem;
-  border: none;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  display: flex;
-  align-items: center;
-  font-weight: 600;
-  font-size: 0.875rem;
-  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
-}
-
-.scheduleAllButton:hover {
-  background: linear-gradient(135deg, #059669 0%, #047857 100%);
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(16, 185, 129, 0.4);
-}
-
-.scheduleAllButton:disabled {
-  background: #9ca3af;
-  cursor: not-allowed;
-  transform: none;
-  box-shadow: none;
-}
-
-.scheduleIcon {
-  margin-right: 0.5rem;
-}
-
-.scheduleButton {
-  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-  color: #ffffff;
-  padding: 0.5rem 1rem;
-  border-radius: 0.5rem;
-  border: none;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  display: flex;
-  align-items: center;
-  font-weight: 500;
-  font-size: 0.75rem;
-  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
-}
-
-.scheduleButton:hover {
-  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
-}
-
-.scheduleButton:disabled {
-  background: #9ca3af;
-  cursor: not-allowed;
-  transform: none;
-  box-shadow: none;
-}
-
-.scheduleButtonIcon {
-  margin-right: 0.375rem;
-}
-
-/* グループ同期ボタン */
-.groupSyncButton {
-  background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
-  color: #ffffff;
-  padding: 0.75rem 1.5rem;
-  border-radius: 0.75rem;
-  border: none;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  display: flex;
-  align-items: center;
-  font-weight: 600;
-  font-size: 1rem;
-  box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
-}
-
-.groupSyncButton:hover {
-  background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(139, 92, 246, 0.4);
-}
-
-.groupSyncIcon {
-  margin-right: 0.5rem;
+  border-color: #0284c7;
 }
 
 /* タブセクション */
 .tabSection {
-  margin-bottom: 1.5rem;
+  background: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 12px;
+  margin: 2rem auto;
+  overflow: hidden;
 }
 
 .tabButtons {
   display: flex;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid #e0e0e0;
+  background: #f8f8f8;
 }
 
 .tabButton {
-  padding: 0.75rem 1.5rem;
+  flex: 1;
+  padding: 1rem;
   font-weight: 500;
   border: none;
   background: none;
-  color: #6b7280;
+  color: #666666;
   cursor: pointer;
-  transition: color 0.2s;
+  transition: all 0.2s ease;
   display: flex;
   align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
 }
 
 .tabButton:hover {
-  color: #374151;
+  color: #333333;
+  background: #f0f0f0;
 }
 
 .tabButtonActive {
-  color: #2563eb;
-  border-bottom: 2px solid #2563eb;
+  color: #000000;
+  background: #ffffff;
+  border-bottom: 2px solid #000000;
 }
 
 .tabIcon {
-  margin-right: 0.5rem;
+  width: 16px;
+  height: 16px;
 }
 
-/* コンテンツ */
+/* コンテンツエリア */
 .content {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
+  padding: 1.5rem;
 }
 
 .contentTitle {
-  font-size: 1.25rem;
-  font-weight: 600;
+  font-size: 1.125rem;
+  font-weight: 500;
+  color: #000000;
+  margin: 0 0 1.5rem 0;
   display: flex;
   align-items: center;
+  gap: 0.5rem;
 }
 
 .contentTitleIcon {
-  margin-right: 0.5rem;
+  width: 18px;
+  height: 18px;
 }
 
-.searchInfo {
-  font-size: 0.875rem;
-  color: #6b7280;
-  margin-left: 0.5rem;
-}
-
-.loadingMessage {
-  color: #6b7280;
-  text-align: center;
-  padding: 2rem 0;
-}
-
+/* 空の状態 */
 .noResults {
   text-align: center;
-  padding: 2rem 0;
+  padding: 3rem 1rem;
+  color: #666666;
 }
 
 .noResultsIcon {
+  width: 48px;
+  height: 48px;
   margin: 0 auto 1rem;
-  color: #9ca3af;
+  opacity: 0.5;
 }
 
 .noTasks {
   text-align: center;
-  padding: 2rem 0;
+  padding: 3rem 1rem;
+  color: #666666;
 }
 
 .noTasksIcon {
+  width: 48px;
+  height: 48px;
   margin: 0 auto 1rem;
-  color: #059669;
+  opacity: 0.5;
 }
 
 .noEmails {
-  color: #6b7280;
   text-align: center;
-  padding: 2rem 0;
+  padding: 3rem 1rem;
+  color: #666666;
 }
 
 /* メールカード */
 .emailCard {
-  border: 1px solid #e5e7eb;
-  border-radius: 0.5rem;
-  padding: 1rem;
-  transition: box-shadow 0.2s;
+  background: #fafafa;
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+  padding: 1.5rem;
+  margin-bottom: 1rem;
+  transition: all 0.2s ease;
 }
 
 .emailCard:hover {
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  background: #f5f5f5;
+  border-color: #e0e0e0;
+  transform: translateY(-1px);
 }
 
 .emailHeader {
   display: flex;
-  align-items: flex-start;
   justify-content: space-between;
-  margin-bottom: 0.5rem;
+  align-items: flex-start;
+  margin-bottom: 0.75rem;
+  gap: 1rem;
 }
 
 .emailSubject {
-  font-weight: 600;
-  font-size: 1.125rem;
-  color: #1f2937;
-  flex: 1;
+  font-weight: 500;
+  font-size: 1rem;
+  color: #000000;
+  margin: 0;
+  line-height: 1.3;
 }
 
 .emailDate {
+  color: #666666;
+  font-size: 0.75rem;
+  white-space: nowrap;
   display: flex;
   align-items: center;
-  color: #6b7280;
-  font-size: 0.875rem;
-  margin-left: 1rem;
-  white-space: nowrap;
+  gap: 0.25rem;
 }
 
 .emailDateIcon {
-  margin-right: 0.25rem;
+  width: 14px;
+  height: 14px;
 }
 
 .emailFrom {
   display: flex;
   align-items: center;
-  color: #4b5563;
-  font-size: 0.875rem;
+  gap: 0.25rem;
+  color: #666666;
+  font-size: 0.75rem;
   margin-bottom: 0.5rem;
 }
 
 .emailFromIcon {
-  margin-right: 0.25rem;
+  width: 14px;
+  height: 14px;
 }
 
 .emailSnippet {
-  color: #374151;
+  color: #333333;
   font-size: 0.875rem;
-  line-height: 1.5;
+  line-height: 1.4;
+  margin: 0;
 }
 
 /* タスクカード */
 .taskCard {
-  border: 1px solid #e5e7eb;
-  border-radius: 0.5rem;
-  padding: 1rem;
-  transition: all 0.2s;
-  background-color: #ffffff;
+  background: #fafafa;
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+  padding: 1.5rem;
+  margin-bottom: 1rem;
+  transition: all 0.2s ease;
 }
 
 .taskCard:hover {
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  background: #f5f5f5;
+  border-color: #e0e0e0;
 }
 
 .taskCardCompleted {
-  background-color: #f9fafb;
+  background: #f8f8f8;
   opacity: 0.75;
 }
 
 .taskHeader {
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
+  gap: 1rem;
   margin-bottom: 0.75rem;
 }
 
 .taskHeaderLeft {
   display: flex;
   align-items: flex-start;
+  gap: 0.75rem;
   flex: 1;
 }
 
 .taskCheckbox {
-  flex-shrink: 0;
-  width: 1.25rem;
-  height: 1.25rem;
-  border-radius: 0.25rem;
-  border: 2px solid #d1d5db;
-  margin-right: 0.75rem;
-  margin-top: 0.125rem;
-  transition: all 0.2s;
+  width: 18px;
+  height: 18px;
+  border: 2px solid #e0e0e0;
+  border-radius: 4px;
   background: none;
   cursor: pointer;
+  transition: all 0.2s ease;
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
+  margin-top: 0.125rem;
 }
 
 .taskCheckbox:hover {
-  border-color: #059669;
+  border-color: #333333;
 }
 
 .taskCheckboxCompleted {
-  background-color: #059669;
-  border-color: #059669;
+  background: #000000;
+  border-color: #000000;
   color: #ffffff;
-}
-
-.taskCheckboxIcon {
-  width: 100%;
-  height: 100%;
 }
 
 .taskInfo {
@@ -793,143 +680,229 @@
 .taskTitleRow {
   display: flex;
   align-items: center;
+  gap: 0.75rem;
   margin-bottom: 0.5rem;
 }
 
 .taskPriority {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.25rem 0.5rem;
-  border-radius: 9999px;
-  font-size: 0.75rem;
-  font-weight: 500;
-  margin-right: 0.75rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: 12px;
+  font-size: 0.625rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
 .priorityHigh {
+  background: #fee2e2;
   color: #dc2626;
-  background-color: #fef2f2;
 }
 
 .priorityMedium {
+  background: #fef3c7;
   color: #d97706;
-  background-color: #fffbeb;
 }
 
 .priorityLow {
-  color: #2563eb;
-  background-color: #eff6ff;
-}
-
-.taskPriorityIcon {
-  margin-right: 0.25rem;
+  background: #f0f9ff;
+  color: #0284c7;
 }
 
 .taskSubject {
-  font-weight: 600;
-  font-size: 1.125rem;
-  color: #1f2937;
+  font-weight: 500;
+  font-size: 1rem;
+  color: #000000;
+  margin: 0;
 }
 
 .taskSubjectCompleted {
-  color: #6b7280;
+  color: #666666;
   text-decoration: line-through;
 }
 
 .taskDate {
+  color: #666666;
+  font-size: 0.75rem;
+  white-space: nowrap;
   display: flex;
   align-items: center;
-  color: #6b7280;
-  font-size: 0.875rem;
-  margin-left: 1rem;
-  white-space: nowrap;
+  gap: 0.25rem;
 }
 
 .taskDateIcon {
-  margin-right: 0.25rem;
+  width: 14px;
+  height: 14px;
 }
 
 .taskFrom {
   display: flex;
   align-items: center;
-  font-size: 0.875rem;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  color: #666666;
   margin-bottom: 0.5rem;
-  margin-left: 2rem;
-  color: #4b5563;
-}
-
-.taskFromCompleted {
-  color: #9ca3af;
 }
 
 .taskFromIcon {
-  margin-right: 0.25rem;
+  width: 14px;
+  height: 14px;
 }
 
 .taskSnippet {
   font-size: 0.875rem;
-  line-height: 1.5;
-  margin-left: 2rem;
-  color: #374151;
+  line-height: 1.4;
+  color: #333333;
+  margin: 0;
 }
 
 .taskSnippetCompleted {
-  color: #9ca3af;
-}
-
-.taskCompletedBadge {
-  margin-left: 2rem;
-  margin-top: 0.5rem;
-}
-
-.taskCompletedBadgeText {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.25rem 0.5rem;
-  border-radius: 9999px;
-  font-size: 0.75rem;
-  font-weight: 500;
-  background-color: #dcfce7;
-  color: #166534;
-}
-
-.taskCompletedBadgeIcon {
-  margin-right: 0.25rem;
+  color: #666666;
 }
 
 /* ハイライト */
 .highlight {
-  background-color: #fef3c7;
-  padding: 0.125rem;
-  border-radius: 0.25rem;
+  background: #fef3c7;
+  padding: 0.125rem 0.25rem;
+  border-radius: 4px;
 }
 
-/* レスポンシブ対応 */
+/* ナビゲーションバー */
+.navigationBar {
+  display: flex;
+  background: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 12px;
+  padding: 0.5rem;
+  margin: 1.5rem auto 2rem auto;
+  gap: 0.5rem;
+  overflow-x: auto;
+  max-width: 600px;
+  width: fit-content;
+}
+
+.activeNavItem {
+  background: #f8f8f8;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 80px;
+  flex: 1;
+}
+
+.navButton {
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 80px;
+  flex: 1;
+}
+
+.navButton:hover {
+  background: #f8f8f8;
+  transform: translateY(-1px);
+}
+
+.navIcon,
+.actionIcon {
+  width: 20px;
+  height: 20px;
+  color: #333333;
+}
+
+.navText,
+.navButtonText {
+  font-size: 0.75rem;
+  color: #666666;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.activeNavItem .navText {
+  color: #333333;
+  font-weight: 600;
+}
+
+/* レスポンシブ */
 @media (max-width: 768px) {
-  .container {
-    padding: 1rem;
+  .container > * {
+    padding-left: 1rem;
+    padding-right: 1rem;
   }
-  
+
+  .header {
+    padding: 1.5rem 1rem 1rem;
+  }
+
+  .headerContent {
+    flex-direction: row;
+    gap: 1rem;
+  }
+
+  .headerTitle {
+    justify-content: flex-start;
+  }
+
+  .title {
+    font-size: 1.25rem;
+  }
+
+  .navigationBar {
+    margin: 1rem auto 1.5rem auto;
+    padding: 0.5rem;
+    max-width: calc(100% - 2rem);
+  }
+
+  .navButton,
+  .activeNavItem {
+    padding: 0.5rem;
+    min-width: 60px;
+  }
+
+  .navIcon,
+  .actionIcon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .navText,
+  .navButtonText {
+    font-size: 0.625rem;
+  }
+
+  .controlsGrid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
   .emailHeader,
   .taskHeader {
     flex-direction: column;
+    gap: 0.5rem;
     align-items: flex-start;
   }
-  
+
   .emailDate,
   .taskDate {
     margin-left: 0;
-    margin-top: 0.5rem;
   }
-  
-  .filterControls {
+
+  .tabButtons {
     flex-direction: column;
-    align-items: flex-start;
   }
-  
-  .stats {
-    margin-left: 0;
-    margin-top: 1rem;
+
+  .tabButton {
+    justify-content: flex-start;
+    padding: 0.75rem 1rem;
   }
 }
-
