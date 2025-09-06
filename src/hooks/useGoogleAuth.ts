@@ -83,14 +83,28 @@ export const useGoogleAuth = () => {
       console.log('アクセストークンで直接API呼び出し:', session.accessToken.substring(0, 20) + '...');
       
       const now = new Date();
-      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-      const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+      const currentYear = now.getFullYear();
+      const currentMonth = now.getMonth();
+      
+      // 現在時刻から開始
+      const timeMin = now.toISOString();
+      
+      // 月末の最後の7日間かどうかをチェック
+      const endOfMonth = new Date(currentYear, currentMonth + 1, 0);
+      const daysInMonth = endOfMonth.getDate();
+      const currentDay = now.getDate();
+      const isLastWeek = (daysInMonth - currentDay) < 7;
+      
+      // 取得範囲を決定（最後の1週間なら次月も含む）
+      const timeMax = isLastWeek 
+        ? new Date(currentYear, currentMonth + 2, 0).toISOString() // 次月末まで
+        : endOfMonth.toISOString(); // 今月末まで
 
       const response = await fetch(
         `https://www.googleapis.com/calendar/v3/calendars/primary/events?` +
         new URLSearchParams({
-          timeMin: startOfMonth.toISOString(),
-          timeMax: endOfMonth.toISOString(),
+          timeMin: timeMin,
+          timeMax: timeMax,
           singleEvents: 'true',
           orderBy: 'startTime',
           maxResults: '100',

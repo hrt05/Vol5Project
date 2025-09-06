@@ -32,12 +32,24 @@ const CalendarSection: React.FC<CalendarSectionProps> = ({
   formatTime,
   formatDate,
 }) => {
-  const today = new Date().toLocaleDateString('ja-JP', { 
+  const now = new Date();
+  const today = now.toLocaleDateString('ja-JP', { 
     year: 'numeric',
     month: 'long',
     day: 'numeric',
     weekday: 'long'
   });
+
+  // 月末の最後の7日間かどうかをチェック
+  const currentMonth = now.getMonth();
+  const currentYear = now.getFullYear();
+  const endOfMonth = new Date(currentYear, currentMonth + 1, 0);
+  const daysInMonth = endOfMonth.getDate();
+  const currentDay = now.getDate();
+  const isLastWeek = (daysInMonth - currentDay) < 7;
+
+  // タイトルを動的に変更
+  const calendarTitle = isLastWeek ? "今月・来月の予定" : "今月の予定";
 
   const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
   const GEMINI_API_KEY = process.env.NEXT_PUBLIC_GEMINI_API_KEY;
@@ -77,7 +89,7 @@ const CalendarSection: React.FC<CalendarSectionProps> = ({
         <div className={styles.headerLeft}>
           <Calendar size={32} color="#2563eb" />
           <div>
-            <h1 className={styles.title}>今月の予定</h1>
+            <h1 className={styles.title}>{calendarTitle}</h1>
             <p className={styles.subtitle}>{today}</p>
           </div>
         </div>
