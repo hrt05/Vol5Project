@@ -33,7 +33,7 @@ export async function GET() {
     return NextResponse.json({
       categories: preferences.categoryScores,
       timePreferences: preferences.timePreferences,
-      lastUpdated: preferences.updatedAt || new Date().toISOString()
+      lastUpdated: 'updatedAt' in preferences ? preferences.updatedAt.toISOString() : new Date().toISOString()
     });
   } catch (error) {
     console.error('User preferences fetch error:', error);

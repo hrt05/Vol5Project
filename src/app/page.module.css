@@ -72,84 +72,7 @@
   50% { opacity: 1; }
 }
 
-/* 魔法陣エフェクト */
-.magicCircleOuter {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 600px;
-  height: 600px;
-  transform: translate(-50%, -50%) rotate(0deg);
-  opacity: 0;
-  z-index: -2;
-  transition: all 1.2s cubic-bezier(0.23, 1, 0.32, 1);
-  pointer-events: none;
-}
-
-.magicCircleOuter svg {
-  width: 100%;
-  height: 100%;
-  animation: rotateClockwise 20s linear infinite;
-}
-
-.magicCircleInner {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 300px;
-  height: 300px;
-  transform: translate(-50%, -50%) rotate(0deg);
-  opacity: 0;
-  z-index: -1;
-  transition: all 1s cubic-bezier(0.23, 1, 0.32, 1);
-  pointer-events: none;
-}
-
-.magicCircleInner svg {
-  width: 100%;
-  height: 100%;
-  animation: rotateCounterClockwise 15s linear infinite;
-}
-
-/* ホバー時のエフェクト */
-.card:hover .magicCircleOuter {
-  opacity: 1;
-  width: 700px;
-  height: 700px;
-}
-
-.card:hover .magicCircleInner {
-  opacity: 1;
-  width: 350px;
-  height: 350px;
-}
-
-.card:hover .magicCircleOuter svg {
-  animation: rotateClockwise 8s linear infinite;
-  filter: drop-shadow(0 0 20px rgba(59, 130, 246, 0.8));
-}
-
-.card:hover .magicCircleInner svg {
-  animation: rotateCounterClockwise 6s linear infinite;
-  filter: drop-shadow(0 0 15px rgba(29, 78, 216, 0.9));
-}
-
-/* 認証後は魔法陣エフェクトを無効化 */
-.card.authenticated .magicCircleOuter,
-.card.authenticated .magicCircleInner {
-  display: none;
-}
-
-/* 回転アニメーション */
-@keyframes rotateClockwise {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-@keyframes rotateCounterClockwise {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(-360deg); }
-}
+/* 魔法陣エフェクトは削除されました（本の演出に変更） */
 
 .title {
   font-size: 32px;
@@ -385,6 +308,266 @@
   100% { transform: rotate(360deg); }
 }
 
+/* 本のスタイル */
+.loginContainer {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+  position: relative;
+}
+
+.loginContainer::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-image: 
+    radial-gradient(circle at 25% 25%, rgba(34, 34, 85, 0.3) 0%, transparent 50%),
+    radial-gradient(circle at 75% 75%, rgba(85, 34, 34, 0.2) 0%, transparent 50%);
+  animation: darkGlow 8s ease-in-out infinite alternate;
+}
+
+@keyframes darkGlow {
+  0% { opacity: 0.3; }
+  100% { opacity: 0.7; }
+}
+
+.bookContainer {
+  position: relative;
+  perspective: 1500px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-left: 50%; /* 画面中央に */
+  padding-top: 50px;
+  transform: translateX(-200px); /* 微調整 */
+}
+
+.book {
+  width: 400px;
+  height: 600px;
+  position: relative;
+  cursor: pointer;
+  transform-style: preserve-3d;
+  transition: all 1s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.book:hover {
+  transform: scale(1.05) rotateY(-5deg);
+  filter: brightness(1.2);
+}
+
+.bookAnimating {
+  animation: bookOpen 1.2s ease-out;
+}
+
+.bookEntering {
+  animation: enterBook 3s ease-in-out forwards;
+  transform-origin: center center;
+}
+
+@keyframes bookOpen {
+  0% { transform: scale(1); }
+  100% { transform: scale(1.1); }
+}
+
+@keyframes enterBook {
+  0% { 
+    transform: scale(1.1); 
+    filter: brightness(1);
+  }
+  50% { 
+    transform: scale(2); 
+    filter: brightness(2);
+  }
+  100% { 
+    transform: scale(4); 
+    filter: brightness(10);
+    opacity: 0;
+  }
+}
+
+.bookCover {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(145deg, #8B4513, #654321, #3E2723);
+  border: 3px solid #2C1810;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  box-shadow: 
+    0 20px 40px rgba(0, 0, 0, 0.8),
+    inset 0 2px 4px rgba(139, 69, 19, 0.3);
+}
+
+.bookTitle {
+  color: #D4AF37;
+  font-size: 32px;
+  font-weight: bold;
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+  margin-bottom: 10px;
+  font-family: 'Times New Roman', serif;
+  letter-spacing: 2px;
+}
+
+.bookSubtitle {
+  color: #B8860B;
+  font-size: 16px;
+  font-style: italic;
+  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
+  font-family: 'Times New Roman', serif;
+}
+
+.page {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  transition: transform 0.8s ease-in-out;
+  border-radius: 4px;
+}
+
+.pageFlipped {
+  transform: rotateY(-180deg);
+}
+
+.pageFront,
+.pageBack {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(145deg, #fefefe, #f9f9f9);
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  box-sizing: border-box;
+  backface-visibility: hidden;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+  color: #333;
+}
+
+.pageBack {
+  transform: rotateY(180deg);
+  background: linear-gradient(145deg, #f9f9f9, #f0f0f0);
+}
+
+/* flippedクラス（元のコードのJS処理） */
+.flipped {
+  transform: rotateY(-180deg);
+}
+
+/* 表紙専用スタイル */
+.coverPage {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(145deg, #8B4513, #654321, #3E2723);
+  border: 3px solid #2C1810;
+  border-radius: 8px;
+  box-shadow: 
+    0 20px 40px rgba(0, 0, 0, 0.8),
+    inset 0 2px 4px rgba(139, 69, 19, 0.3);
+  margin: -20px; /* paddingを相殺 */
+}
+
+.coverTitle {
+  color: #D4AF37;
+  font-size: 32px;
+  font-weight: bold;
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+  margin-bottom: 10px;
+  font-family: 'Times New Roman', serif;
+  letter-spacing: 2px;
+}
+
+.coverSubtitle {
+  color: #B8860B;
+  font-size: 16px;
+  font-style: italic;
+  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
+  font-family: 'Times New Roman', serif;
+}
+
+.finalPage {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+}
+
+.finalPage h1 {
+  color: #D4AF37;
+  font-size: 36px;
+  margin-bottom: 20px;
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.finalPage p {
+  color: #8B4513;
+  font-size: 18px;
+  text-align: center;
+  line-height: 1.6;
+}
+
+.instruction {
+  position: absolute;
+  left: 30%;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #D4AF37;
+  font-size: 24px;
+  text-align: left;
+  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
+  animation: instructionGlow 2s ease-in-out infinite alternate;
+  font-family: 'Times New Roman', serif;
+  max-width: 300px;
+  white-space: nowrap;
+}
+
+@keyframes instructionGlow {
+  0% { 
+    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
+    opacity: 0.7; 
+  }
+  100% { 
+    text-shadow: 
+      1px 1px 2px rgba(0, 0, 0, 0.8),
+      0 0 10px rgba(212, 175, 55, 0.6);
+    opacity: 1; 
+  }
+}
+
+.whiteOverlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(255, 255, 255, 0);
+  z-index: 9999;
+  pointer-events: none;
+  transition: all 2.5s ease-in-out;
+}
+
+.whiteOverlayActive {
+  background: rgba(255, 255, 255, 1);
+}
+
 /* レスポンシブ対応 */
 @media (max-width: 480px) {
   .container {
@@ -407,6 +590,19 @@
   .avatar {
     margin-right: 0;
     margin-bottom: 12px;
+  }
+  
+  .book {
+    width: 300px;
+    height: 450px;
+  }
+  
+  .bookTitle {
+    font-size: 24px;
+  }
+  
+  .bookSubtitle {
+    font-size: 14px;
   }
 }
 
@@ -518,14 +714,6 @@
     padding: 14px 20px;
   }
 
-  /* モバイルでの魔法陣サイズ調整 */
-  .card:hover .magicCircleOuter {
-    width: 450px;
-    height: 450px;
-  }
-
-  .card:hover .magicCircleInner {
-    width: 250px;
-    height: 250px;
-  }
+  /* モバイル用魔法陣は削除されました */
 }
+

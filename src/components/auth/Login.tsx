@@ -1,102 +1,135 @@
 "use client";
 import { signIn } from "next-auth/react";
+import { useState } from "react";
 import styles from "@/app/page.module.css";
+import UltimateAudioManager from '@/utils/ultimateAudioManager';
 
 export default function Login() {
+  const [isAnimating, setIsAnimating] = useState(false);
+  const [isEntering, setIsEntering] = useState(false);
+  const totalPages = 20; // 表紙+19ページ
+  const [zIndexCounter, setZIndexCounter] = useState(totalPages);
+
+  const handleBookClick = async () => {
+    if (isAnimating) return;
+    
+    setIsAnimating(true);
+    
+    // ステージ1: 表紙をゆっくり開く
+    setTimeout(() => {
+      const coverPage = document.getElementById('page-0');
+      if (coverPage) {
+        coverPage.classList.add(styles.flipped);
+        coverPage.style.zIndex = String(zIndexCounter);
+        setZIndexCounter(prev => prev + 1);
+      }
+    }, 100);
+    
+    // ステージ2: 残りのページをめくる（表紙が開いてから）
+    setTimeout(() => {
+      let page = 1; // page-1から開始
+      const flipInterval = setInterval(() => {
+        // ページをめくる
+        const pageElement = document.getElementById(`page-${page}`);
+        if (pageElement) {
+          pageElement.classList.add(styles.flipped);
+          pageElement.style.zIndex = String(zIndexCounter);
+          setZIndexCounter(prev => prev + 1);
+        }
+        
+        page++;
+        
+        if (page >= 15) { // 15ページで停止
+          clearInterval(flipInterval);
+          
+          // 本に入る演出開始
+          setTimeout(() => {
+            setIsEntering(true);
+            
+            // 音声再生
+            const audioManager = UltimateAudioManager.getInstance();
+            if (audioManager.getStatus() === 'ready') {
+              audioManager.playRandomAudio();
+            }
+            
+            // 白フェード後にログイン処理
+            setTimeout(() => {
+              signIn("google", { callbackUrl: '/' });
+            }, 2500);
+            
+          }, 300);
+        }
+      }, 80); // 約1.2秒で残りのページをめくる
+    }, 800); // 表紙が開いてから0.8秒待機
+  };
+
   return (
-    <div className={styles.card}>
-      {/* 外側の魔法陣 */}
-      <div className={styles.magicCircleOuter}>
-        <svg viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
-          {/* 外側の円 */}
-          <circle cx="200" cy="200" r="190" fill="none" stroke="rgba(59, 130, 246, 0.8)" strokeWidth="3"/>
-          {/* 内側の円 */}
-          <circle cx="200" cy="200" r="170" fill="none" stroke="rgba(59, 130, 246, 0.6)" strokeWidth="2"/>
-          
-          {/* 目盛り線 */}
-          <g stroke="rgba(59, 130, 246, 0.8)" strokeWidth="2">
-            {Array.from({ length: 24 }, (_, i) => (
-              <line 
-                key={i}
-                x1="200" 
-                y1="10" 
-                x2="200" 
-                y2="30" 
-                transform={`rotate(${i * 15} 200 200)`}
-              />
-            ))}
-          </g>
-          
-          {/* 魔法文字（ルーン風） */}
-          <g fill="rgba(59, 130, 246, 0.9)" fontFamily="serif" fontSize="20" fontWeight="bold" textAnchor="middle">
-            {[
-              { angle: 0, char: "ᚨ" },
-              { angle: 30, char: "ᛒ" },
-              { angle: 60, char: "ᚲ" },
-              { angle: 90, char: "ᛞ" },
-              { angle: 120, char: "ᛖ" },
-              { angle: 150, char: "ᚠ" },
-              { angle: 180, char: "ᚷ" },
-              { angle: 210, char: "ᚺ" },
-              { angle: 240, char: "ᛁ" },
-              { angle: 270, char: "ᛃ" },
-              { angle: 300, char: "ᚲ" },
-              { angle: 330, char: "ᛚ" }
-            ].map((rune, i) => (
-              <text 
-                key={i}
-                x="200" 
-                y="40" 
-                transform={`rotate(${rune.angle} 200 200)`}
-              >
-                {rune.char}
-              </text>
-            ))}
-          </g>
-        </svg>
+    <div className={styles.loginContainer}>
+      <div className={styles.bookContainer}>
+        <div 
+          className={`${styles.book} ${isAnimating ? styles.bookAnimating : ''} ${isEntering ? styles.bookEntering : ''}`}
+          onClick={handleBookClick}
+        >
+          {/* ページ（元のコード構造） */}
+          {Array.from({ length: totalPages }, (_, i) => ( // 20ページ
+            <div
+              key={i}
+              id={`page-${i}`}
+              className={styles.page}
+              style={{ zIndex: totalPages - i }}
+            >
+              <div className={styles.pageFront}>
+                {i === 0 && (
+                  <div className={styles.coverPage}>
+                    <h1 className={styles.coverTitle}>知恵の帳</h1>
+                    <p className={styles.coverSubtitle}>～ Ars Grammaticus ～</p>
+                  </div>
+                )}
+                {i === 1 && (
+                  <>
+                    <h2>第一章</h2>
+                    <p>知識の扉</p>
+                  </>
+                )}
+                {i === 5 && (
+                  <>
+                    <h2>第二章</h2>
+                    <p>賢者の道</p>
+                  </>
+                )}
+                {i === 10 && (
+                  <>
+                    <h2>第三章</h2>
+                    <p>叡智の奥義</p>
+                  </>
+                )}
+                {i === 14 && ( // 最後にめくられるページ
+                  <div className={styles.finalPage}>
+                    <h1>始まりの章</h1>
+                    <p>知恵の扉が今、開かれる</p>
+                  </div>
+                )}
+              </div>
+              <div className={styles.pageBack}>
+                {i === 0 ? (
+                  <p style={{color: '#8B4513'}}>古の叡智がここに...</p>
+                ) : (
+                  <p>古の知識が眠る...</p>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+        
+        {!isAnimating && (
+          <div className={styles.instruction}>
+            本をクリックして知恵の帳を開く
+          </div>
+        )}
       </div>
-
-      {/* 内側の魔法陣 - 六芒星 */}
-      <div className={styles.magicCircleInner}>
-        <svg viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
-          {/* 六芒星 */}
-          <g fill="none" stroke="rgba(29, 78, 216, 0.9)" strokeWidth="3">
-            {/* 上向きの三角形 */}
-            <polygon points="200,80 320,280 80,280" fill="rgba(29, 78, 216, 0.1)"/>
-            {/* 下向きの三角形 */}
-            <polygon points="200,320 80,120 320,120" fill="rgba(29, 78, 216, 0.1)"/>
-          </g>
-          
-          {/* 中央の円 */}
-          <circle cx="200" cy="200" r="25" fill="none" stroke="rgba(29, 78, 216, 0.8)" strokeWidth="2"/>
-          
-          {/* 六芒星の各頂点の小さな円 */}
-          <g fill="rgba(29, 78, 216, 0.6)">
-            <circle cx="200" cy="80" r="4"/>   {/* 上 */}
-            <circle cx="280" cy="140" r="4"/>  {/* 右上 */}
-            <circle cx="280" cy="260" r="4"/>  {/* 右下 */}
-            <circle cx="200" cy="320" r="4"/>  {/* 下 */}
-            <circle cx="120" cy="260" r="4"/>  {/* 左下 */}
-            <circle cx="120" cy="140" r="4"/>  {/* 左上 */}
-          </g>
-          
-          {/* 内側の装飾線 */}
-          <g stroke="rgba(29, 78, 216, 0.5)" strokeWidth="1">
-            <line x1="200" y1="175" x2="200" y2="225"/>
-            <line x1="175" y1="200" x2="225" y2="200"/>
-          </g>
-        </svg>
-      </div>
-
-      {/* カードの内容 */}
-      <h1 className={styles.title}>知恵の帳</h1>
-      <p className={styles.description}>知恵の帳を開きましょう</p>
-      <button
-        onClick={() => signIn("google", { callbackUrl: '/' })}
-        className={styles.loginButton}
-      >
-        アルス・グラモリウスを習得
-      </button>
+      
+      {/* 白フェードオーバーレイ */}
+      <div className={`${styles.whiteOverlay} ${isEntering ? styles.whiteOverlayActive : ''}`} />
     </div>
   );
 }

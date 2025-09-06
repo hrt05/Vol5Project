@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Users, Calendar, Mail, MessageSquare, Plus } from 'lucide-react';
+import { Calendar, Mail, MessageSquare, Plus } from 'lucide-react';
 import GroupManager from '@/components/GroupManager';
 import { GroupCalendarView } from '@/components/calendar';
 import GroupEmailView from '@/components/groups/GroupEmailView';
