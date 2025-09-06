@@ -34,6 +34,18 @@ export const useGoogleAuth = () => {
     try {
       if (!window.gapi) {
         await loadScript('https://apis.google.com/js/api.js');
+        
+        // gapi オブジェクトが初期化されるまで待機
+        await new Promise<void>((resolve) => {
+          const checkGapi = () => {
+            if (window.gapi && typeof window.gapi.load === 'function') {
+              resolve();
+            } else {
+              setTimeout(checkGapi, 50);
+            }
+          };
+          checkGapi();
+        });
       }
 
       window.gapi.load('client', async () => {
