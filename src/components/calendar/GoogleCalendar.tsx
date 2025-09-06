@@ -1,8 +1,19 @@
 // GoogleCalendar.tsx
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
+
+// Session型を拡張してaccessTokenを含める
+interface ExtendedSession {
+  accessToken?: string;
+  user?: {
+    name?: string | null;
+    email?: string | null;
+    image?: string | null;
+  };
+  expires: string;
+}
 import { useRouter } from 'next/navigation';
 import { CalendarEvent, FreeTimeSlot, CalendarEventResource } from '@/types/calendar';
 import { CATEGORY_COLORS } from '@/constants/calendar';
@@ -30,7 +41,7 @@ const GoogleCalendar: React.FC = () => {
   useEffect(() => {
     if (status === 'unauthenticated') {
       router.push('/?error=authentication_required');
-    } else if (status === 'authenticated' && session && !session.accessToken) {
+    } else if (status === 'authenticated' && session && !(session as ExtendedSession).accessToken) {
       router.push('/?error=token_expired');
     }
   }, [status, router, session]);
@@ -86,9 +97,12 @@ const GoogleCalendar: React.FC = () => {
     initialize();
   }, [CLIENT_ID, GEMINI_API_KEY, initializeGapi, loadUserPreferences, setAuthError, setGeminiError]);
 
-  const handleFetchEvents = async () => {
+  // セッションのaccessTokenを分離して依存関係を明確にする
+  const sessionAccessToken = (session as ExtendedSession)?.accessToken;
+
+  const handleFetchEvents = useCallback(async () => {
     try {
-      console.log('アクセストークン確認:', session?.accessToken ? 'あり' : 'なし');
+      console.log('アクセストークン確認:', sessionAccessToken ? 'あり' : 'なし');
       const fetchedEvents = await fetchMonthEvents();
       setEvents(fetchedEvents);
       
@@ -97,7 +111,14 @@ const GoogleCalendar: React.FC = () => {
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : 'エラーが発生しました');
     }
-  };
+  }, [sessionAccessToken, fetchMonthEvents, calculateFreeTimeSlots, setAuthError]);
+
+  // ログイン後に自動でカレンダーイベントを取得
+  useEffect(() => {
+    if (isSignedIn && status === 'authenticated' && sessionAccessToken) {
+      handleFetchEvents();
+    }
+  }, [isSignedIn, status, sessionAccessToken, handleFetchEvents]);
 
   const handleGetAdvice = () => {
     setDiversityMode(false);
