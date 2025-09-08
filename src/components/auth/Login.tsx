@@ -52,9 +52,12 @@ export default function Login() {
               audioManager.playRandomAudio();
             }
             
-            // 白フェード後にログイン処理
+            // 白フェード後にプロバイダー選択処理
             setTimeout(() => {
-              signIn("google", { callbackUrl: '/' });
+              setIsEntering(false);
+              setIsAnimating(false);
+              // プロバイダー選択画面を表示するためのステート変更
+              window.location.href = '/auth/signin';
             }, 2500);
             
           }, 300);

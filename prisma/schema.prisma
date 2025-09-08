@@ -77,6 +77,10 @@ model User {
   
   // ★ ユーザー好み学習機能のリレーション
   preferences          UserPreference?
+  
+  // ★ マルチプロバイダー対応フィールド
+  connectedProviders   String[] @default([]) // ["google", "azure-ad", "apple"]
+  primaryProvider      String?  // メインとして使用するプロバイダー
 }
 
 // ★ AIチャット履歴を保存するモデル
