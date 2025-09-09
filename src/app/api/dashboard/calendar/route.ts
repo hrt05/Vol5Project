@@ -43,18 +43,18 @@ export async function GET() {
 
     const calendar = google.calendar({ version: 'v3', auth: oauth2Client });
 
-    // 今日から1週間のイベントを取得
+    // 今月のイベントを取得
     const now = new Date();
-    const oneWeekLater = new Date();
-    oneWeekLater.setDate(now.getDate() + 7);
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
 
     const response = await calendar.events.list({
       calendarId: 'primary',
-      timeMin: now.toISOString(),
-      timeMax: oneWeekLater.toISOString(),
+      timeMin: startOfMonth.toISOString(),
+      timeMax: endOfMonth.toISOString(),
       singleEvents: true,
       orderBy: 'startTime',
-      maxResults: 20
+      maxResults: 50
     });
 
     if (!response.data.items) {
@@ -86,11 +86,30 @@ export async function GET() {
       return eventDate >= today && eventDate < tomorrow;
     });
 
+    // 今後の予定（今日以降）を抽出
+    const upcomingEvents = events.filter(event => {
+      const eventDate = new Date(event.startTime);
+      return eventDate >= today;
+    });
+
+    // 今週の予定（今日から7日間）を抽出
+    const oneWeekLater = new Date(today);
+    oneWeekLater.setDate(oneWeekLater.getDate() + 7);
+    
+    const thisWeekEvents = events.filter(event => {
+      const eventDate = new Date(event.startTime);
+      return eventDate >= today && eventDate < oneWeekLater;
+    });
+
     return NextResponse.json({
-      events: events.slice(0, 10), // 全イベント（最大10件）
+      events: events, // 今月の全イベント
       todayEvents, // 今日のイベント
+      thisWeekEvents, // 今週のイベント
+      upcomingEvents: upcomingEvents.slice(0, 15), // 今後の予定（最大15件）
       count: events.length,
-      todayCount: todayEvents.length
+      todayCount: todayEvents.length,
+      thisWeekCount: thisWeekEvents.length,
+      upcomingCount: upcomingEvents.length
     });
 
   } catch (error) {
