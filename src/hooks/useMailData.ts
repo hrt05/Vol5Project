@@ -28,7 +28,7 @@ export interface UseMailDataReturn {
   setShowCompleted: (show: boolean) => void;
   toggleTaskCompletion: (taskId: string) => void;
   fetchEmails: (accessToken: string) => Promise<void>;
-  analyzeEmails: () => Promise<void>;
+  analyzeEmails: (count?: number) => Promise<void>;
   setError: (error: string) => void;
   
   // ユーティリティ
@@ -212,13 +212,13 @@ export const useMailData = (): UseMailDataReturn => {
     setError('');
     
     try {
-      // 3か月前の日付を計算
-      const threeMonthsAgo = new Date();
-      threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3);
-      const afterDate = threeMonthsAgo.toISOString().split('T')[0]; // YYYY-MM-DD形式
+      // 1か月前の日付を計算
+      const oneMonthAgo = new Date();
+      oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
+      const afterDate = oneMonthAgo.toISOString().split('T')[0]; // YYYY-MM-DD形式
       
-      // 3か月前以降のメールを取得（件数制限を大幅に増加）
-      const listResponse = await fetch(`https://www.googleapis.com/gmail/v1/users/me/messages?maxResults=500&q=in:inbox after:${afterDate}`, {
+      // 1か月前以降のメールを取得（件数制限を100件に設定）
+      const listResponse = await fetch(`https://www.googleapis.com/gmail/v1/users/me/messages?maxResults=100&q=in:inbox after:${afterDate}`, {
         headers: { 'Authorization': `Bearer ${accessToken}` }
       });
       
@@ -321,23 +321,33 @@ export const useMailData = (): UseMailDataReturn => {
   }, [geminiEnabled, geminiService, extractTasks]);
 
   // 手動AI分析実行
-  const analyzeEmails = useCallback(async (): Promise<void> => {
+  const analyzeEmails = useCallback(async (count: number = 10): Promise<void> => {
     if (!geminiEnabled || emails.length === 0) {
       setError('AI分析の実行条件が満たされていません');
       return;
     }
+    
+    // 件数を1-30の範囲に制限
+    const validCount = Math.max(1, Math.min(30, count));
 
     setIsAnalyzing(true);
     try {
-      const analyzedEmails = await geminiService.batchAnalyzeEmails(emails);
-      setEmails(analyzedEmails);
+      // 最新のメールから指定件数分のみ分析
+      const emailsToAnalyze = emails.slice(0, validCount);
+      const analyzedEmails = await geminiService.batchAnalyzeEmails(emailsToAnalyze);
+      // 分析されたメールを元のメール配列に統合
+      const updatedEmails = emails.map(email => {
+        const analyzedEmail = analyzedEmails.find(ae => ae.id === email.id);
+        return analyzedEmail || email;
+      });
+      setEmails(updatedEmails);
       
       // タスクを再抽出（AI分析結果を含む）
-      const extractedTasks = extractTasks(analyzedEmails);
+      const extractedTasks = extractTasks(updatedEmails);
       setTasks(extractedTasks);
       
       const deadlineCount = extractedTasks.filter(task => task.deadline?.hasDeadline).length;
-      setError(`✅ AI分析が完了しました！ (タスク: ${extractedTasks.length}件, 期限付き: ${deadlineCount}件)`);
+      setError(`✅ AI分析が完了しました！ (${validCount}件分析, タスク: ${extractedTasks.length}件, 期限付き: ${deadlineCount}件)`);
     } catch (geminiError) {
       console.error('AI分析エラー:', geminiError);
       setError('AI分析に失敗しました。もう一度お試しください。');

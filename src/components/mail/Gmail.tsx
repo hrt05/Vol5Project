@@ -24,6 +24,7 @@ const Gmail: React.FC = () => {
   const [showMailSyncDialog, setShowMailSyncDialog] = useState<boolean>(false);
   const [syncGroups, setSyncGroups] = useState<Array<{id: string; name: string}>>([]);
   const [selectedSyncGroup, setSelectedSyncGroup] = useState<string>('');
+  const [analysisCount, setAnalysisCount] = useState<number>(10);
   
   // 認証チェック
   useEffect(() => {
@@ -130,6 +131,13 @@ const Gmail: React.FC = () => {
     auth.initialize(handleAuthSuccess);
   }, [auth, handleAuthSuccess]);
 
+  // 認証成功後に自動でメールを取得
+  useEffect(() => {
+    if (auth.isAuthenticated && auth.accessToken) {
+      mailData.fetchEmails(auth.accessToken);
+    }
+  }, [auth.isAuthenticated, auth.accessToken, mailData.fetchEmails]);
+
   // ローディング中の表示
   if (status === 'loading') {
     return (
@@ -202,7 +210,7 @@ const Gmail: React.FC = () => {
             scheduled: mailCalendar.scheduledTasks.size
           }}
           onFetchEmails={() => mailData.fetchEmails(auth.accessToken)}
-          onAnalyzeEmails={mailData.analyzeEmails}
+          onAnalyzeEmails={() => mailData.analyzeEmails(analysisCount)}
           onScheduleAllTasks={handleScheduleAllTasks}
           loading={mailData.loading}
           isAnalyzing={mailData.isAnalyzing}
@@ -210,6 +218,8 @@ const Gmail: React.FC = () => {
           geminiEnabled={geminiEnabled}
           calendarEnabled={mailCalendar.calendarEnabled}
           tasks={mailData.tasks}
+          analysisCount={analysisCount}
+          onAnalysisCountChange={setAnalysisCount}
         />
       )}
 

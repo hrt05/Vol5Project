@@ -782,6 +782,30 @@
   background: #fef2f2;
 }
 
+/* アクティブ状態のスタイル */
+.feedbackButtonActive {
+  transform: scale(1.1);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.feedbackButtonPositive.feedbackButtonActive {
+  background: #059669;
+  color: white;
+}
+
+.feedbackButtonNegative.feedbackButtonActive {
+  background: #dc2626;
+  color: white;
+}
+
+.feedbackButtonPositive.feedbackButtonActive:hover {
+  background: #047857;
+}
+
+.feedbackButtonNegative.feedbackButtonActive:hover {
+  background: #b91c1c;
+}
+
 .suggestionDescription {
   font-size: 0.875rem;
   color: #666666;

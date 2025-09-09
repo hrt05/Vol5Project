@@ -273,6 +273,46 @@
   animation: spin 1s linear infinite;
 }
 
+/* AI分析セクション */
+.analyzeSection {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.analysisCountWrapper {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: #f8f8f8;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+}
+
+.analysisCountLabel {
+  font-size: 0.875rem;
+  color: #666666;
+  white-space: nowrap;
+}
+
+.analysisCountSelect {
+  background: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.875rem;
+  color: #333333;
+  cursor: pointer;
+  min-width: 60px;
+}
+
+.analysisCountSelect:disabled {
+  background: #f8f8f8;
+  color: #cccccc;
+  cursor: not-allowed;
+}
+
 .analyzeButton {
   background: #ffffff;
   color: #333333;
