@@ -27,7 +27,7 @@ export interface UseMailDataReturn {
   setPriorityFilter: (priority: 'all' | 'high' | 'medium' | 'low') => void;
   setShowCompleted: (show: boolean) => void;
   toggleTaskCompletion: (taskId: string) => void;
-  fetchEmails: (accessToken: string) => Promise<void>;
+  fetchEmails: (accessToken: string, count?: number) => Promise<void>;
   analyzeEmails: (count?: number) => Promise<void>;
   setError: (error: string) => void;
   
@@ -207,7 +207,7 @@ export const useMailData = (): UseMailDataReturn => {
   }, []);
 
   // メール取得
-  const fetchEmails = useCallback(async (accessToken: string): Promise<void> => {
+  const fetchEmails = useCallback(async (accessToken: string, count: number = 10): Promise<void> => {
     setLoading(true);
     setError('');
     
@@ -217,8 +217,11 @@ export const useMailData = (): UseMailDataReturn => {
       oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
       const afterDate = oneMonthAgo.toISOString().split('T')[0]; // YYYY-MM-DD形式
       
-      // 1か月前以降のメールを取得（件数制限を100件に設定）
-      const listResponse = await fetch(`https://www.googleapis.com/gmail/v1/users/me/messages?maxResults=100&q=in:inbox after:${afterDate}`, {
+      // 件数を5-50の範囲に制限
+      const validCount = Math.max(5, Math.min(50, count));
+      
+      // 1か月前以降のメールを取得（調節可能な件数で）
+      const listResponse = await fetch(`https://www.googleapis.com/gmail/v1/users/me/messages?maxResults=${validCount}&q=in:inbox after:${afterDate}`, {
         headers: { 'Authorization': `Bearer ${accessToken}` }
       });
       

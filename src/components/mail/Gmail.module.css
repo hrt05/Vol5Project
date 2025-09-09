@@ -806,6 +806,61 @@
   border-radius: 4px;
 }
 
+/* 件数調節 */
+.fetchCountWrapper {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: 1rem;
+}
+
+.fetchCountLabel {
+  font-size: 0.875rem;
+  color: #666666;
+  white-space: nowrap;
+}
+
+.fetchCountSelect {
+  padding: 0.25rem 0.5rem;
+  border: 1px solid #d0d0d0;
+  border-radius: 6px;
+  background: white;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.fetchCountSelect:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* グループ同期ボタン */
+.groupSyncButton {
+  background: #059669;
+  color: white;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  margin-left: 1rem;
+}
+
+.groupSyncButton:hover {
+  background: #047857;
+  transform: translateY(-1px);
+}
+
+.groupSyncIcon {
+  width: 16px;
+  height: 16px;
+}
+
 /* ナビゲーションバー */
 .navigationBar {
   display: flex;

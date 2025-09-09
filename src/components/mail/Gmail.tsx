@@ -25,6 +25,7 @@ const Gmail: React.FC = () => {
   const [syncGroups, setSyncGroups] = useState<Array<{id: string; name: string}>>([]);
   const [selectedSyncGroup, setSelectedSyncGroup] = useState<string>('');
   const [analysisCount, setAnalysisCount] = useState<number>(10);
+  const [fetchCount, setFetchCount] = useState<number>(10);
   
   // 認証チェック
   useEffect(() => {
@@ -134,9 +135,9 @@ const Gmail: React.FC = () => {
   // 認証成功後に自動でメールを取得
   useEffect(() => {
     if (auth.isAuthenticated && auth.accessToken) {
-      mailData.fetchEmails(auth.accessToken);
+      mailData.fetchEmails(auth.accessToken, fetchCount);
     }
-  }, [auth.isAuthenticated, auth.accessToken, mailData.fetchEmails]);
+  }, [auth.isAuthenticated, auth.accessToken, mailData.fetchEmails, fetchCount]);
 
   // ローディング中の表示
   if (status === 'loading') {
@@ -209,9 +210,15 @@ const Gmail: React.FC = () => {
             completed: mailData.completedTasks.size,
             scheduled: mailCalendar.scheduledTasks.size
           }}
-          onFetchEmails={() => mailData.fetchEmails(auth.accessToken)}
+          onFetchEmails={() => mailData.fetchEmails(auth.accessToken, fetchCount)}
+          fetchCount={fetchCount}
+          onFetchCountChange={setFetchCount}
           onAnalyzeEmails={() => mailData.analyzeEmails(analysisCount)}
           onScheduleAllTasks={handleScheduleAllTasks}
+          onGroupSync={() => {
+            setShowMailSyncDialog(true);
+            fetchGroups();
+          }}
           loading={mailData.loading}
           isAnalyzing={mailData.isAnalyzing}
           isScheduling={mailCalendar.isScheduling}
@@ -220,6 +227,7 @@ const Gmail: React.FC = () => {
           tasks={mailData.tasks}
           analysisCount={analysisCount}
           onAnalysisCountChange={setAnalysisCount}
+          hasEmails={mailData.emails.length > 0}
         />
       )}
 
@@ -253,20 +261,6 @@ const Gmail: React.FC = () => {
         />
       )}
 
-      {auth.isAuthenticated && mailData.emails.length > 0 && (
-        <div className="mt-6 text-center">
-          <button
-            onClick={() => {
-              setShowMailSyncDialog(true);
-              fetchGroups();
-            }}
-            className={styles.groupSyncButton}
-          >
-            <Users className={styles.groupSyncIcon} size={20} />
-            グループにメール同期
-          </button>
-        </div>
-      )}
 
       {showMailSyncDialog && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
