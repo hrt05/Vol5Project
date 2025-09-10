@@ -3,8 +3,9 @@
 import React, { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
-import { Calendar, Mail, MessageSquare, Plus, Users, BarChart3, Settings, User, MessageCircle, ArrowLeft } from 'lucide-react';
-import Image from 'next/image';
+import { MessageSquare, Plus, Users, User, Calendar } from 'lucide-react';
+import Header from '@/components/common/Header';
+import NavigationBar from '@/components/common/NavigationBar';
 import GroupManager from '@/components/GroupManager';
 import { GroupCalendarView } from '@/components/calendar';
 import GroupEmailView from '@/components/groups/GroupEmailView';
@@ -104,9 +105,6 @@ export default function GroupsPage() {
     }
   };
 
-  const handleBackToHome = () => {
-    router.push('/');
-  };
 
   const handleShowSettings = (group: Group) => {
     setSettingsGroup(group);
@@ -118,23 +116,6 @@ export default function GroupsPage() {
     setShowAddMemberForm(true);
   };
 
-  const quickActions = [
-    {
-      icon: <Mail className={styles.actionIcon} />,
-      title: 'Gmail',
-      href: '/mail',
-    },
-    {
-      icon: <Calendar className={styles.actionIcon} />,
-      title: 'カレンダー',
-      href: '/calendar',
-    },
-    {
-      icon: <MessageCircle className={styles.actionIcon} />,
-      title: 'Sage AI',
-      href: '/sage',
-    }
-  ];
 
   const statCards = [
     {
@@ -174,49 +155,14 @@ export default function GroupsPage() {
 
   return (
     <div className={styles.dashboard}>
-      {/* ヘッダー */}
-      <div className={styles.header}>
-        <div className={styles.headerContent}>
-          <button onClick={handleBackToHome} className={styles.backButton}>
-            <ArrowLeft style={{ width: '16px', height: '16px' }} />
-            ダッシュボード
-          </button>
-          <div className={styles.userInfo}>
-            <div className={styles.avatar}>
-              {session.user?.image ? (
-                <Image src={session.user.image} alt="プロフィール" className={styles.avatarImage} width={40} height={40} />
-              ) : (
-                <User className={styles.avatarIcon} />
-              )}
-            </div>
-            <div className={styles.userText}>
-              <h1 className={styles.welcomeText}>グループ管理</h1>
-              <p className={styles.userName}>{session.user?.name}</p>
-            </div>
-          </div>
-          <button className={styles.settingsButton}>
-            <Settings className={styles.settingsIcon} />
-          </button>
-        </div>
-      </div>
+      <Header 
+        title="グループ管理"
+        showBackButton={true}
+        backButtonText="ダッシュボード"
+        backPath="/"
+      />
 
-      {/* ナビゲーションバー */}
-      <div className={styles.navigationBar}>
-        <div className={styles.activeNavItem}>
-          <Users className={styles.navIcon} />
-          <span className={styles.navText}>グループ</span>
-        </div>
-        {quickActions.map((action, index) => (
-          <button
-            key={index}
-            className={styles.navButton}
-            onClick={() => router.push(action.href)}
-          >
-            {action.icon}
-            <span className={styles.navButtonText}>{action.title}</span>
-          </button>
-        ))}
-      </div>
+      <NavigationBar currentPage="groups" />
 
       {/* 統計カード */}
       <div className={styles.compactStatsGrid}>
