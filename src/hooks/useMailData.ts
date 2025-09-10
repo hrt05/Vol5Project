@@ -323,6 +323,39 @@ export const useMailData = (): UseMailDataReturn => {
     }
   }, [geminiEnabled, geminiService, extractTasks]);
 
+  // データベースにタスクを保存
+  const saveTasksToDatabase = useCallback(async (tasks: TaskData[]): Promise<void> => {
+    try {
+      const tasksToSave = tasks.map(task => ({
+        title: task.subject,
+        description: task.snippet,
+        priority: task.priority.level,
+        source: 'email',
+        sourceId: task.id,
+        deadline: task.deadline?.hasDeadline ? new Date(Date.now() + (task.deadline.daysRemaining || 7) * 24 * 60 * 60 * 1000) : null
+      }));
+
+      const response = await fetch('/api/tasks', {
+        method: 'PUT', // 一括作成・更新
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          tasks: tasksToSave
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('タスクの保存に失敗しました');
+      }
+
+      const result = await response.json();
+      console.log(`${result.count}件のタスクを保存しました`);
+    } catch (error) {
+      console.error('タスク保存エラー:', error);
+    }
+  }, []);
+
   // 手動AI分析実行
   const analyzeEmails = useCallback(async (count: number = 10): Promise<void> => {
     if (!geminiEnabled || emails.length === 0) {
@@ -349,15 +382,20 @@ export const useMailData = (): UseMailDataReturn => {
       const extractedTasks = extractTasks(updatedEmails);
       setTasks(extractedTasks);
       
+      // データベースにタスクを保存
+      await saveTasksToDatabase(extractedTasks);
+      
       const deadlineCount = extractedTasks.filter(task => task.deadline?.hasDeadline).length;
-      setError(`✅ AI分析が完了しました！ (${validCount}件分析, タスク: ${extractedTasks.length}件, 期限付き: ${deadlineCount}件)`);
+
+      setError(`✅ AI分析が完了しました！ (タスク: ${extractedTasks.length}件, 期限付き: ${deadlineCount}件) ダッシュボードに反映されました。`);
+
     } catch (geminiError) {
       console.error('AI分析エラー:', geminiError);
       setError('AI分析に失敗しました。もう一度お試しください。');
     } finally {
       setIsAnalyzing(false);
     }
-  }, [geminiEnabled, emails, extractTasks, geminiService]);
+  }, [geminiEnabled, emails, extractTasks, geminiService, saveTasksToDatabase]);
 
   // 検索・フィルター処理
   useEffect(() => {
