@@ -141,12 +141,6 @@ const GoogleCalendar: React.FC = () => {
       href: '/mail',
     },
     {
-      icon: <Calendar className={styles.actionIcon} />,
-      title: 'カレンダー',
-      href: '/calendar',
-      isActive: true
-    },
-    {
       icon: <Users className={styles.actionIcon} />,
       title: 'グループ',
       href: '/groups',
@@ -292,22 +286,19 @@ const GoogleCalendar: React.FC = () => {
       {/* ナビゲーションバー */}
       <div className={styles.navigationBar}>
         {quickActions.map((action, index) => (
-          action.isActive ? (
-            <div key={index} className={styles.activeNavItem}>
-              {action.icon}
-              <span className={styles.navText}>{action.title}</span>
-            </div>
-          ) : (
-            <button
-              key={index}
-              className={styles.navButton}
-              onClick={() => router.push(action.href)}
-            >
-              {action.icon}
-              <span className={styles.navButtonText}>{action.title}</span>
-            </button>
-          )
+          <button
+            key={index}
+            className={styles.navButton}
+            onClick={() => router.push(action.href)}
+          >
+            {action.icon}
+            <span className={styles.navButtonText}>{action.title}</span>
+          </button>
         ))}
+        <div className={styles.activeNavItem}>
+          <Calendar className={styles.navIcon} />
+          <span className={styles.navText}>カレンダー</span>
+        </div>
       </div>
       
       {/* グループ同期ボタンを上部に移動 */}

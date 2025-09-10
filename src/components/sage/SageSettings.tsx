@@ -1,15 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { Settings, Volume2, Bell, RefreshCw, Calendar, Mail, Users, MessageCircle } from 'lucide-react';
+import { Settings, Volume2, Bell, RefreshCw } from 'lucide-react';
 import VoiceToggle from './voice/VoiceToggle';
 import VoiceCharacterSelector from './voice/VoiceCharacterSelector';
 import { useUserSageSettings } from '@/hooks/useUserSageSettings';
 import styles from './SageSettings.module.css';
 
 export default function SageSettings() {
-  const router = useRouter();
   const { settings, loading, error, updateSettings } = useUserSageSettings();
   const [activeTab, setActiveTab] = useState<'voice' | 'general' | 'notifications'>('voice');
   const [isSaving, setIsSaving] = useState(false);
@@ -105,37 +103,6 @@ export default function SageSettings() {
     );
   }
 
-  const quickActions = [
-    {
-      icon: <Mail className={styles.actionIcon} />,
-      title: 'Gmail',
-      description: 'メール確認とAI分析',
-      href: '/mail',
-      color: 'mail'
-    },
-    {
-      icon: <Calendar className={styles.actionIcon} />,
-      title: 'カレンダー',
-      description: 'スケジュール管理',
-      href: '/calendar',
-      color: 'calendar'
-    },
-    {
-      icon: <Users className={styles.actionIcon} />,
-      title: 'グループ',
-      description: 'チーム管理',
-      href: '/groups',
-      color: 'groups'
-    },
-    {
-      icon: <MessageCircle className={styles.actionIcon} />,
-      title: 'ダッシュボード',
-      description: 'ホーム画面',
-      href: '/',
-      color: 'dashboard'
-    }
-  ];
-
   return (
     <div className={styles.settingsContainer}>
       {/* ヘッダー */}
@@ -159,20 +126,6 @@ export default function SageSettings() {
             {saveMessage.text}
           </div>
         )}
-      </div>
-
-      {/* ナビゲーションバー */}
-      <div className={styles.navigationBar}>
-        {quickActions.map((action, index) => (
-          <button
-            key={index}
-            className={styles.navButton}
-            onClick={() => router.push(action.href)}
-          >
-            {action.icon}
-            <span className={styles.navButtonText}>{action.title}</span>
-          </button>
-        ))}
       </div>
 
       {/* タブナビゲーション */}
