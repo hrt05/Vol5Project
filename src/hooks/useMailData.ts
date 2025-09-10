@@ -350,13 +350,7 @@ export const useMailData = (): UseMailDataReturn => {
       setTasks(extractedTasks);
       
       const deadlineCount = extractedTasks.filter(task => task.deadline?.hasDeadline).length;
-<<<<<<< HEAD
-
       setError(`✅ AI分析が完了しました！ (タスク: ${extractedTasks.length}件, 期限付き: ${deadlineCount}件) ダッシュボードに反映されました。`);
-
-=======
-      setError(`✅ AI分析が完了しました！ (タスク: ${extractedTasks.length}件, 期限付き: ${deadlineCount}件)`);
->>>>>>> parent of e1e66a3 (新しくダッシュボードページを修正また、Sageページにナビゲーションを追加)
     } catch (geminiError) {
       console.error('AI分析エラー:', geminiError);
       setError('AI分析に失敗しました。もう一度お試しください。');
