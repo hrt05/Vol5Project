@@ -47,6 +47,14 @@ interface SearchAndFilterSectionProps {
   onAnalysisCountChange?: (count: number) => void;
   fetchCount?: number;
   onFetchCountChange?: (count: number) => void;
+
+  // グループ同期ダイアログ関連
+  showMailSyncDialog?: boolean;
+  syncGroups?: Array<{id: string; name: string}>;
+  selectedSyncGroup?: string;
+  onSelectedSyncGroupChange?: (groupId: string) => void;
+  onCloseSyncDialog?: () => void;
+  onSyncToGroups?: () => void;
 }
 
 const SearchAndFilterSection: React.FC<SearchAndFilterSectionProps> = ({
@@ -74,10 +82,65 @@ const SearchAndFilterSection: React.FC<SearchAndFilterSectionProps> = ({
   analysisCount = 10,
   onAnalysisCountChange,
   fetchCount = 10,
-  onFetchCountChange
+  onFetchCountChange,
+  showMailSyncDialog = false,
+  syncGroups = [],
+  selectedSyncGroup = '',
+  onSelectedSyncGroupChange,
+  onCloseSyncDialog,
+  onSyncToGroups
 }) => {
   return (
     <div className={styles.controlsSection}>
+      {/* グループ同期ダイアログ（上部配置） */}
+      {hasEmails && onGroupSync && showMailSyncDialog && (
+        <div 
+          className={styles.groupSyncDialogOverlay}
+          onClick={onCloseSyncDialog}
+        >
+          <div 
+            className={styles.groupSyncDialog}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className={styles.groupSyncDialogContent}>
+              <h3 className={styles.groupSyncDialogTitle}>グループにメールを同期</h3>
+              <div className={styles.groupSyncDialogBody}>
+                <label className={styles.groupSyncLabel}>
+                  同期先グループを選択
+                </label>
+                <select
+                  value={selectedSyncGroup}
+                  onChange={(e) => onSelectedSyncGroupChange?.(e.target.value)}
+                  className={styles.groupSyncSelect}
+                >
+                  <option value="">グループを選択してください</option>
+                  {syncGroups.map((group) => (
+                    <option key={group.id} value={group.id}>
+                      {group.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className={styles.groupSyncDialogActions}>
+                <button
+                  onClick={onCloseSyncDialog}
+                  className={styles.groupSyncCancelButton}
+                >
+                  キャンセル
+                </button>
+                <button
+                  onClick={onSyncToGroups}
+                  disabled={!selectedSyncGroup}
+                  className={styles.groupSyncExecuteButton}
+                >
+                  同期実行
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* メール取得・API状態表示 */}
       <div className={styles.fetchSection}>
         <div className={styles.fetchControls}>
