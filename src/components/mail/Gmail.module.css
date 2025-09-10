@@ -861,6 +861,113 @@
   height: 16px;
 }
 
+/* グループ同期ダイアログ */
+.groupSyncDialogOverlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  z-index: 50;
+  padding-top: 10vh;
+}
+
+.groupSyncDialog {
+  background: white;
+  border: 1px solid #e0e0e0;
+  border-radius: 12px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+  width: 100%;
+  max-width: 400px;
+  margin: 0 1rem;
+}
+
+.groupSyncDialogContent {
+  padding: 1.5rem;
+}
+
+.groupSyncDialogTitle {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #333333;
+  margin-bottom: 1rem;
+}
+
+.groupSyncDialogBody {
+  margin-bottom: 1.5rem;
+}
+
+.groupSyncLabel {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #666666;
+  margin-bottom: 0.5rem;
+}
+
+.groupSyncSelect {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid #d0d0d0;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  background: white;
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+
+.groupSyncSelect:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.groupSyncDialogActions {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: flex-end;
+}
+
+.groupSyncCancelButton {
+  padding: 0.75rem 1rem;
+  background: white;
+  border: 1px solid #d0d0d0;
+  border-radius: 8px;
+  color: #666666;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.groupSyncCancelButton:hover {
+  background: #f8f8f8;
+  border-color: #b0b0b0;
+}
+
+.groupSyncExecuteButton {
+  padding: 0.75rem 1rem;
+  background: #3b82f6;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.groupSyncExecuteButton:hover {
+  background: #2563eb;
+}
+
+.groupSyncExecuteButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 /* ナビゲーションバー */
 .navigationBar {
   display: flex;
