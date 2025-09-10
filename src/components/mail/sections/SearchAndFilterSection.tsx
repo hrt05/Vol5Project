@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Search, X, CalendarPlus, RefreshCw, Brain, Calendar } from 'lucide-react';
+import { Search, X, CalendarPlus, RefreshCw, Brain, Calendar, Users } from 'lucide-react';
 import styles from '../Gmail.module.css';
 import type { TaskData } from '../../../types/email';
 
@@ -33,12 +33,20 @@ interface SearchAndFilterSectionProps {
   onFetchEmails: () => void;
   onAnalyzeEmails?: () => void;
   onScheduleAllTasks?: () => void;
+  onGroupSync?: () => void;
   loading: boolean;
   isAnalyzing: boolean;
   isScheduling?: boolean;
   geminiEnabled: boolean;
   calendarEnabled: boolean;
   tasks?: TaskData[];
+  hasEmails?: boolean;
+  
+  // 件数設定
+  analysisCount?: number;
+  onAnalysisCountChange?: (count: number) => void;
+  fetchCount?: number;
+  onFetchCountChange?: (count: number) => void;
 }
 
 const SearchAndFilterSection: React.FC<SearchAndFilterSectionProps> = ({
@@ -55,36 +63,82 @@ const SearchAndFilterSection: React.FC<SearchAndFilterSectionProps> = ({
   onFetchEmails,
   onAnalyzeEmails,
   onScheduleAllTasks,
+  onGroupSync,
   loading,
   isAnalyzing,
   isScheduling,
   geminiEnabled,
   calendarEnabled,
-  tasks
+  tasks,
+  hasEmails,
+  analysisCount = 10,
+  onAnalysisCountChange,
+  fetchCount = 10,
+  onFetchCountChange
 }) => {
   return (
     <div className={styles.controlsSection}>
       {/* メール取得・API状態表示 */}
       <div className={styles.fetchSection}>
         <div className={styles.fetchControls}>
-          <button 
-            onClick={onFetchEmails} 
-            disabled={loading || isAnalyzing} 
-            className={styles.fetchButton}
-          >
-            <RefreshCw className={`${styles.fetchIcon} ${(loading || isAnalyzing) ? styles.spinning : ''}`} size={20} />
-            {isAnalyzing ? 'AI分析中...' : loading ? 'メール取得中...' : 'メールを取得'}
-          </button>
+          <div className={styles.fetchSection}>
+            <button 
+              onClick={onFetchEmails} 
+              disabled={loading || isAnalyzing} 
+              className={styles.fetchButton}
+            >
+              <RefreshCw className={`${styles.fetchIcon} ${(loading || isAnalyzing) ? styles.spinning : ''}`} size={20} />
+              {isAnalyzing ? 'AI分析中...' : loading ? 'メール取得中...' : `メール取得 (${fetchCount}件)`}
+            </button>
+            <div className={styles.fetchCountWrapper}>
+              <label htmlFor="fetchCount" className={styles.fetchCountLabel}>
+                取得件数:
+              </label>
+              <select
+                id="fetchCount"
+                value={fetchCount}
+                onChange={(e) => onFetchCountChange?.(Number(e.target.value))}
+                disabled={loading || isAnalyzing}
+                className={styles.fetchCountSelect}
+              >
+                {[...Array(46)].map((_, i) => (
+                  <option key={i + 5} value={i + 5}>
+                    {i + 5}件
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
           
           {geminiEnabled && onAnalyzeEmails && (
-            <button 
-              onClick={onAnalyzeEmails} 
-              disabled={loading || isAnalyzing} 
-              className={styles.analyzeButton}
-            >
-              <Brain className={`${styles.analyzeIcon} ${isAnalyzing ? styles.spinning : ''}`} size={20} />
-              {isAnalyzing ? 'AI分析中...' : 'AI分析実行'}
-            </button>
+            <div className={styles.analyzeSection}>
+              <button 
+                onClick={onAnalyzeEmails} 
+                disabled={loading || isAnalyzing} 
+                className={styles.analyzeButton}
+              >
+                <Brain className={`${styles.analyzeIcon} ${isAnalyzing ? styles.spinning : ''}`} size={20} />
+                {isAnalyzing ? 'AI分析中...' : `AI分析実行 (${analysisCount}件)`}
+              </button>
+              <div className={styles.analysisCountWrapper}>
+                <label htmlFor="analysisCount" className={styles.analysisCountLabel}>
+                  分析件数:
+                </label>
+                <select
+                  id="analysisCount"
+                  value={analysisCount}
+                  onChange={(e) => onAnalysisCountChange?.(Number(e.target.value))}
+                  disabled={loading || isAnalyzing}
+                  className={styles.analysisCountSelect}
+                >
+                  {[...Array(30)].map((_, i) => (
+                    <option key={i + 1} value={i + 1}>
+                      {i + 1}件
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
           )}
           
           {geminiEnabled && (
@@ -99,6 +153,16 @@ const SearchAndFilterSection: React.FC<SearchAndFilterSectionProps> = ({
               <Calendar className={styles.calendarIcon} size={16} />
               <span className={styles.calendarText}>Calendar連携有効</span>
             </div>
+          )}
+          
+          {hasEmails && onGroupSync && (
+            <button
+              onClick={onGroupSync}
+              className={styles.groupSyncButton}
+            >
+              <Users className={styles.groupSyncIcon} size={16} />
+              グループ同期
+            </button>
           )}
         </div>
         

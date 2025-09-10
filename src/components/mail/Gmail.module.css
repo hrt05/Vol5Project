@@ -273,6 +273,46 @@
   animation: spin 1s linear infinite;
 }
 
+/* AI分析セクション */
+.analyzeSection {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.analysisCountWrapper {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: #f8f8f8;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+}
+
+.analysisCountLabel {
+  font-size: 0.875rem;
+  color: #666666;
+  white-space: nowrap;
+}
+
+.analysisCountSelect {
+  background: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.875rem;
+  color: #333333;
+  cursor: pointer;
+  min-width: 60px;
+}
+
+.analysisCountSelect:disabled {
+  background: #f8f8f8;
+  color: #cccccc;
+  cursor: not-allowed;
+}
+
 .analyzeButton {
   background: #ffffff;
   color: #333333;
@@ -764,6 +804,61 @@
   background: #fef3c7;
   padding: 0.125rem 0.25rem;
   border-radius: 4px;
+}
+
+/* 件数調節 */
+.fetchCountWrapper {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: 1rem;
+}
+
+.fetchCountLabel {
+  font-size: 0.875rem;
+  color: #666666;
+  white-space: nowrap;
+}
+
+.fetchCountSelect {
+  padding: 0.25rem 0.5rem;
+  border: 1px solid #d0d0d0;
+  border-radius: 6px;
+  background: white;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.fetchCountSelect:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* グループ同期ボタン */
+.groupSyncButton {
+  background: #059669;
+  color: white;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  margin-left: 1rem;
+}
+
+.groupSyncButton:hover {
+  background: #047857;
+  transform: translateY(-1px);
+}
+
+.groupSyncIcon {
+  width: 16px;
+  height: 16px;
 }
 
 /* ナビゲーションバー */

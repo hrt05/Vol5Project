@@ -1,10 +1,15 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Brain, Clock, Lightbulb, Loader2, Plus, ThumbsUp, ThumbsDown, Coffee, Shuffle } from 'lucide-react';
 import { FreeTimeSlot, GeminiAdvice, UserPreferences, TimeOfDay } from '@/types/calendar';
 import { SUGGESTION_CATEGORIES } from '@/constants/calendar';
 import styles from './GoogleCalendar.module.css';
+
+interface SuggestionFeedback {
+  suggestionId: string;
+  rating: 'positive' | 'negative';
+}
 
 interface AIAdviceSectionProps {
   freeTimeSlots: FreeTimeSlot[];
@@ -35,6 +40,35 @@ const AIAdviceSection: React.FC<AIAdviceSectionProps> = ({
   onAddToCalendar,
   getTimeOfDay,
 }) => {
+  const [feedbackState, setFeedbackState] = useState<Record<string, SuggestionFeedback>>({});
+  const handleFeedbackToggle = (suggestionId: string, rating: 'positive' | 'negative', category: string, timeOfDay: TimeOfDay) => {
+    const currentFeedback = feedbackState[suggestionId];
+    
+    if (currentFeedback && currentFeedback.rating === rating) {
+      // 同じボタンを押した場合はオフにする（フィードバックを取り消す）
+      const newState = { ...feedbackState };
+      delete newState[suggestionId];
+      setFeedbackState(newState);
+      // 逆のフィードバックを送信して数値を元に戻す
+      const reverseRating = rating === 'positive' ? 'negative' : 'positive';
+      onSuggestionFeedback(suggestionId + '_reverse', reverseRating, category, timeOfDay);
+    } else {
+      // 異なるボタンを押した場合、前のフィードバックを取り消してから新しいものを適用
+      if (currentFeedback) {
+        // 前のフィードバックを取り消す
+        const reverseRating = currentFeedback.rating === 'positive' ? 'negative' : 'positive';
+        onSuggestionFeedback(suggestionId + '_reverse_prev', reverseRating, category, timeOfDay);
+      }
+      
+      // 新しいフィードバックを設定
+      setFeedbackState(prev => ({
+        ...prev,
+        [suggestionId]: { suggestionId, rating }
+      }));
+      onSuggestionFeedback(suggestionId, rating, category, timeOfDay);
+    }
+  };
+
   const getCategoryStyle = (category: string): string => {
     switch (category) {
       case 'productivity':
@@ -172,25 +206,29 @@ const AIAdviceSection: React.FC<AIAdviceSectionProps> = ({
                             
                             <div className={styles.suggestionActions}>
                               <button
-                                onClick={() => onSuggestionFeedback(
+                                onClick={() => handleFeedbackToggle(
                                   suggestionId, 
                                   'positive', 
                                   suggestion.category, 
                                   getTimeOfDay(correspondingSlot?.start || new Date())
                                 )}
-                                className={`${styles.feedbackButton} ${styles.feedbackButtonPositive}`}
+                                className={`${styles.feedbackButton} ${styles.feedbackButtonPositive} ${
+                                  feedbackState[suggestionId]?.rating === 'positive' ? styles.feedbackButtonActive : ''
+                                }`}
                                 title="いいね"
                               >
                                 <ThumbsUp size={12} />
                               </button>
                               <button
-                                onClick={() => onSuggestionFeedback(
+                                onClick={() => handleFeedbackToggle(
                                   suggestionId, 
                                   'negative', 
                                   suggestion.category, 
                                   getTimeOfDay(correspondingSlot?.start || new Date())
                                 )}
-                                className={`${styles.feedbackButton} ${styles.feedbackButtonNegative}`}
+                                className={`${styles.feedbackButton} ${styles.feedbackButtonNegative} ${
+                                  feedbackState[suggestionId]?.rating === 'negative' ? styles.feedbackButtonActive : ''
+                                }`}
                                 title="よくない"
                               >
                                 <ThumbsDown size={12} />
