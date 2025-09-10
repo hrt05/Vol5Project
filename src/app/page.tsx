@@ -9,6 +9,14 @@ import { Suspense } from 'react';
 function HomeContent() {
   const { data: session, status } = useSession();
 
+  // デバッグログを追加
+  console.log('=== HomeContent デバッグ ===');
+  console.log('Status:', status);
+  console.log('Session:', session);
+  console.log('User:', session?.user);
+  console.log('Provider:', session?.provider);
+  console.log('Has AppleCalDAV data:', !!(session?.appleCalDavEmail && session?.appleCalDavPassword));
+
   if (status === 'loading') {
     return (
       <div className={styles.loadingContainer}>
@@ -19,9 +27,11 @@ function HomeContent() {
   }
 
   if (session) {
+    console.log('✅ セッション存在 - ダッシュボード表示');
     return <Dashboard />;
   }
 
+  console.log('❌ セッションなし - ログインボタン表示');
   return <AuthButton />;
 }
 

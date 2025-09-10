@@ -1,0 +1,117 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth/next";
+import { authOptions } from "@/lib/auth";
+import { PrismaClient } from "@prisma/client";
+import { UnifiedCalendarService, GoogleCalendarProvider, AppleCalendarProvider } from "@/services/calendar";
+
+const prisma = new PrismaClient();
+
+export async function GET(request: NextRequest) {
+  try {
+    const session = await getServerSession(authOptions);
+    
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "認証が必要です" }, { status: 401 });
+    }
+
+    // ユーザー情報とプロバイダー情報を取得
+    const user = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      include: { accounts: true }
+    });
+
+    if (!user) {
+      return NextResponse.json({ error: "ユーザーが見つかりません" }, { status: 404 });
+    }
+
+    const { searchParams } = new URL(request.url);
+    const start = searchParams.get('start');
+    const end = searchParams.get('end');
+
+    const startDate = start ? new Date(start) : undefined;
+    const endDate = end ? new Date(end) : undefined;
+
+    const unifiedService = new UnifiedCalendarService();
+
+    // プロバイダーに応じてサービスを追加
+    const account = user.accounts?.[0];
+    if (account?.provider === 'google' && session.accessToken) {
+      const googleProvider = new GoogleCalendarProvider(session.accessToken);
+      unifiedService.addProvider(googleProvider);
+    } else if (account?.provider === 'apple-caldav' && user.appleCalDavEmail && user.appleCalDavPassword) {
+      const appleProvider = new AppleCalendarProvider(user.appleCalDavEmail, user.appleCalDavPassword);
+      await appleProvider.connect();
+      unifiedService.addProvider(appleProvider);
+    }
+
+    // イベントを取得
+    const events = await unifiedService.getEvents(startDate, endDate);
+
+    console.log(`Events fetched successfully: ${events.length} events from ${unifiedService.getProviderCount()} provider(s)`);
+
+    return NextResponse.json({ events });
+
+  } catch (error) {
+    console.error("Calendar events fetch error:", error);
+    return NextResponse.json({ 
+      error: "カレンダーイベントの取得に失敗しました",
+      details: error instanceof Error ? error.message : String(error)
+    }, { status: 500 });
+  }
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const session = await getServerSession(authOptions);
+    
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "認証が必要です" }, { status: 401 });
+    }
+
+    // ユーザー情報とプロバイダー情報を取得
+    const user = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      include: { accounts: true }
+    });
+
+    if (!user) {
+      return NextResponse.json({ error: "ユーザーが見つかりません" }, { status: 404 });
+    }
+
+    const eventData = await request.json();
+
+    const unifiedService = new UnifiedCalendarService();
+
+    // プロバイダーに応じてサービスを追加
+    const account = user.accounts?.[0];
+    if (account?.provider === 'google' && session.accessToken) {
+      const googleProvider = new GoogleCalendarProvider(session.accessToken);
+      unifiedService.addProvider(googleProvider);
+    } else if (account?.provider === 'apple-caldav' && user.appleCalDavEmail && user.appleCalDavPassword) {
+      const appleProvider = new AppleCalendarProvider(user.appleCalDavEmail, user.appleCalDavPassword);
+      await appleProvider.connect();
+      unifiedService.addProvider(appleProvider);
+    }
+
+    // イベントを作成
+    const eventId = await unifiedService.createEvent({
+      title: eventData.title,
+      description: eventData.description,
+      startTime: new Date(eventData.startTime),
+      endTime: new Date(eventData.endTime),
+      location: eventData.location,
+      isAllDay: eventData.isAllDay || false,
+    });
+
+    console.log(`Event created successfully: ${eventId}`);
+
+    return NextResponse.json({ eventId, success: true });
+
+  } catch (error) {
+    console.error("Calendar event creation error:", error);
+    return NextResponse.json({ 
+      error: "カレンダーイベントの作成に失敗しました",
+      details: error instanceof Error ? error.message : String(error)
+    }, { status: 500 });
+  }
+}

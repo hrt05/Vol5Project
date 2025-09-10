@@ -1,32 +1,27 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL") // .envファイルでPostgreSQLの接続情報を設定
+  url      = env("DATABASE_URL")
 }
 
-// NextAuth.js Prisma Adapter に必須のモデル群
 model Account {
   id                       String  @id @default(cuid())
   userId                   String
   type                     String
   provider                 String
   providerAccountId        String
-  refresh_token            String? @db.Text
-  access_token             String? @db.Text
+  refresh_token            String?
+  access_token             String?
   expires_at               Int?
   token_type               String?
   scope                    String?
-  id_token                 String? @db.Text
+  id_token                 String?
   session_state            String?
   refresh_token_expires_in Int?
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user                     User    @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([provider, providerAccountId])
 }
@@ -47,79 +42,65 @@ model VerificationToken {
   @@unique([identifier, token])
 }
 
-// ユーザーモデル
 model User {
-  id            String    @id @default(cuid())
-  name          String?
-  email         String?   @unique
-  emailVerified DateTime?
-  image         String?
-  accounts      Account[]
-  sessions      Session[]
-
-  // ★ AIチャット履歴とのリレーションを追加
-  chats         Chat[]
-  
-  // ★ グループカレンダー機能のリレーション
-  ownedGroups   Group[]      @relation("GroupOwner")
-  groupMembers  GroupMember[]
-  groupEvents   GroupEvent[]
-  groupEmails   GroupEmail[]
-  
-  // ★ グループチャット機能のリレーション
-  groupChatMessages GroupChatMessage[]
-  messageReactions  MessageReaction[]
-  
-  // ★ Sage音声設定機能のフィールド
-  sageVoiceEnabled     Boolean @default(false)
+  id                   String             @id @default(cuid())
+  name                 String?
+  email                String?            @unique
+  emailVerified        DateTime?
+  image                String?
   sageVoiceCharacterId String?
+  sageVoiceEnabled     Boolean            @default(false)
   sageVoiceSettings    Json?
   
-  // ★ ユーザー好み学習機能のリレーション
+  // ★ Apple CalDAV専用の認証情報
+  appleCalDavEmail     String?
+  appleCalDavPassword  String?
+  
+  accounts             Account[]
+  chats                Chat[]
+  ownedGroups          Group[]            @relation("GroupOwner")
+  groupChatMessages    GroupChatMessage[]
+  groupEmails          GroupEmail[]
+  groupEvents          GroupEvent[]
+  groupMembers         GroupMember[]
+  messageReactions     MessageReaction[]
+  sessions             Session[]
   preferences          UserPreference?
 }
 
-// ★ AIチャット履歴を保存するモデル
 model Chat {
   id        String   @id @default(cuid())
   createdAt DateTime @default(now())
-  role      String   // "user" または "assistant"
-  content   String   @db.Text
-
-  // どのユーザーのチャットかを示すリレーション
-  userId String
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      String
+  content   String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
-// ★ グループ管理モデル
 model Group {
-  id          String   @id @default(cuid())
+  id          String        @id @default(cuid())
   name        String
   description String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
   ownerId     String
-  owner       User     @relation("GroupOwner", fields: [ownerId], references: [id], onDelete: Cascade)
-  
-  members     GroupMember[]
-  events      GroupEvent[]
-  emails      GroupEmail[]
-  invites     GroupInvite[]
-  
-  // ★ グループチャット機能のリレーション
+  owner       User          @relation("GroupOwner", fields: [ownerId], references: [id], onDelete: Cascade)
   chat        GroupChat?
+  emails      GroupEmail[]
+  events      GroupEvent[]
+  invites     GroupInvite[]
+  members     GroupMember[]
 }
 
 model GroupMember {
   id       String   @id @default(cuid())
   groupId  String
   userId   String
-  role     String   // "admin", "member", "viewer"
+  role     String
   joinedAt DateTime @default(now())
-  
-  group    Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  user     User  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
+  group    Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@unique([groupId, userId])
 }
 
@@ -131,13 +112,11 @@ model GroupInvite {
   role      String   @default("member")
   createdAt DateTime @default(now())
   expiresAt DateTime
-  
-  group     Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  
+  group     Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
   @@unique([groupId, email])
 }
 
-// ★ カレンダーイベントの保存モデル
 model GroupEvent {
   id            String   @id @default(cuid())
   googleEventId String?
@@ -149,101 +128,80 @@ model GroupEvent {
   endTime       DateTime
   location      String?
   isAllDay      Boolean  @default(false)
-  visibility    String   @default("public") // "public", "private", "title_only"
+  visibility    String   @default("public")
   color         String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
-  
-  group         Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  user          User  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
+  group         Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@unique([googleEventId, userId, groupId])
 }
 
-// ★ グループメール保存モデル
 model GroupEmail {
-  id          String   @id @default(cuid())
-  gmailId     String?  // Gmail API ID
-  groupId     String
-  userId      String   // 共有したユーザー
-  
-  // 基本メール情報
-  subject     String
-  fromEmail   String
-  fromName    String?
-  snippet     String   @db.Text
-  receivedAt  DateTime
-  
-  // 表示制御
-  visibility  String   @default("public") // "public", "private", "title_only"
-  
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  
-  // リレーション
-  group       Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  user        User  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
+  id         String   @id @default(cuid())
+  gmailId    String?
+  groupId    String
+  userId     String
+  subject    String
+  fromEmail  String
+  fromName   String?
+  snippet    String
+  receivedAt DateTime
+  visibility String   @default("public")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  group      Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@unique([gmailId, userId, groupId])
 }
 
-// ★ グループチャット機能のモデル群
-
-// グループチャットルーム（グループごとに1つ）
 model GroupChat {
-  id          String   @id @default(cuid())
-  groupId     String   @unique
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  
-  group       Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  messages    GroupChatMessage[]
+  id        String             @id @default(cuid())
+  groupId   String             @unique
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+  group     Group              @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  messages  GroupChatMessage[]
 }
 
-// チャットメッセージ
 model GroupChatMessage {
-  id          String   @id @default(cuid())
-  chatId      String
-  userId      String
-  messageType String   @default("text") // "text", "sticker", "calendar_proposal", "system"
-  content     String   @db.Text
-  metadata    Json?    // スタンプID、日程提案データなど
-  isEdited    Boolean  @default(false)
-  editedAt    DateTime?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  
-  // ★ Sage音声機能のフィールド
-  voiceUrl        String?   // 音声ファイルURL（Sage応答時のみ）
-  voiceContent    String?   // 音声化対象のテキスト
-  
-  chat        GroupChat @relation(fields: [chatId], references: [id], onDelete: Cascade)
-  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  reactions   MessageReaction[]
+  id           String            @id @default(cuid())
+  chatId       String
+  userId       String
+  messageType  String            @default("text")
+  content      String
+  metadata     Json?
+  isEdited     Boolean           @default(false)
+  editedAt     DateTime?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  voiceContent String?
+  voiceUrl     String?
+  chat         GroupChat         @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  user         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reactions    MessageReaction[]
 }
 
-// メッセージリアクション（いいね、絵文字など）
 model MessageReaction {
-  id        String   @id @default(cuid())
+  id        String           @id @default(cuid())
   messageId String
   userId    String
-  emoji     String   // "👍", "❤️", "😄" など
-  createdAt DateTime @default(now())
-  
+  emoji     String
+  createdAt DateTime         @default(now())
   message   GroupChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
   user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
+
   @@unique([messageId, userId, emoji])
 }
 
-// ★ ユーザー好み学習保存モデル
 model UserPreference {
-  id               String   @id @default(cuid())
-  userId           String   @unique
-  categoryScores   Json     @default("{}") // カテゴリ別好みスコア {"work": {"score": 0.4, "frequency": 10}}
-  timePreferences  Json     @default("{}") // 時間帯別好み {"work": {"morning": 0.2, "afternoon": -0.1, "evening": 0.3}}
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
-  
-  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  categoryScores  Json     @default("{}")
+  timePreferences Json     @default("{}")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

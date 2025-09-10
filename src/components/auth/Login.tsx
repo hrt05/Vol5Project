@@ -3,12 +3,20 @@ import { signIn } from "next-auth/react";
 import { useState } from "react";
 import styles from "@/app/page.module.css";
 import UltimateAudioManager from '@/utils/ultimateAudioManager';
+import ProviderSelector from './ProviderSelector';
 
 export default function Login() {
+  const [showProviderSelector, setShowProviderSelector] = useState(true);
+  const [selectedProvider, setSelectedProvider] = useState<'google' | 'apple' | null>(null);
   const [isAnimating, setIsAnimating] = useState(false);
   const [isEntering, setIsEntering] = useState(false);
   const totalPages = 20; // 表紙+19ページ
   const [zIndexCounter, setZIndexCounter] = useState(totalPages);
+
+  // プロバイダーが選択されたら本のアニメーションを開始
+  if (showProviderSelector) {
+    return <ProviderSelector />;
+  }
 
   const handleBookClick = async () => {
     if (isAnimating) return;
