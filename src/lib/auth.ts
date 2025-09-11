@@ -196,23 +196,28 @@ export const authOptions: NextAuthOptions = {
       
       try {
         // JWTの場合、tokenからユーザー情報を取得
-        if (!token?.sub) {
-          console.warn('JWT token.sub が存在しません');
+        // CredentialsProviderの場合、token.subはメールアドレスの可能性がある
+        const userEmail = session.user?.email || token?.email;
+        if (!userEmail) {
+          console.warn('ユーザーメールアドレスが存在しません');
+          return session;
+        }
+
+        // メールアドレスでユーザーを検索
+        const userData = await prisma.user.findUnique({
+          where: { email: userEmail },
+          include: { accounts: true }
+        });
+
+        if (!userData) {
+          console.warn('ユーザーデータが見つかりません:', userEmail);
           return session;
         }
 
         // データベースからアカウント情報を取得（Google/Apple両対応）
-        const account = await prisma.account.findFirst({
-          where: {
-            userId: token.sub,
-            provider: { in: ["google", "apple-caldav"] },
-          },
-        });
-
-        // ユーザー情報も取得
-        const userData = await prisma.user.findUnique({
-          where: { id: token.sub },
-        });
+        const account = userData.accounts?.find(acc => 
+          acc.provider === 'google' || acc.provider === 'apple-caldav'
+        );
 
         console.log('session callback - データ取得結果:', {
           hasAccount: !!account,
@@ -281,7 +286,7 @@ export const authOptions: NextAuthOptions = {
           ...session,
           user: {
             ...session.user,
-            id: token.sub,
+            id: userData.id,
           },
           accessToken: accessToken || null,
           provider: account?.provider || null,

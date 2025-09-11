@@ -102,23 +102,52 @@ const GoogleCalendar: React.FC = () => {
 
   const handleFetchEvents = useCallback(async () => {
     try {
-      console.log('アクセストークン確認:', sessionAccessToken ? 'あり' : 'なし');
-      const fetchedEvents = await fetchMonthEvents();
-      setEvents(fetchedEvents);
+      console.log('統合カレンダーイベント取得開始...');
       
-      const freeSlots = calculateFreeTimeSlots(fetchedEvents);
+      // 統合カレンダーAPIを使用
+      const response = await fetch('/api/calendar/events');
+      if (!response.ok) {
+        throw new Error(`カレンダーAPI error: ${response.statusText}`);
+      }
+      
+      const data = await response.json();
+      console.log('統合カレンダーイベント取得成功:', { count: data.events?.length || 0 });
+      
+      // 統合カレンダーイベントを既存形式に変換
+      const unifiedEvents = data.events || [];
+      const convertedEvents = unifiedEvents.map((event: any) => ({
+        id: event.id,
+        summary: event.title,
+        description: event.description,
+        start: {
+          dateTime: event.isAllDay ? undefined : new Date(event.startTime).toISOString(),
+          date: event.isAllDay ? new Date(event.startTime).toISOString().split('T')[0] : undefined,
+        },
+        end: {
+          dateTime: event.isAllDay ? undefined : new Date(event.endTime).toISOString(),
+          date: event.isAllDay ? new Date(event.endTime).toISOString().split('T')[0] : undefined,
+        },
+        location: event.location,
+        source: event.source, // 'google' または 'apple'
+      }));
+      
+      setEvents(convertedEvents);
+      
+      const freeSlots = calculateFreeTimeSlots(convertedEvents);
       setFreeTimeSlots(freeSlots);
     } catch (error) {
+      console.error('統合カレンダー取得エラー:', error);
       setAuthError(error instanceof Error ? error.message : 'エラーが発生しました');
     }
-  }, [sessionAccessToken, fetchMonthEvents, calculateFreeTimeSlots, setAuthError]);
+  }, [calculateFreeTimeSlots, setAuthError]);
 
   // ログイン後に自動でカレンダーイベントを取得
   useEffect(() => {
-    if (isSignedIn && status === 'authenticated' && sessionAccessToken) {
+    if (status === 'authenticated' && session) {
+      console.log('認証済み - 統合カレンダーイベント取得開始');
       handleFetchEvents();
     }
-  }, [isSignedIn, status, sessionAccessToken, handleFetchEvents]);
+  }, [status, session, handleFetchEvents]);
 
   const handleGetAdvice = () => {
     setDiversityMode(false);

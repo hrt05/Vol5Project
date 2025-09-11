@@ -34,20 +34,37 @@ export async function GET(request: NextRequest) {
     const unifiedService = new UnifiedCalendarService();
 
     // プロバイダーに応じてサービスを追加
+    console.log('=== Calendar Events API デバッグ ===');
+    console.log('User ID:', session.user.id);
+    console.log('User accounts:', user.accounts?.map(acc => ({ provider: acc.provider, id: acc.id })));
+    console.log('User Apple data:', { hasEmail: !!user.appleCalDavEmail, hasPassword: !!user.appleCalDavPassword });
+    console.log('Session accessToken:', !!session.accessToken);
+    
     const account = user.accounts?.[0];
+    console.log('Selected account:', account ? { provider: account.provider, id: account.id } : 'none');
+    
     if (account?.provider === 'google' && session.accessToken) {
+      console.log('✅ Google プロバイダーを追加');
       const googleProvider = new GoogleCalendarProvider(session.accessToken);
       unifiedService.addProvider(googleProvider);
     } else if (account?.provider === 'apple-caldav' && user.appleCalDavEmail && user.appleCalDavPassword) {
+      console.log('✅ Apple CalDAV プロバイダーを追加');
       const appleProvider = new AppleCalendarProvider(user.appleCalDavEmail, user.appleCalDavPassword);
       await appleProvider.connect();
       unifiedService.addProvider(appleProvider);
+    } else {
+      console.log('❌ プロバイダー条件が一致しません');
+      console.log('Account provider:', account?.provider);
+      console.log('Has Google access token:', !!session.accessToken);
+      console.log('Has Apple credentials:', !!(user.appleCalDavEmail && user.appleCalDavPassword));
     }
 
     // イベントを取得
     const events = await unifiedService.getEvents(startDate, endDate);
 
-    console.log(`Events fetched successfully: ${events.length} events from ${unifiedService.getProviderCount()} provider(s)`);
+    console.log(`✅ Events fetched successfully: ${events.length} events from ${unifiedService.getProviderCount()} provider(s)`);
+    console.log('Provider count:', unifiedService.getProviderCount());
+    console.log('Events summary:', events.map(e => ({ title: e.title, source: e.source })));
 
     return NextResponse.json({ events });
 
