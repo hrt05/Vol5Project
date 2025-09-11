@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { MessageSquare } from 'lucide-react';
 import MessageList from './MessageList';
 import MessageInput from './MessageInput';
@@ -64,7 +64,7 @@ export default function ChatContainer({ groupId, groupName }: ChatContainerProps
   };
 
   // チャットデータを初回取得
-  const fetchChatData = async () => {
+  const fetchChatData = useCallback(async () => {
     try {
       const response = await fetch(`/api/groups/${groupId}/chat`);
       if (!response.ok) {
@@ -84,10 +84,10 @@ export default function ChatContainer({ groupId, groupName }: ChatContainerProps
     } finally {
       setLoading(false);
     }
-  };
+  }, [groupId]);
 
   // 新しいメッセージをポーリングで取得
-  const pollNewMessages = async () => {
+  const pollNewMessages = useCallback(async () => {
     if (!lastMessageTime) return;
 
     try {
@@ -108,7 +108,7 @@ export default function ChatContainer({ groupId, groupName }: ChatContainerProps
     } catch (error) {
       console.error('Polling error:', error);
     }
-  };
+  }, [groupId, lastMessageTime]);
 
   // メッセージ送信
   const sendMessage = async (content: string, messageType: string = 'text', metadata?: Record<string, unknown>) => {
@@ -401,7 +401,7 @@ export default function ChatContainer({ groupId, groupName }: ChatContainerProps
         clearInterval(pollingIntervalRef.current);
       }
     };
-  }, [groupId]);
+  }, [groupId, fetchChatData, pollNewMessages]);
 
   // 初回メッセージ表示時にスクロール
   useEffect(() => {

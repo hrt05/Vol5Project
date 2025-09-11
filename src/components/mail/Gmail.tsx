@@ -137,7 +137,7 @@ const Gmail: React.FC = () => {
     if (auth.isAuthenticated && auth.accessToken) {
       mailData.fetchEmails(auth.accessToken, fetchCount);
     }
-  }, [auth.isAuthenticated, auth.accessToken, mailData.fetchEmails, fetchCount]);
+  }, [auth.isAuthenticated, auth.accessToken, mailData.fetchEmails, fetchCount, mailData]);
 
   // ローディング中の表示
   if (status === 'loading') {

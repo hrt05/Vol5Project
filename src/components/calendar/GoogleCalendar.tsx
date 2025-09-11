@@ -285,7 +285,18 @@ const GoogleCalendar: React.FC = () => {
 
       {/* ナビゲーションバー */}
       <div className={styles.navigationBar}>
-        {quickActions.map((action, index) => (
+        <button
+          className={styles.navButton}
+          onClick={() => router.push('/mail')}
+        >
+          <Mail className={styles.actionIcon} />
+          <span className={styles.navButtonText}>Gmail</span>
+        </button>
+        <div className={styles.activeNavItem}>
+          <Calendar className={styles.navIcon} />
+          <span className={styles.navText}>カレンダー</span>
+        </div>
+        {quickActions.slice(1).map((action, index) => (
           <button
             key={index}
             className={styles.navButton}
@@ -295,10 +306,6 @@ const GoogleCalendar: React.FC = () => {
             <span className={styles.navButtonText}>{action.title}</span>
           </button>
         ))}
-        <div className={styles.activeNavItem}>
-          <Calendar className={styles.navIcon} />
-          <span className={styles.navText}>カレンダー</span>
-        </div>
       </div>
       
       {/* グループ同期ボタンを上部に移動 */}

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { ChevronDown, Play, Pause } from 'lucide-react';
+import Image from 'next/image';
 import styles from './VoiceCharacterSelector.module.css';
 
 interface VoiceActor {
@@ -178,14 +179,12 @@ export default function VoiceCharacterSelector({
         >
           {selectedCharacter ? (
             <div className={styles.selectedCharacterPreview}>
-              <img
-                src={selectedCharacter.imageUrl}
+              <Image
+                src={selectedCharacter.imageUrl || '/images/default-character.jpg'}
                 alt={selectedCharacter.name}
+                width={40}
+                height={40}
                 className={styles.selectedCharacterImage}
-                onError={(e) => {
-                  const target = e.target as HTMLImageElement;
-                  target.src = '/images/default-character.jpg';
-                }}
               />
               <span className={styles.selectedCharacterName}>
                 {selectedCharacter.name}
@@ -218,14 +217,12 @@ export default function VoiceCharacterSelector({
                       onClick={() => handleCharacterSelect(actor.id)}
                     >
                       <div className={styles.characterCardImage}>
-                        <img
-                          src={actor.imageUrl}
+                        <Image
+                          src={actor.imageUrl || '/images/default-character.jpg'}
                           alt={actor.name}
+                          width={60}
+                          height={60}
                           className={styles.characterCardImg}
-                          onError={(e) => {
-                            const target = e.target as HTMLImageElement;
-                            target.src = '/images/default-character.jpg';
-                          }}
                         />
                       </div>
                       <div className={styles.characterCardInfo}>

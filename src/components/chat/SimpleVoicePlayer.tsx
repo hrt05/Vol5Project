@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState } from 'react';
 import { Play, Pause } from 'lucide-react';
 import styles from './SimpleVoicePlayer.module.css';
 
@@ -15,7 +15,6 @@ export default function SimpleVoicePlayer({
 }: SimpleVoicePlayerProps) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const audioRef = useRef<HTMLAudioElement>(null);
 
   // コンポーネント初期化時のログ
   console.log('🔊 [SimpleVoicePlayer] Component initialized with voiceUrl:', voiceUrl);
@@ -39,7 +38,6 @@ export default function SimpleVoicePlayer({
       
       // Sage設定画面と同じパターンで音声再生
       const audio = new Audio(voiceUrl);
-      audioRef.current = audio;
       
       audio.onended = () => {
         setIsPlaying(false);

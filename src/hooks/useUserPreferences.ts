@@ -12,6 +12,29 @@ export const useUserPreferences = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // localStorage データをデータベースに移行する関数
+  const migrateLocalStorageToDatabase = useCallback(async (localPrefs: UserPreferences) => {
+    try {
+      const response = await fetch('/api/user/preferences/migrate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(localPrefs),
+      });
+      
+      if (response.ok) {
+        const result = await response.json();
+        if (result.migrated) {
+          console.log('LocalStorage data migrated to database successfully');
+          setUserPreferences(result.preferences);
+        }
+      }
+    } catch (error) {
+      console.error('Migration failed:', error);
+    }
+  }, []);
+
   const loadUserPreferences = useCallback(async () => {
     if (!session?.user) return;
     
@@ -57,7 +80,7 @@ export const useUserPreferences = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [session]);
+  }, [session, migrateLocalStorageToDatabase]);
 
   const saveUserPreferences = useCallback(async (prefs: UserPreferences) => {
     if (!session?.user) return;
@@ -130,29 +153,6 @@ export const useUserPreferences = () => {
     newPrefs.lastUpdated = new Date().toISOString();
     saveUserPreferences(newPrefs);
   }, [userPreferences, saveUserPreferences]);
-
-  // localStorage データをデータベースに移行する関数
-  const migrateLocalStorageToDatabase = useCallback(async (localPrefs: UserPreferences) => {
-    try {
-      const response = await fetch('/api/user/preferences/migrate', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(localPrefs),
-      });
-      
-      if (response.ok) {
-        const result = await response.json();
-        if (result.migrated) {
-          console.log('LocalStorage data migrated to database successfully');
-          setUserPreferences(result.preferences);
-        }
-      }
-    } catch (error) {
-      console.error('Migration failed:', error);
-    }
-  }, []);
   
   // セッション変更時に設定を自動読み込み
   useEffect(() => {
