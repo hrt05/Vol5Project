@@ -62,7 +62,7 @@ export default function Login() {
             
             // 白フェード後にログイン処理
             setTimeout(() => {
-              signIn("google", { callbackUrl: '/' });
+              signIn("google");
             }, 2500);
             
           }, 300);
