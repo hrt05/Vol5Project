@@ -58,6 +58,7 @@ export async function GET(request: NextRequest) {
         const icloudService = new ICloudMailService(user.appleCalDavEmail, user.appleCalDavPassword);
         const icloudEmails = await icloudService.getRecentEmails(maxCount);
         console.log(`📧 iCloud: ${icloudEmails.length} 件取得`);
+        console.log('📧 iCloudメール内容:', icloudEmails.map(e => ({ subject: e.subject, from: e.from, id: e.id })));
         
         // Gmail形式に変換
         const convertedEmails = icloudEmails.map(email => ({
@@ -72,9 +73,15 @@ export async function GET(request: NextRequest) {
           source: 'icloud'
         }));
         
+        console.log('📧 変換後のiCloudメール:', convertedEmails.length, '件');
         allEmails.push(...convertedEmails);
+        console.log('📧 allEmails配列に追加後:', allEmails.length, '件');
       } catch (error) {
-        console.error('❌ iCloudメール取得エラー:', error);
+        console.error('❌ iCloudメール取得エラー詳細:', {
+          message: error instanceof Error ? error.message : String(error),
+          stack: error instanceof Error ? error.stack : undefined,
+          type: typeof error
+        });
       }
     }
 

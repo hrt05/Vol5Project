@@ -85,8 +85,24 @@ export class ICloudMailService {
     return new Promise((resolve, reject) => {
       const emails: ICloudEmail[] = [];
       
+      // メールボックスにメールがない場合は空配列を返す
+      if (!imap._box || imap._box.messages.total === 0) {
+        console.log('📧 メールボックスが空です');
+        resolve([]);
+        return;
+      }
+      
+      const totalMessages = imap._box.messages.total;
+      const fetchCount = Math.min(maxCount, totalMessages);
+      
       // 最新のメールから取得
-      const fetch = imap.seq.fetch(`-${maxCount}:*`, {
+      const fetchRange = totalMessages > fetchCount ? 
+        `${totalMessages - fetchCount + 1}:${totalMessages}` : 
+        `1:${totalMessages}`;
+        
+      console.log(`📧 メール取得範囲: ${fetchRange} (全${totalMessages}件中)`);
+      
+      const fetch = imap.seq.fetch(fetchRange, {
         bodies: '',
         struct: true
       });

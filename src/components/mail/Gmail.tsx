@@ -31,8 +31,15 @@ const Gmail: React.FC = () => {
   useEffect(() => {
     if (status === 'unauthenticated') {
       router.push('/?error=authentication_required');
-    } else if (status === 'authenticated' && session && !session.accessToken) {
-      router.push('/?error=token_expired');
+    } else if (status === 'authenticated' && session) {
+      // Google認証の場合はaccessTokenをチェック
+      // Apple認証の場合はApple CalDAV認証情報をチェック
+      const hasGoogleAccess = session.accessToken;
+      const hasAppleAccess = (session as any).appleCalDavEmail && (session as any).appleCalDavPassword;
+      
+      if (!hasGoogleAccess && !hasAppleAccess) {
+        router.push('/?error=token_expired');
+      }
     }
   }, [status, router, session]);
   
