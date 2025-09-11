@@ -37,6 +37,9 @@ const GoogleCalendar: React.FC = () => {
   const [syncGroups, setSyncGroups] = useState<Array<{id: string; name: string}>>([]);
   const [selectedSyncGroup, setSelectedSyncGroup] = useState<string>('');
 
+  // プロバイダー情報を取得
+  const provider = (session as any)?.provider || 'google';
+
   // 認証チェック
   useEffect(() => {
     if (status === 'unauthenticated') {
@@ -358,6 +361,7 @@ const GoogleCalendar: React.FC = () => {
           onRefreshEvents={handleFetchEvents}
           formatTime={formatTime}
           formatDate={formatDate}
+          provider={provider}
         />
 
         <AIAdviceSection
