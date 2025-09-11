@@ -672,7 +672,6 @@
   color: var(--text-tertiary);
   opacity: 0.6;
   position: relative;
-  z-index: 1;
 }
 
 .emptyTitle {
@@ -681,7 +680,6 @@
   color: var(--text-primary);
   margin: 0 0 var(--space-lg);
   position: relative;
-  z-index: 1;
 }
 
 .emptyDescription {
@@ -690,7 +688,6 @@
   margin: 0;
   line-height: 1.5;
   position: relative;
-  z-index: 1;
 }
 
 /* レスポンシブデザイン */

@@ -95,8 +95,30 @@ const GroupManager: React.FC<GroupManagerProps> = ({ onGroupSelect, selectedGrou
         // 招待結果を表示
         if (responseData.invites && responseData.invites.length > 0) {
           const successInvites = responseData.invites.filter((inv: {status: string}) => inv.status === 'invited');
+          const mailSentCount = responseData.invites.filter((inv: {mailSent?: boolean}) => inv.mailSent === true).length;
+          const mailFailedCount = responseData.invites.filter((inv: {mailSent?: boolean}) => inv.mailSent === false).length;
+          const gmailSentCount = responseData.invites.filter((inv: {mailMethod?: string}) => inv.mailMethod === 'gmail').length;
+          const smtpSentCount = responseData.invites.filter((inv: {mailMethod?: string}) => inv.mailMethod === 'smtp').length;
+          
           if (successInvites.length > 0) {
-            alert(`グループを作成し、${successInvites.length}人に招待を送信しました`);
+            let message = `グループを作成し、${successInvites.length}人に招待を送信しました`;
+            if (mailSentCount > 0) {
+              message += `\n✅ メール送信成功: ${mailSentCount}人`;
+              if (gmailSentCount > 0) {
+                message += ` (Gmail経由: ${gmailSentCount}人`;
+                if (smtpSentCount > 0) {
+                  message += `, SMTP経由: ${smtpSentCount}人)`;
+                } else {
+                  message += ')';
+                }
+              } else if (smtpSentCount > 0) {
+                message += ` (SMTP経由: ${smtpSentCount}人)`;
+              }
+            }
+            if (mailFailedCount > 0) {
+              message += `\n⚠️ メール送信失敗: ${mailFailedCount}人 (招待URLは手動で共有してください)`;
+            }
+            alert(message);
           } else {
             alert('グループを作成しました');
           }

@@ -4,15 +4,9 @@
    Z-INDEX 管理システム
    ================================= */
 
-/* z-index階層定義 */
+/* z-index階層定義 - モーダル専用 */
 :root {
-  --z-index-modal: 99999;
-  --z-index-overlay: 90000;
-  --z-index-dropdown: 1000;
-  --z-index-header: 100;
-  --z-index-content: 10;
-  --z-index-base: 1;
-  --z-index-background: -1;
+  --z-index-modal: 1050;
 }
 
 /* =================================
