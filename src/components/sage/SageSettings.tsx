@@ -1,17 +1,42 @@
 'use client';
 
 import { useState } from 'react';
-import { Settings, Volume2, Bell, RefreshCw } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Settings, Volume2, Bell, RefreshCw, Calendar, Mail, Users, MessageCircle } from 'lucide-react';
 import VoiceToggle from './voice/VoiceToggle';
 import VoiceCharacterSelector from './voice/VoiceCharacterSelector';
 import { useUserSageSettings } from '@/hooks/useUserSageSettings';
 import styles from './SageSettings.module.css';
 
 export default function SageSettings() {
+  const router = useRouter();
   const { settings, loading, error, updateSettings } = useUserSageSettings();
   const [activeTab, setActiveTab] = useState<'voice' | 'general' | 'notifications'>('voice');
   const [isSaving, setIsSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  const quickActions = [
+    {
+      icon: <Mail className={styles.navIcon} />,
+      title: 'Gmail',
+      href: '/mail'
+    },
+    {
+      icon: <Calendar className={styles.navIcon} />,
+      title: 'カレンダー',
+      href: '/calendar'
+    },
+    {
+      icon: <Users className={styles.navIcon} />,
+      title: 'グループ',
+      href: '/groups'
+    },
+    {
+      icon: <MessageCircle className={styles.navIcon} />,
+      title: 'Sage AI',
+      href: '/sage'
+    }
+  ];
 
   const handleVoiceToggle = async (enabled: boolean) => {
     if (!settings) return;
@@ -126,6 +151,20 @@ export default function SageSettings() {
             {saveMessage.text}
           </div>
         )}
+      </div>
+
+      {/* ナビゲーションバー */}
+      <div className={styles.navigationBar}>
+        {quickActions.map((action, index) => (
+          <button
+            key={index}
+            className={`${styles.navButton} ${action.href === '/sage' ? styles.active : ''}`}
+            onClick={() => router.push(action.href)}
+          >
+            {action.icon}
+            <span className={styles.navButtonText}>{action.title}</span>
+          </button>
+        ))}
       </div>
 
       {/* タブナビゲーション */}
