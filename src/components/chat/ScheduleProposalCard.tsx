@@ -3,12 +3,7 @@
 import { useState } from 'react';
 import type { ScheduleProposal } from '@/services/sageService';
 import styles from './ChatContainer.module.css';
-import EditNoteIcon from '@mui/icons-material/EditNote';
-import AccessTimeIcon from '@mui/icons-material/AccessTime';
-import AccessTimeFilledIcon from '@mui/icons-material/AccessTimeFilled';
-import PlaceIcon from'@mui/icons-material/Place';
-import TextsmsIcon from '@mui/icons-material/Textsms';
-import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
+import { Edit, Clock, MapPin, MessageSquare, Calendar } from 'lucide-react';
 
 
 interface ScheduleProposalCardProps {
@@ -102,12 +97,12 @@ export default function ScheduleProposalCard({
       {/* 詳細情報 */}
       <div className={styles.proposalContent}>
         <div className={styles.proposalDetail}>
-          <span className={styles.proposalLabel}> <EditNoteIcon></EditNoteIcon>説明:</span>
+          <span className={styles.proposalLabel}> <Edit size={16} />説明:</span>
           <span className={styles.proposalValue}>{proposal.description}</span>
         </div>
         
         <div className={styles.proposalDetail}>
-          <span className={styles.proposalLabel}> <AccessTimeIcon></AccessTimeIcon>開始:</span>
+          <span className={styles.proposalLabel}> <Clock size={16} />開始:</span>
           <span className={styles.proposalValue}>{formatDateTime(proposal.startTime)}</span>
         </div>
         
@@ -118,7 +113,7 @@ export default function ScheduleProposalCard({
 
         {proposal.location && (
           <div className={styles.proposalDetail}>
-            <span className={styles.proposalLabel}><PlaceIcon></PlaceIcon>場所:</span>
+            <span className={styles.proposalLabel}><MapPin size={16} />場所:</span>
             <span className={styles.proposalValue}>{proposal.location}</span>
           </div>
         )}

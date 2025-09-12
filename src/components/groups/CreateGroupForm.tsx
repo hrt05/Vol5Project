@@ -168,7 +168,7 @@ const CreateGroupForm: React.FC<CreateGroupFormProps> = ({
               <div className={styles.emailSection}>
                 <div className={styles.emailList}>
                   {formData.memberEmails.map((email, index) => (
-                    <div key={`email-${index}-${email}`} className={styles.emailRow}>
+                    <div key={index} className={styles.emailRow}>
                       <div className={styles.emailInputWrapper}>
                         <input
                           type="email"
