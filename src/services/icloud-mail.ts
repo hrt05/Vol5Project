@@ -49,6 +49,12 @@ export class ICloudMailService {
   }
 
   async getRecentEmails(maxCount: number = 20): Promise<ICloudEmail[]> {
+    console.log('🔄 iCloudメール取得開始:', {
+      email: this.email,
+      maxCount,
+      hasPassword: !!this.password
+    });
+    
     const imap = await this.connect();
     
     try {
@@ -62,7 +68,15 @@ export class ICloudMailService {
       console.log(`✅ ${messages.length} 件のメールを取得完了`);
       return messages;
       
+    } catch (error) {
+      console.error('❌ iCloudメール取得中エラー:', {
+        message: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        email: this.email
+      });
+      throw error;
     } finally {
+      console.log('🔌 IMAP接続終了');
       imap.end();
     }
   }
@@ -71,10 +85,17 @@ export class ICloudMailService {
     return new Promise((resolve, reject) => {
       imap.openBox('INBOX', true, (err, box) => {
         if (err) {
-          console.error('INBOX開くエラー:', err);
+          console.error('❌ INBOX開くエラー:', err);
           reject(err);
         } else {
-          console.log(`📬 INBOX開く成功: ${box?.messages.total} 件のメッセージ`);
+          console.log(`📬 INBOX開く成功:`, {
+            totalMessages: box?.messages.total,
+            recent: box?.messages.recent,
+            unseen: box?.messages.unseen,
+            boxName: box?.name,
+            readOnly: box?.readOnly,
+            flags: box?.flags
+          });
           resolve();
         }
       });
@@ -86,8 +107,19 @@ export class ICloudMailService {
       const emails: ICloudEmail[] = [];
       
       // メールボックスにメールがない場合は空配列を返す
+      console.log('📧 メールボックス状態チェック:', {
+        hasBox: !!imap._box,
+        totalMessages: imap._box?.messages.total,
+        boxDetails: imap._box ? {
+          name: imap._box.name,
+          readOnly: imap._box.readOnly,
+          uidvalidity: imap._box.uidvalidity,
+          messages: imap._box.messages
+        } : 'ボックスなし'
+      });
+      
       if (!imap._box || imap._box.messages.total === 0) {
-        console.log('📧 メールボックスが空です');
+        console.log('❌ メールボックスが空または存在しません');
         resolve([]);
         return;
       }
@@ -107,6 +139,9 @@ export class ICloudMailService {
         struct: true
       });
 
+      let processedCount = 0;
+      let expectedCount = fetchCount;
+
       fetch.on('message', (msg, seqno) => {
         console.log(`📨 メッセージ ${seqno} 処理中...`);
         
@@ -120,6 +155,7 @@ export class ICloudMailService {
 
         msg.once('end', async () => {
           try {
+            console.log(`🔍 メッセージ ${seqno} パース開始 (buffer size: ${buffer.length})`);
             const parsed = await simpleParser(buffer);
             
             const email: ICloudEmail = {
@@ -134,25 +170,34 @@ export class ICloudMailService {
             };
 
             emails.push(email);
-            console.log(`✅ メール解析完了: ${email.subject}`);
+            console.log(`✅ メール解析完了 ${processedCount + 1}/${expectedCount}: ${email.subject}`);
             
           } catch (error) {
-            console.error(`❌ メール解析エラー (seqno: ${seqno}):`, error);
+            console.error(`❌ メール解析エラー (seqno: ${seqno}):`, {
+              error: error instanceof Error ? error.message : String(error),
+              bufferLength: buffer.length,
+              hasBuffer: !!buffer
+            });
+          }
+          
+          processedCount++;
+          
+          // 全てのメッセージを処理完了したかチェック
+          if (processedCount >= expectedCount) {
+            console.log(`📧 全 ${emails.length} 件のメール処理完了 (処理済み: ${processedCount}/${expectedCount})`);
+            // 日付順でソート（新しい順）
+            emails.sort((a, b) => b.date.getTime() - a.date.getTime());
+            resolve(emails);
           }
         });
       });
 
       fetch.once('error', (err) => {
-        console.error('メッセージ取得エラー:', err);
+        console.error('❌ メッセージ取得エラー:', err);
         reject(err);
       });
 
-      fetch.once('end', () => {
-        console.log(`📧 全 ${emails.length} 件のメール処理完了`);
-        // 日付順でソート（新しい順）
-        emails.sort((a, b) => b.date.getTime() - a.date.getTime());
-        resolve(emails);
-      });
+      // fetch.once('end')の代わりに、上記の個別メッセージ処理完了チェックを使用
     });
   }
 

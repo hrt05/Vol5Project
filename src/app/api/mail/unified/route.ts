@@ -52,10 +52,24 @@ export async function GET(request: NextRequest) {
 
     // iCloudメール取得
     const appleAccount = user.accounts?.find(acc => acc.provider === 'apple-caldav');
+    console.log('🍎 Apple アカウント状況:', {
+      hasAppleAccount: !!appleAccount,
+      appleAccountId: appleAccount?.id,
+      hasAppleEmail: !!user.appleCalDavEmail,
+      hasApplePassword: !!user.appleCalDavPassword,
+      appleEmail: user.appleCalDavEmail,
+      passwordLength: user.appleCalDavPassword?.length
+    });
+    
     if (appleAccount && user.appleCalDavEmail && user.appleCalDavPassword) {
       try {
-        console.log('✅ iCloudメール取得開始...');
+        console.log('✅ iCloudメール取得開始...', {
+          email: user.appleCalDavEmail,
+          maxCount,
+          hasPassword: !!user.appleCalDavPassword
+        });
         const icloudService = new ICloudMailService(user.appleCalDavEmail, user.appleCalDavPassword);
+        console.log('📧 ICloudMailService初期化完了');
         const icloudEmails = await icloudService.getRecentEmails(maxCount);
         console.log(`📧 iCloud: ${icloudEmails.length} 件取得`);
         console.log('📧 iCloudメール内容:', icloudEmails.map(e => ({ subject: e.subject, from: e.from, id: e.id })));
@@ -83,6 +97,15 @@ export async function GET(request: NextRequest) {
           type: typeof error
         });
       }
+    } else {
+      console.log('⚠️ iCloudメール取得スキップ:', {
+        reason: !appleAccount ? 'Appleアカウントなし' : 
+                !user.appleCalDavEmail ? 'Appleメールアドレスなし' : 
+                !user.appleCalDavPassword ? 'Appleパスワードなし' : '不明',
+        hasAppleAccount: !!appleAccount,
+        hasAppleEmail: !!user.appleCalDavEmail,
+        hasApplePassword: !!user.appleCalDavPassword
+      });
     }
 
     // 日付順でソート（新しい順）

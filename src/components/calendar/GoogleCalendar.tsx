@@ -40,6 +40,7 @@ const GoogleCalendar: React.FC = () => {
 
   // プロバイダー情報を取得
   const provider = (session as any)?.provider || 'google';
+  const isAppleAuth = provider === 'apple-caldav';
 
   // 認証チェック
   useEffect(() => {
@@ -192,7 +193,7 @@ const GoogleCalendar: React.FC = () => {
   const quickActions = [
     {
       icon: <Mail className={styles.actionIcon} />,
-      title: 'Gmail',
+      title: isAppleAuth ? 'iCloud Mail' : 'Gmail',
       href: '/mail',
     },
     {
