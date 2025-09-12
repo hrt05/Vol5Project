@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
-import { MessageSquare, Plus, Users, User, Calendar } from 'lucide-react';
+import { MessageSquare, Plus, Users, User, Calendar, Mail } from 'lucide-react';
 import Header from '@/components/common/Header';
 import NavigationBar from '@/components/common/NavigationBar';
 import GroupManager from '@/components/GroupManager';
