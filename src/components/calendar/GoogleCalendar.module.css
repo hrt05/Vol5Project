@@ -11,6 +11,10 @@
   100% { transform: rotate(360deg); }
 }
 
+.spinAnimation {
+  animation: spin 1s linear infinite;
+}
+
 /* ローディング */
 .loadingContainer {
   display: flex;
@@ -114,6 +118,7 @@
   grid-template-columns: 1fr;
   gap: 2rem;
   margin: 2rem auto;
+  align-items: stretch; /* 同一行のカードを同じ高さに */
 }
 
 @media (min-width: 1024px) {
@@ -128,7 +133,7 @@
   border: 1px solid #e0e0e0;
   border-radius: 12px;
   padding: 1.5rem;
-  height: fit-content;
+  height: 100%; /* グリッドの行高に合わせてカードを伸ばす */
 }
 
 .header {
@@ -340,7 +345,7 @@
 .eventsContainer {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 1.25rem; /* 予定カード間に余白を追加してゆとりを持たせる */
 }
 
 .eventsTitle {
@@ -1078,5 +1083,71 @@
   .modalContent {
     margin: 1rem;
     max-width: calc(100% - 2rem);
+  }
+}
+
+/* ページネーション */
+.eventsHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.paginationControls {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.paginationButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid #e0e0e0;
+  background: #ffffff;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  color: #333333;
+}
+
+.paginationButton:hover:not(.paginationButtonDisabled) {
+  border-color: #2563eb;
+  background: #f8faff;
+  color: #2563eb;
+}
+
+.paginationButtonDisabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.paginationInfo {
+  font-size: 0.875rem;
+  color: #666666;
+  font-weight: 500;
+  min-width: 60px;
+  text-align: center;
+}
+
+.eventsPageInfo {
+  text-align: center;
+  margin-top: 1rem;
+  color: #666666;
+  font-size: 0.875rem;
+}
+
+@media (max-width: 768px) {
+  .eventsHeader {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+  
+  .paginationControls {
+    align-self: center;
   }
 }

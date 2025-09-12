@@ -12,6 +12,7 @@ export const useUserPreferences = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+<<<<<<< Updated upstream
   // localStorage データをデータベースに移行する関数
   const migrateLocalStorageToDatabase = useCallback(async (localPrefs: UserPreferences) => {
     try {
@@ -36,6 +37,9 @@ export const useUserPreferences = () => {
   }, []);
 
   const loadUserPreferences = useCallback(async () => {
+=======
+  const loadUserPreferences = useCallback(async () => {
+>>>>>>> Stashed changes
     if (!session?.user) return;
     
     setIsLoading(true);
@@ -80,7 +84,11 @@ export const useUserPreferences = () => {
     } finally {
       setIsLoading(false);
     }
+<<<<<<< Updated upstream
   }, [session, migrateLocalStorageToDatabase]);
+=======
+  }, [session, migrateLocalStorageToDatabase]);
+>>>>>>> Stashed changes
 
   const saveUserPreferences = useCallback(async (prefs: UserPreferences) => {
     if (!session?.user) return;

@@ -1,8 +1,8 @@
 // CalendarSection.tsx
 'use client';
 
-import React from 'react';
-import { Calendar, Clock, MapPin, AlertCircle, Loader2, Settings } from 'lucide-react';
+import React, { useState } from 'react';
+import { Calendar, Clock, MapPin, AlertCircle, Loader2, Settings, ChevronLeft, ChevronRight } from 'lucide-react';
 import { CalendarEvent, UserPreferences } from '@/types/calendar';
 import { SUGGESTION_CATEGORIES } from '@/constants/calendar';
 import styles from './GoogleCalendar.module.css';
@@ -32,6 +32,23 @@ const CalendarSection: React.FC<CalendarSectionProps> = ({
   formatTime,
   formatDate,
 }) => {
+  const [currentPage, setCurrentPage] = useState(0);
+  const eventsPerPage = 5;
+
+  // ページネーション用のヘルパー関数
+  const totalPages = Math.ceil(events.length / eventsPerPage);
+  const startIndex = currentPage * eventsPerPage;
+  const endIndex = startIndex + eventsPerPage;
+  const currentEvents = events.slice(startIndex, endIndex);
+  
+  const handlePreviousPage = () => {
+    setCurrentPage(prev => Math.max(0, prev - 1));
+  };
+
+  const handleNextPage = () => {
+    setCurrentPage(prev => Math.min(totalPages - 1, prev + 1));
+  };
+
   const now = new Date();
   const today = now.toLocaleDateString('ja-JP', { 
     year: 'numeric',
@@ -174,12 +191,35 @@ const CalendarSection: React.FC<CalendarSectionProps> = ({
 
       {events.length > 0 && (
         <div className={styles.eventsContainer}>
-          <h2 className={styles.eventsTitle}>
-            今月の予定 ({events.length}件)
-          </h2>
-          {events.slice(0, 10).map((event, index) => (
+          <div className={styles.eventsHeader}>
+            <h2 className={styles.eventsTitle}>
+              今月の予定 ({events.length}件)
+            </h2>
+            {totalPages > 1 && (
+              <div className={styles.paginationControls}>
+                <button
+                  onClick={handlePreviousPage}
+                  disabled={currentPage === 0}
+                  className={`${styles.paginationButton} ${currentPage === 0 ? styles.paginationButtonDisabled : ''}`}
+                >
+                  <ChevronLeft size={16} />
+                </button>
+                <span className={styles.paginationInfo}>
+                  {currentPage + 1} / {totalPages}
+                </span>
+                <button
+                  onClick={handleNextPage}
+                  disabled={currentPage >= totalPages - 1}
+                  className={`${styles.paginationButton} ${currentPage >= totalPages - 1 ? styles.paginationButtonDisabled : ''}`}
+                >
+                  <ChevronRight size={16} />
+                </button>
+              </div>
+            )}
+          </div>
+          {currentEvents.map((event, index) => (
             <div
-              key={event.id || index}
+              key={event.id || `${startIndex + index}`}
               className={styles.eventCard}
             >
               <div className={styles.eventHeader}>
@@ -213,9 +253,9 @@ const CalendarSection: React.FC<CalendarSectionProps> = ({
               </div>
             </div>
           ))}
-          {events.length > 10 && (
-            <p className={styles.eventsMore}>
-              他 {events.length - 10} 件の予定があります
+          {totalPages > 1 && (
+            <p className={styles.eventsPageInfo}>
+              {startIndex + 1} - {Math.min(endIndex, events.length)} 件目を表示 (全 {events.length} 件)
             </p>
           )}
         </div>
