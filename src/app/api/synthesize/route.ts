@@ -2,11 +2,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 export async function POST(request: NextRequest) {
+  console.log('[synthesize] API endpoint called at:', new Date().toISOString());
+  
   try {
     const apiKey = process.env.NIJIVOICE_API_KEY;
     
     if (!apiKey) {
-      console.error('NIJIVOICE_API_KEY is not set');
+      console.error('[synthesize] NIJIVOICE_API_KEY is not set');
       return NextResponse.json(
         { error: 'API key is not configured' },
         { status: 500 }
@@ -16,14 +18,21 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { text, voice_actor_id, speed } = body;
 
+    console.log('[synthesize] Request parameters:', { 
+      text: text?.substring(0, 50) + '...', 
+      voice_actor_id, 
+      speed 
+    });
+
     if (!text || !voice_actor_id) {
+      console.error('[synthesize] Missing required parameters');
       return NextResponse.json(
         { error: 'Text and voice_actor_id are required' },
         { status: 400 }
       );
     }
 
-    console.log('Requesting speech synthesis for voice actor:', voice_actor_id);
+    console.log('[synthesize] Requesting speech synthesis for voice actor:', voice_actor_id);
 
     // 音声合成APIを呼び出し（正しいエンドポイント）
     const response = await fetch(`https://api.nijivoice.com/api/platform/v1/voice-actors/${voice_actor_id}/generate-voice`, {

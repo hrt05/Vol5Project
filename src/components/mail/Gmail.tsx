@@ -3,7 +3,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
-import { Mail, Users, Calendar, MessageCircle, ArrowLeft } from 'lucide-react';
+import { Search, X, ArrowLeft, Mail, Calendar, Users, MessageSquare } from 'lucide-react';
+import Header from '@/components/common/Header';
+import NavigationBar from '@/components/common/NavigationBar';
 import styles from './Gmail.module.css';
 import type { TaskData } from '../../types/email';
 import { useMailData } from '../../hooks/useMailData';
@@ -53,28 +55,32 @@ const Gmail: React.FC = () => {
   const auth = useMailAuth(mailData.setError);
   
   const mailCalendar = useMailCalendar(mailData.setError);
-  
+
+  // ダッシュボードに戻る
   const handleBackToHome = () => {
     router.push('/');
   };
 
+  // クイックアクション定義
   const quickActions = [
     {
-      icon: <Calendar className={styles.actionIcon} />,
       title: 'カレンダー',
-      href: '/calendar',
+      icon: <Calendar className={styles.navIcon} />,
+      href: '/calendar'
     },
     {
-      icon: <Users className={styles.actionIcon} />,
       title: 'グループ',
-      href: '/groups',
+      icon: <Users className={styles.navIcon} />,
+      href: '/groups'
     },
     {
-      icon: <MessageCircle className={styles.actionIcon} />,
-      title: 'Sage AI',
-      href: '/sage',
+      title: 'Sage',
+      icon: <MessageSquare className={styles.navIcon} />,
+      href: '/sage'
     }
   ];
+  
+
   
   const geminiEnabled = !!process.env.NEXT_PUBLIC_GEMINI_API_KEY;
 
@@ -146,10 +152,10 @@ const Gmail: React.FC = () => {
 
   // 認証成功後に自動でメールを取得
   useEffect(() => {
-    if (auth.isAuthenticated && auth.accessToken) {
+    if (auth.isAuthenticated && auth.accessToken && !mailData.loading && mailData.emails.length === 0) {
       mailData.fetchEmails(auth.accessToken, fetchCount);
     }
-  }, [auth.isAuthenticated, auth.accessToken, mailData.fetchEmails, fetchCount]);
+  }, [auth.isAuthenticated, auth.accessToken, mailData, fetchCount]);
 
   // ローディング中の表示
   if (status === 'loading') {
@@ -240,6 +246,12 @@ const Gmail: React.FC = () => {
           analysisCount={analysisCount}
           onAnalysisCountChange={setAnalysisCount}
           hasEmails={mailData.emails.length > 0}
+          showMailSyncDialog={showMailSyncDialog}
+          syncGroups={syncGroups}
+          selectedSyncGroup={selectedSyncGroup}
+          onSelectedSyncGroupChange={setSelectedSyncGroup}
+          onCloseSyncDialog={() => setShowMailSyncDialog(false)}
+          onSyncToGroups={handleSyncToGroups}
         />
       )}
 
@@ -250,6 +262,43 @@ const Gmail: React.FC = () => {
           emailCount={mailData.searchQuery ? mailData.filteredEmails.length : mailData.emails.length}
           taskCount={mailData.searchQuery ? mailData.filteredTasks.length : mailData.tasks.length}
         />
+      )}
+
+      {auth.isAuthenticated && (mailData.emails.length > 0 || mailData.tasks.length > 0) && (
+        <div className={styles.controlsSection}>
+          <div className={styles.searchSection}>
+            <div className={styles.searchInputWrapper}>
+              <div className={styles.searchIcon}>
+                <Search className={styles.searchIconSvg} />
+              </div>
+              <input
+                type="text"
+                placeholder="メールとタスクを検索... (件名、送信者、内容)"
+                value={mailData.searchQuery}
+                onChange={(e) => mailData.setSearchQuery(e.target.value)}
+                className={styles.searchInput}
+              />
+              {mailData.searchQuery && (
+                <button
+                  onClick={clearSearch}
+                  className={styles.clearButton}
+                >
+                  <X className={styles.clearIcon} />
+                </button>
+              )}
+            </div>
+            {mailData.searchQuery && (
+              <div className={styles.searchResults}>
+                検索結果: メール {mailData.filteredEmails.length}件, タスク {mailData.filteredTasks.length}件
+                {activeTab === 'tasks' && (mailData.priorityFilter !== 'all' || !mailData.showCompleted) && (
+                  <span className={styles.filterApplied}>
+                    (フィルター適用中)
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
       )}
 
       {activeTab === 'emails' ? (
@@ -271,47 +320,6 @@ const Gmail: React.FC = () => {
           isScheduling={mailCalendar.isScheduling}
           onScheduleTask={handleScheduleTask}
         />
-      )}
-
-
-      {showMailSyncDialog && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 w-full max-w-md">
-            <h3 className="text-lg font-semibold mb-4">グループにメールを同期</h3>
-            <div className="mb-4">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                同期先グループを選択
-              </label>
-              <select
-                value={selectedSyncGroup}
-                onChange={(e) => setSelectedSyncGroup(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="">グループを選択してください</option>
-                {syncGroups.map((group) => (
-                  <option key={group.id} value={group.id}>
-                    {group.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="flex gap-2 justify-end">
-              <button
-                onClick={() => setShowMailSyncDialog(false)}
-                className="px-4 py-2 text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50"
-              >
-                キャンセル
-              </button>
-              <button
-                onClick={handleSyncToGroups}
-                disabled={!selectedSyncGroup}
-                className="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 disabled:opacity-50"
-              >
-                同期実行
-              </button>
-            </div>
-          </div>
-        </div>
       )}
     </div>
   );

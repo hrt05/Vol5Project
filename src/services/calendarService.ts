@@ -240,8 +240,7 @@ export class CalendarService {
    */
   async batchScheduleTasks(tasks: TaskData[]): Promise<TaskData[]> {
     const schedulableTasks = tasks.filter(task => 
-      !task.isScheduled && 
-      (task.deadline?.hasDeadline || task.priority.level === 'high')
+      !task.isScheduled
     );
 
     const updatedTasks = [...tasks];

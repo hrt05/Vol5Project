@@ -288,7 +288,7 @@ export const useMailData = (): UseMailDataReturn => {
     } finally {
       setLoading(false);
     }
-  }, [geminiEnabled, geminiService, extractTasks]);
+  }, [geminiEnabled, extractTasks]);
 
   // 手動AI分析実行
   const analyzeEmails = useCallback(async (count: number = 10): Promise<void> => {
@@ -317,7 +317,7 @@ export const useMailData = (): UseMailDataReturn => {
       setTasks(extractedTasks);
       
       const deadlineCount = extractedTasks.filter(task => task.deadline?.hasDeadline).length;
-      setError(`✅ AI分析が完了しました！ (${validCount}件分析, タスク: ${extractedTasks.length}件, 期限付き: ${deadlineCount}件)`);
+      setError(`✅ AI分析が完了しました！ (タスク: ${extractedTasks.length}件, 期限付き: ${deadlineCount}件) ダッシュボードに反映されました。`);
     } catch (geminiError) {
       console.error('AI分析エラー:', geminiError);
       setError('AI分析に失敗しました。もう一度お試しください。');

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { MessageSquare } from 'lucide-react';
 import MessageList from './MessageList';
 import MessageInput from './MessageInput';
@@ -64,7 +64,7 @@ export default function ChatContainer({ groupId, groupName }: ChatContainerProps
   };
 
   // チャットデータを初回取得
-  const fetchChatData = async () => {
+  const fetchChatData = useCallback(async () => {
     try {
       const response = await fetch(`/api/groups/${groupId}/chat`);
       if (!response.ok) {
@@ -84,10 +84,10 @@ export default function ChatContainer({ groupId, groupName }: ChatContainerProps
     } finally {
       setLoading(false);
     }
-  };
+  }, [groupId]);
 
   // 新しいメッセージをポーリングで取得
-  const pollNewMessages = async () => {
+  const pollNewMessages = useCallback(async () => {
     if (!lastMessageTime) return;
 
     try {
@@ -98,7 +98,16 @@ export default function ChatContainer({ groupId, groupName }: ChatContainerProps
       if (response.ok) {
         const data = await response.json();
         if (data.messages && data.messages.length > 0) {
-          setMessages(prev => [...prev, ...data.messages]);
+          setMessages(prev => {
+            // 重複を防ぐために既存のメッセージIDをセットに保存
+            const existingIds = new Set(prev.map(msg => msg.id));
+            const newMessages = data.messages.filter((msg: ChatMessage) => !existingIds.has(msg.id));
+            
+            if (newMessages.length > 0) {
+              return [...prev, ...newMessages];
+            }
+            return prev;
+          });
           setLastMessageTime(data.messages[data.messages.length - 1].createdAt);
           
           // 新しいメッセージがあったらスクロール
@@ -108,7 +117,7 @@ export default function ChatContainer({ groupId, groupName }: ChatContainerProps
     } catch (error) {
       console.error('Polling error:', error);
     }
-  };
+  }, [groupId, lastMessageTime]);
 
   // メッセージ送信
   const sendMessage = async (content: string, messageType: string = 'text', metadata?: Record<string, unknown>) => {
@@ -133,7 +142,14 @@ export default function ChatContainer({ groupId, groupName }: ChatContainerProps
       }
 
       const data = await response.json();
-      setMessages(prev => [...prev, data.message]);
+      setMessages(prev => {
+        // 重複チェック
+        const existingIds = new Set(prev.map(msg => msg.id));
+        if (!existingIds.has(data.message.id)) {
+          return [...prev, data.message];
+        }
+        return prev;
+      });
       setLastMessageTime(data.message.createdAt);
       
       // 送信後スクロール
@@ -178,7 +194,14 @@ export default function ChatContainer({ groupId, groupName }: ChatContainerProps
       }
 
       const userMessageData = await userMessageResponse.json();
-      setMessages(prev => [...prev, userMessageData.message]);
+      setMessages(prev => {
+        // 重複チェック
+        const existingIds = new Set(prev.map(msg => msg.id));
+        if (!existingIds.has(userMessageData.message.id)) {
+          return [...prev, userMessageData.message];
+        }
+        return prev;
+      });
       setLastMessageTime(userMessageData.message.createdAt);
       setTimeout(() => scrollToBottom(), 100);
 
@@ -259,7 +282,14 @@ export default function ChatContainer({ groupId, groupName }: ChatContainerProps
       console.log('message.user.id:', sageMessageData.message?.user?.id);
       console.log('============================');
       
-      setMessages(prev => [...prev, sageMessageData.message]);
+      setMessages(prev => {
+        // 重複チェック
+        const existingIds = new Set(prev.map(msg => msg.id));
+        if (!existingIds.has(sageMessageData.message.id)) {
+          return [...prev, sageMessageData.message];
+        }
+        return prev;
+      });
       setLastMessageTime(sageMessageData.message.createdAt);
       setTimeout(() => scrollToBottom(), 100);
 
@@ -282,7 +312,14 @@ export default function ChatContainer({ groupId, groupName }: ChatContainerProps
         reactions: []
       };
       
-      setMessages(prev => [...prev, errorMessage]);
+      setMessages(prev => {
+        // 重複チェック
+        const existingIds = new Set(prev.map(msg => msg.id));
+        if (!existingIds.has(errorMessage.id)) {
+          return [...prev, errorMessage];
+        }
+        return prev;
+      });
       setError('AI機能でエラーが発生しました');
     } finally {
       setSagePending(false);
@@ -401,7 +438,7 @@ export default function ChatContainer({ groupId, groupName }: ChatContainerProps
         clearInterval(pollingIntervalRef.current);
       }
     };
-  }, [groupId]);
+  }, [groupId, fetchChatData, pollNewMessages]);
 
   // 初回メッセージ表示時にスクロール
   useEffect(() => {

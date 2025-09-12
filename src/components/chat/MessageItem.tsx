@@ -2,11 +2,13 @@
 
 import { useState, useRef, useEffect, type ReactElement } from 'react';
 import { useSession } from 'next-auth/react';
+import Image from 'next/image';
 import EmojiReactions from './EmojiReactions';
 import ScheduleProposalCard from './ScheduleProposalCard';
 import VoiceMessagePlayer from './VoiceMessagePlayer';
 import type { ScheduleProposal } from '@/services/sageService';
 import { formatJSTTime } from '@/lib/timezone';
+import styles from './ChatContainer.module.css';
 
 interface ChatMessage {
   id: string;
@@ -127,36 +129,38 @@ export default function MessageItem({
 
   return (
     <div 
-      className={`group relative ${isConsecutive ? 'mt-1' : 'mt-4'}`}
+      className={`${styles.messageItem} ${isConsecutive ? styles.consecutive : styles.notConsecutive}`}
       onMouseEnter={() => setShowActions(true)}
       onMouseLeave={() => setShowActions(false)}
     >
-      <div className="flex items-start space-x-3">
+      <div className={`${styles.messageContainer} ${isCurrentUser ? styles.currentUser : ''}`}>
         {/* アバター */}
-        <div className={`flex-shrink-0 ${isConsecutive ? 'invisible' : ''}`}>
+        <div className={`${styles.messageAvatar} ${isConsecutive ? styles.consecutive : ''} ${
+          isSageMessage ? styles.sageUser : isCurrentUser ? styles.currentUserAvatar : styles.regularUser
+        }`}>
           {message.user.image ? (
-            <div
-              className="w-8 h-8 rounded-full bg-cover bg-center"
-              style={{ backgroundImage: `url(${message.user.image})` }}
-              title={message.user.name}
+            <Image
+              src={message.user.image}
+              alt={message.user.name}
+              width={32}
+              height={32}
+              className={styles.avatarImage}
             />
           ) : (
-            <div className="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center text-white text-sm font-medium">
-              {message.user.name.charAt(0).toUpperCase()}
-            </div>
+            message.user.name.charAt(0).toUpperCase()
           )}
         </div>
 
-        <div className="flex-1 min-w-0">
+        <div className={`${styles.messageContent} ${isCurrentUser ? styles.currentUser : ''}`}>
           {!isConsecutive && (
-            <div className="flex items-baseline space-x-2 mb-1">
-              <span className="text-sm font-medium text-gray-900">
+            <div className={`${styles.messageHeader} ${isCurrentUser ? styles.currentUser : ''}`}>
+              <span className={`${styles.userName} ${isSageMessage ? styles.sageUser : ''}`}>
                 {message.user.name}
               </span>
-              <span className="text-xs text-gray-500">
+              <span className={styles.messageTime}>
                 {formatTime(message.createdAt)}
                 {message.isEdited && (
-                  <span className="ml-1 text-gray-400">(編集済み)</span>
+                  <span className={styles.editedLabel}>(編集済み)</span>
                 )}
               </span>
             </div>
@@ -164,20 +168,20 @@ export default function MessageItem({
 
           <div className="relative">
             {isEditing ? (
-              <div className="space-y-2">
+              <div className={styles.editContainer}>
                 <textarea
                   ref={editTextareaRef}
                   value={editContent}
                   onChange={(e) => setEditContent(e.target.value)}
                   onKeyDown={handleKeyDown}
-                  className="w-full min-h-[60px] p-2 border border-gray-300 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className={styles.editTextarea}
                   maxLength={2000}
                 />
-                <div className="flex space-x-2">
+                <div className={styles.editActions}>
                   <button
                     onClick={handleSave}
                     disabled={!editContent.trim()}
-                    className="px-3 py-1 bg-blue-600 text-white text-sm rounded hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className={`${styles.editButton} ${styles.save}`}
                   >
                     保存
                   </button>
@@ -186,16 +190,18 @@ export default function MessageItem({
                       setEditContent(message.content);
                       onEditCancel();
                     }}
-                    className="px-3 py-1 bg-gray-500 text-white text-sm rounded hover:bg-gray-600"
+                    className={`${styles.editButton} ${styles.cancel}`}
                   >
                     キャンセル
                   </button>
                 </div>
               </div>
             ) : (
-              <div className="bg-gray-50 rounded-lg px-3 py-2 text-sm text-gray-900">
+              <div className={`${styles.messageBubble} ${
+                isSageMessage ? styles.sageUser : isCurrentUser ? styles.currentUser : styles.regularUser
+              }`}>
                 {message.content.split('\n').map((line, index) => (
-                  <span key={index}>
+                  <span key={`${message.id}-line-${index}`}>
                     {line}
                     {index < message.content.split('\n').length - 1 && <br />}
                   </span>
@@ -204,24 +210,24 @@ export default function MessageItem({
             )}
 
             {!isEditing && showActions && (
-              <div className="absolute top-0 right-0 -mt-2 -mr-2 flex space-x-1 bg-white border border-gray-200 rounded-lg shadow-sm">
+              <div className={styles.messageActions}>
                 <button
                   onClick={() => onToggleReaction('👍')}
-                  className="p-1 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded text-sm"
+                  className={styles.actionButton}
                   title="いいね"
                 >
                   👍
                 </button>
                 <button
                   onClick={() => onToggleReaction('❤️')}
-                  className="p-1 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded text-sm"
+                  className={styles.actionButton}
                   title="ハート"
                 >
                   ❤️
                 </button>
                 <button
                   onClick={() => onToggleReaction('😄')}
-                  className="p-1 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded text-sm"
+                  className={styles.actionButton}
                   title="笑顔"
                 >
                   😄
@@ -232,7 +238,7 @@ export default function MessageItem({
                     {canEdit && (
                       <button
                         onClick={onEditStart}
-                        className="p-1 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded text-xs"
+                        className={styles.actionButton}
                         title="編集"
                       >
                         ✏️
@@ -240,7 +246,7 @@ export default function MessageItem({
                     )}
                     <button
                       onClick={onDelete}
-                      className="p-1 text-gray-500 hover:text-red-600 hover:bg-gray-100 rounded text-xs"
+                      className={`${styles.actionButton} ${styles.delete}`}
                       title="削除"
                     >
                       🗑️
@@ -253,7 +259,7 @@ export default function MessageItem({
 
           {/* 音声プレイヤー - Sageメッセージで音声URLがある場合 */}
           {isSageMessage && message.voiceUrl && (
-            <div className="mt-3">
+            <div className={`${styles.voicePlayer} ${isCurrentUser ? styles.currentUser : ''}`}>
               <VoiceMessagePlayer
                 voiceUrl={message.voiceUrl}
                 voiceContent={message.voiceContent}
@@ -267,7 +273,7 @@ export default function MessageItem({
            'proposals' in message.metadata &&
            Array.isArray(message.metadata.proposals) && 
            groupId ? (
-            <div className="mt-3 space-y-2">
+            <div className={`${styles.scheduleProposals} ${isCurrentUser ? styles.currentUser : ''}`}>
               {(message.metadata.proposals as ScheduleProposal[]).map((proposal, index) => (
                 <ScheduleProposalCard
                   key={`${message.id}-proposal-${index}`}
@@ -280,7 +286,7 @@ export default function MessageItem({
           ) : null}
 
           {message.reactions.length > 0 && (
-            <div className="mt-2">
+            <div className={`${styles.reactions} ${isCurrentUser ? styles.currentUser : ''}`}>
               <EmojiReactions
                 reactions={message.reactions}
                 onToggleReaction={onToggleReaction}

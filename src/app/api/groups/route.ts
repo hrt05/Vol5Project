@@ -114,11 +114,54 @@ export async function POST(request: NextRequest) {
             }
           });
           
-          inviteResults.push({
-            email: email.trim(),
-            token: invite.token,
-            status: 'invited'
-          });
+          // 招待メール送信を試行（Gmail API優先）
+          try {
+            // まずGmail APIでの送信を試行
+            const gmailResponse = await fetch(`${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/mail/send-invite-gmail`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Cookie': request.headers.get('cookie') || ''
+              },
+              body: JSON.stringify({
+                email: email.trim(),
+                groupName: name,
+                groupDescription: description,
+                inviterName: user.name || user.email,
+                inviteToken: invite.token
+              })
+            });
+
+            if (gmailResponse.ok) {
+              const gmailData = await gmailResponse.json();
+              inviteResults.push({
+                email: email.trim(),
+                token: invite.token,
+                status: 'invited',
+                mailSent: true,
+                mailMethod: 'gmail',
+                messageId: gmailData.messageId
+              });
+            } else {
+              console.log('Gmail API送信失敗');
+              inviteResults.push({
+                email: email.trim(),
+                token: invite.token,
+                status: 'invited',
+                mailSent: false,
+                mailError: 'メール送信に失敗しましたが、招待は作成されました'
+              });
+            }
+          } catch (mailError) {
+            console.error('Mail send error:', mailError);
+            inviteResults.push({
+              email: email.trim(),
+              token: invite.token,
+              status: 'invited',
+              mailSent: false,
+              mailError: 'メール送信に失敗しましたが、招待は作成されました'
+            });
+          }
         } catch {
           inviteResults.push({
             email: email.trim(),

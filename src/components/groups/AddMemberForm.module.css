@@ -11,7 +11,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: var(--z-modal-standard);
+  z-index: var(--z-index-modal);
   animation: fadeIn 0.3s ease-out;
   padding: var(--space-lg);
   overflow-y: auto;

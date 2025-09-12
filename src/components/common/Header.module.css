@@ -1,0 +1,280 @@
+/* ヘッダー */
+.header {
+  background: #ffffff;
+  border-bottom: 1px solid #e0e0e0;
+  padding: 2rem 2rem 1.5rem;
+  position: sticky;
+  top: 0;
+}
+
+.headerContent {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* 戻るボタン */
+.backButton {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: none;
+  border: none;
+  color: #666666;
+  font-size: 0.875rem;
+  cursor: pointer;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  transition: all 0.2s ease;
+}
+
+.backButton:hover {
+  background: #f5f5f5;
+  color: #333333;
+}
+
+/* ユーザー情報 */
+.userInfo {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #f5f5f5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid #e0e0e0;
+}
+
+.avatarImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.avatarIcon {
+  width: 24px;
+  height: 24px;
+  color: #999999;
+}
+
+.userText {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.welcomeText {
+  font-size: 1.5rem;
+  font-weight: 300;
+  color: #333333;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+.userName {
+  font-size: 0.875rem;
+  color: #666666;
+  margin: 0;
+  font-weight: 400;
+}
+
+/* 設定ボタン */
+.settingsButton {
+  background: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 0.75rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.settingsButton:hover {
+  background: #f8f8f8;
+  border-color: #cccccc;
+}
+
+.settingsIcon {
+  width: 18px;
+  height: 18px;
+  color: #666666;
+}
+
+/* モーダル */
+.modalOverlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.2s ease;
+}
+
+.modalOverlay.visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+.modal {
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 2rem;
+  max-width: 400px;
+  width: calc(100% - 2rem);
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  border: 1px solid #e0e0e0;
+  transform: scale(0.9);
+  transition: transform 0.2s ease;
+}
+
+.modalOverlay.visible .modal {
+  transform: scale(1);
+}
+
+.modalHeader {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.modalIcon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #f5f5f5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e0e0e0;
+  overflow: hidden;
+}
+
+.modalIcon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.modalIcon svg {
+  width: 24px;
+  height: 24px;
+  color: #666666;
+}
+
+.modalUserInfo h3 {
+  font-size: 1.125rem;
+  font-weight: 500;
+  color: #000000;
+  margin: 0 0 0.25rem 0;
+}
+
+.modalUserInfo p {
+  font-size: 0.875rem;
+  color: #666666;
+  margin: 0;
+}
+
+/* 設定メニュー */
+.modalMenu {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  background: none;
+  border: none;
+  padding: 0.75rem;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 0.875rem;
+  text-align: left;
+  width: 100%;
+}
+
+.menuItem:hover {
+  background: #f8f8f8;
+}
+
+.menuIcon {
+  width: 16px;
+  height: 16px;
+  color: #666666;
+}
+
+.menuDivider {
+  height: 1px;
+  background: #e0e0e0;
+  margin: 0.5rem 0;
+}
+
+.logoutItem {
+  color: #dc2626;
+}
+
+.logoutItem .menuIcon {
+  color: #dc2626;
+}
+
+.logoutItem:hover {
+  background: #fef2f2;
+}
+
+/* スピナー */
+.spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid #f0f0f0;
+  border-top: 2px solid #dc2626;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin-right: 0.5rem;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* レスポンシブ対応 */
+@media (max-width: 768px) {
+  .header {
+    padding: 1rem 1rem 0.75rem;
+  }
+  
+  .welcomeText {
+    font-size: 1.25rem;
+  }
+  
+  .modal {
+    margin: 1rem;
+    padding: 1.5rem;
+  }
+  
+  .menuItem {
+    padding: 1rem 0.75rem;
+  }
+}

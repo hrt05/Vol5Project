@@ -185,7 +185,7 @@ async function createCalendarEventsForParticipants(
           where: { id: { in: participantIds } },
           select: { email: true }
         });
-        attendeesEmails = participants.map(p => p.email).filter((email): email is string => email !== null);
+        attendeesEmails = participants.map((p: any) => p.email).filter((email: any): email is string => email !== null);
       }
 
       // Google Calendarイベントデータを準備

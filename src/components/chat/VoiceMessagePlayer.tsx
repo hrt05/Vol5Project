@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { Play, Pause, Volume2, VolumeX } from 'lucide-react';
 import styles from './VoiceMessagePlayer.module.css';
 
@@ -29,6 +29,24 @@ export default function VoiceMessagePlayer({
   
   // Voice player initialization
   console.log('🔊 [VoiceMessagePlayer] Initialized with URL:', voiceUrl);
+
+  const handlePlayClick = useCallback(async () => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    try {
+      if (isPlaying) {
+        audio.pause();
+      } else {
+        setIsLoading(true);
+        await audio.play();
+      }
+    } catch (error) {
+      console.error('Play error:', error);
+      setError('音声の再生に失敗しました');
+      setIsLoading(false);
+    }
+  }, [isPlaying]);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -95,25 +113,7 @@ export default function VoiceMessagePlayer({
       audio.removeEventListener('loadstart', handleLoadStart);
       audio.removeEventListener('canplay', handleCanPlay);
     };
-  }, [voiceUrl, autoPlay, isPlaying]);
-
-  const handlePlayClick = async () => {
-    const audio = audioRef.current;
-    if (!audio) return;
-
-    try {
-      if (isPlaying) {
-        audio.pause();
-      } else {
-        setIsLoading(true);
-        await audio.play();
-      }
-    } catch (error) {
-      console.error('Play error:', error);
-      setError('音声の再生に失敗しました');
-      setIsLoading(false);
-    }
-  };
+  }, [voiceUrl, autoPlay, isPlaying, handlePlayClick]);
 
   const handleProgressClick = (e: React.MouseEvent<HTMLDivElement>) => {
     const audio = audioRef.current;

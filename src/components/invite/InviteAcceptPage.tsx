@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { useSession } from 'next-auth/react';
+import { useSession, signIn } from 'next-auth/react';
 import { Users, CheckCircle, AlertCircle } from 'lucide-react';
 import styles from './InviteAcceptPage.module.css';
 
@@ -105,6 +105,12 @@ const InviteAcceptPage: React.FC<InviteAcceptPageProps> = ({ token }) => {
             <p className={styles.authMessage}>
               グループ招待を承認するには、まずログインしてください。
             </p>
+            <button
+              onClick={() => signIn('google', { callbackUrl: `/invite/${token}` })}
+              className={styles.loginButton}
+            >
+              Googleでログイン
+            </button>
           </div>
         </div>
       </div>
