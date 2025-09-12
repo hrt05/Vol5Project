@@ -13,11 +13,15 @@ export interface UseMailAuthReturn {
 export const useMailAuth = (onError?: (error: string) => void): UseMailAuthReturn => {
   const { data: session } = useSession();
   
-  const isAuthenticated = !!(session?.accessToken && session.accessToken !== null);
+  // Google認証またはApple認証のどちらかがあれば認証済みとみなす
+  const hasGoogleAuth = !!(session?.accessToken && session.accessToken !== null);
+  const hasAppleAuth = !!((session as any)?.appleCalDavEmail && (session as any)?.appleCalDavPassword);
+  const isAuthenticated = hasGoogleAuth || hasAppleAuth;
   const accessToken = session?.accessToken || '';
   
   console.log('useMailAuth - session:', !!session);
-  console.log('useMailAuth - accessToken:', accessToken ? 'あり' : 'なし');
+  console.log('useMailAuth - hasGoogleAuth:', hasGoogleAuth);
+  console.log('useMailAuth - hasAppleAuth:', hasAppleAuth);
   console.log('useMailAuth - isAuthenticated:', isAuthenticated);
 
   const setError = useCallback((error: string) => {

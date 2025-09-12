@@ -206,109 +206,76 @@ export const useMailData = (): UseMailDataReturn => {
     return highlightedText;
   }, []);
 
-  // メール取得
+  // 統合メール取得（Gmail + iCloud）
   const fetchEmails = useCallback(async (accessToken: string, count: number = 10): Promise<void> => {
     setLoading(true);
     setError('');
     
     try {
-      // 1か月前の日付を計算
-      const oneMonthAgo = new Date();
-      oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
-      const afterDate = oneMonthAgo.toISOString().split('T')[0]; // YYYY-MM-DD形式
-      
       // 件数を5-50の範囲に制限
       const validCount = Math.max(5, Math.min(50, count));
       
-      // 1か月前以降のメールを取得（調節可能な件数で）
-      const listResponse = await fetch(`https://www.googleapis.com/gmail/v1/users/me/messages?maxResults=${validCount}&q=in:inbox after:${afterDate}`, {
-        headers: { 'Authorization': `Bearer ${accessToken}` }
-      });
+      console.log('🔄 統合メール取得開始...');
       
-      if (!listResponse.ok) {
-        const errorText = await listResponse.text();
-        throw new Error(`メッセージリストの取得に失敗 (${listResponse.status}): ${errorText}`);
+      // 統合メールAPIを呼び出し
+      const response = await fetch(`/api/mail/unified?maxCount=${validCount}`);
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(`統合メール取得に失敗 (${response.status}): ${errorData.error || errorData.details || 'Unknown error'}`);
       }
       
-      const listData = await listResponse.json();
-      const messages = listData.messages || [];
+      const data = await response.json();
+      console.log(`✅ 統合メール取得成功: ${data.totalCount} 件`);
+      console.log('プロバイダー別:', data.sources);
 
-      if (messages.length === 0) {
+      if (!data.emails || data.emails.length === 0) {
         setEmails([]);
         setError('メールボックスにメッセージがありません');
         setLoading(false);
         return;
       }
 
-      const emailPromises = messages.map(async (message: { id: string }) => {
-        try {
-          const detailResponse = await fetch(`https://www.googleapis.com/gmail/v1/users/me/messages/${message.id}?format=full`, {
-            headers: { 'Authorization': `Bearer ${accessToken}` }
-          });
-          if (!detailResponse.ok) return null;
-          
-          const detail = await detailResponse.json();
-          
-          const getHeaderValue = (headers: Array<{ name: string; value: string }>, name: string): string | null => {
-            const header = headers.find(h => 
-              h.name && h.name.toLowerCase() === name.toLowerCase()
-            );
-            return header ? header.value : null;
-          };
-          
-          const headers = detail.payload.headers || [];
-          
-          const subject = getHeaderValue(headers, 'Subject') || '件名なし';
-          let from = getHeaderValue(headers, 'From') || '送信者不明';
-          const date = getHeaderValue(headers, 'Date') || '';
-          
-          if (from && from.includes('<')) {
-            const nameMatch = from.match(/^(.*?)\s*<.*>$/);
-            if (nameMatch) {
-              from = nameMatch[1].replace(/['"]/g, '').trim() || from;
+      // メールデータを統一形式に変換
+      const convertedEmails = data.emails.map((email: any) => {
+        let formattedDate = '日時不明';
+        if (email.date) {
+          try {
+            const parsedDate = new Date(email.date);
+            if (!isNaN(parsedDate.getTime())) {
+              formattedDate = parsedDate.toLocaleString('ja-JP', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit'
+              });
             }
+          } catch (dateErr) {
+            console.error('日付パースエラー:', dateErr);
           }
-          
-          let formattedDate = '日時不明';
-          if (date) {
-            try {
-              const parsedDate = new Date(date);
-              if (!isNaN(parsedDate.getTime())) {
-                formattedDate = parsedDate.toLocaleString('ja-JP', {
-                  year: 'numeric',
-                  month: '2-digit',
-                  day: '2-digit',
-                  hour: '2-digit',
-                  minute: '2-digit'
-                });
-              }
-            } catch (dateErr) {
-              console.error('日付パースエラー:', dateErr);
-            }
-          }
-
-          return {
-            id: detail.id,
-            subject: subject,
-            from: from,
-            date: formattedDate,
-            snippet: detail.snippet || '内容のプレビューがありません',
-            rawHeaders: headers
-          };
-        } catch (err) {
-          console.error(`メッセージ詳細取得エラー (id: ${message.id}):`, err);
-          return null;
         }
+
+        return {
+          id: email.id,
+          subject: email.subject || '件名なし',
+          from: email.fromName || email.from || '送信者不明',
+          date: formattedDate,
+          snippet: email.snippet || '内容のプレビューがありません',
+          source: email.source || 'unknown', // 'gmail' または 'icloud'
+          bodyText: email.bodyText || '', // iCloudメール用
+          bodyHtml: email.bodyHtml || '', // iCloudメール用
+          rawHeaders: email.rawHeaders || []
+        };
       });
-      
-      const resolvedEmails = (await Promise.all(emailPromises)).filter(Boolean) as EmailData[];
-      setEmails(resolvedEmails);
+
+      setEmails(convertedEmails);
       
       // メール取得完了（AI分析は手動実行に変更）
-      setError(`✅ ${resolvedEmails.length}件のメールを取得しました！`);
+      setError(`✅ ${convertedEmails.length}件のメールを取得しました！`);
       
       // タスクを抽出（未分析の状態で基本的なタスクを抽出）
-      const extractedTasks = extractTasks(resolvedEmails);
+      const extractedTasks = extractTasks(convertedEmails);
       setTasks(extractedTasks);
       setError(prev => prev + ` (タスク: ${extractedTasks.length}件)`);
       

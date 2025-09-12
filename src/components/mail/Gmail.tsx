@@ -26,13 +26,25 @@ const Gmail: React.FC = () => {
   const [selectedSyncGroup, setSelectedSyncGroup] = useState<string>('');
   const [analysisCount, setAnalysisCount] = useState<number>(10);
   const [fetchCount, setFetchCount] = useState<number>(10);
+
+  // プロバイダー判定
+  const provider = (session as any)?.provider;
+  const isAppleAuth = provider === 'apple-caldav';
+  const mailProviderName = isAppleAuth ? 'iCloud Mail' : 'Gmail';
   
   // 認証チェック
   useEffect(() => {
     if (status === 'unauthenticated') {
       router.push('/?error=authentication_required');
-    } else if (status === 'authenticated' && session && !session.accessToken) {
-      router.push('/?error=token_expired');
+    } else if (status === 'authenticated' && session) {
+      // Google認証の場合はaccessTokenをチェック
+      // Apple認証の場合はApple CalDAV認証情報をチェック
+      const hasGoogleAccess = session.accessToken;
+      const hasAppleAccess = (session as any).appleCalDavEmail && (session as any).appleCalDavPassword;
+      
+      if (!hasGoogleAccess && !hasAppleAccess) {
+        router.push('/?error=token_expired');
+      }
     }
   }, [status, router, session]);
   
@@ -161,7 +173,7 @@ const Gmail: React.FC = () => {
           <div className={styles.headerTitle}>
             <Mail className={styles.titleIcon} />
             <div>
-              <h1 className={styles.title}>Gmail</h1>
+              <h1 className={styles.title}>{mailProviderName}</h1>
               <p className={styles.subtitle}>メール確認とAI分析</p>
             </div>
           </div>
@@ -172,7 +184,7 @@ const Gmail: React.FC = () => {
       <div className={styles.navigationBar}>
         <div className={styles.activeNavItem}>
           <Mail className={styles.navIcon} />
-          <span className={styles.navText}>Gmail</span>
+          <span className={styles.navText}>{mailProviderName}</span>
         </div>
         {quickActions.map((action, index) => (
           <button

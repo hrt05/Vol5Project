@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { PrismaClient } from '@prisma/client';
 import { google } from 'googleapis';
+import { ICloudMailService } from '@/services/icloud-mail';
 
 const prisma = new PrismaClient();
 
@@ -13,22 +14,50 @@ export async function GET() {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // アカウント情報を取得
-    const account = await prisma.account.findFirst({
-      where: {
-        user: { email: session.user.email },
-        provider: 'google'
-      }
+    console.log('Dashboard emails API: セッション確認完了', {
+      provider: (session as any).provider,
+      userEmail: session.user.email,
+      hasAppleEmail: !!(session as any).appleCalDavEmail,
+      hasApplePassword: !!(session as any).appleCalDavPassword
     });
 
-    if (!account?.access_token) {
-      return NextResponse.json({ 
-        error: 'No Google account linked',
-        emails: [],
-        needsAuth: true 
-      }, { status: 200 });
-    }
+    const provider = (session as any).provider;
 
+    // プロバイダーに応じて処理を分岐
+    if (provider === 'apple-caldav') {
+      return await handleICloudEmails(session);
+    } else {
+      return await handleGmailEmails(session);
+    }
+  } catch (error) {
+    console.error('Dashboard emails fetch error:', error);
+    return NextResponse.json({ 
+      error: 'Internal server error',
+      emails: [],
+      count: 0
+    }, { status: 500 });
+  }
+}
+
+// Gmail処理の関数化
+async function handleGmailEmails(session: any) {
+  // アカウント情報を取得
+  const account = await prisma.account.findFirst({
+    where: {
+      user: { email: session.user.email },
+      provider: 'google'
+    }
+  });
+
+  if (!account?.access_token) {
+    return NextResponse.json({ 
+      error: 'No Google account linked',
+      emails: [],
+      needsAuth: true 
+    }, { status: 200 });
+  }
+
+  try {
     // Gmail APIクライアントを設定
     const oauth2Client = new google.auth.OAuth2(
       process.env.GOOGLE_CLIENT_ID,
@@ -113,7 +142,7 @@ export async function GET() {
     });
 
   } catch (error) {
-    console.error('Dashboard emails fetch error:', error);
+    console.error('Gmail fetch error:', error);
     
     // アクセストークンの期限切れの場合
     if (error instanceof Error && error.message.includes('invalid_grant')) {
@@ -126,6 +155,100 @@ export async function GET() {
 
     return NextResponse.json({ 
       error: 'Internal server error',
+      emails: [],
+      count: 0
+    }, { status: 500 });
+  }
+}
+
+// iCloudメール処理の新しい関数
+async function handleICloudEmails(session: any) {
+  try {
+    console.log('Dashboard emails API: iCloudメール処理開始');
+
+    // Apple認証情報を取得
+    let appleEmail = (session as any).appleCalDavEmail;
+    let applePassword = (session as any).appleCalDavPassword;
+    
+    // セッションに直接存在しない場合、データベースから取得を試行
+    if (!appleEmail || !applePassword) {
+      const userData = await prisma.user.findUnique({
+        where: { email: session.user?.email! },
+        include: { accounts: true }
+      });
+      
+      const appleAccount = userData?.accounts?.find(acc => acc.provider === 'apple-caldav');
+      if (appleAccount && userData) {
+        appleEmail = userData.appleCalDavEmail || session.user?.email;
+        applePassword = userData.appleCalDavPassword || appleAccount.access_token;
+      }
+    }
+
+    if (!appleEmail || !applePassword) {
+      console.log('Dashboard emails API: Apple認証情報が不足');
+      return NextResponse.json({ 
+        error: 'Apple email credentials not found',
+        emails: [],
+        needsAuth: true 
+      }, { status: 200 });
+    }
+
+    console.log('Dashboard emails API: iCloudメールサービス初期化', {
+      email: appleEmail,
+      hasPassword: !!applePassword
+    });
+
+    // iCloudメールサービスを初期化
+    const icloudMailService = new ICloudMailService(appleEmail, applePassword);
+
+    // 最新のメールを取得
+    const icloudEmails = await icloudMailService.getRecentEmails(10);
+    
+    console.log('Dashboard emails API: iCloudメール取得完了', {
+      count: icloudEmails.length
+    });
+
+    // Gmail APIと同じフォーマットに変換
+    const emails = icloudEmails.map(email => {
+      // 差出人の名前とメールアドレスを分離
+      const fromMatch = email.from.match(/^(.*?)\s*<(.+)>$/) || email.from.match(/^(.+)$/);
+      const fromName = fromMatch?.[1]?.replace(/"/g, '').trim() || 'Unknown';
+      const fromEmail = fromMatch?.[2] || fromMatch?.[1] || '';
+
+      // 優先度を判定（簡易版）
+      let priority: 'high' | 'medium' | 'low' = 'low';
+      const urgentKeywords = ['urgent', '緊急', '急ぎ', '至急', 'asap', '重要'];
+      const mediumKeywords = ['important', '重要', '確認', 'review', 'meeting'];
+      
+      const content = (email.subject + ' ' + email.snippet).toLowerCase();
+      if (urgentKeywords.some(keyword => content.includes(keyword))) {
+        priority = 'high';
+      } else if (mediumKeywords.some(keyword => content.includes(keyword))) {
+        priority = 'medium';
+      }
+
+      return {
+        id: email.id,
+        subject: email.subject,
+        fromName,
+        fromEmail,
+        snippet: email.snippet,
+        receivedAt: email.date.toISOString(),
+        priority
+      };
+    });
+
+    return NextResponse.json({
+      emails,
+      count: emails.length
+    });
+
+  } catch (error) {
+    console.error('iCloud emails fetch error:', error);
+    
+    return NextResponse.json({ 
+      error: 'Failed to fetch iCloud emails',
+      details: error instanceof Error ? error.message : String(error),
       emails: [],
       count: 0
     }, { status: 500 });
