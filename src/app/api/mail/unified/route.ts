@@ -48,6 +48,12 @@ export async function GET(request: NextRequest) {
       } catch (error) {
         console.error('❌ Gmail取得エラー:', error);
       }
+    } else {
+      console.log('⚠️ Gmail取得スキップ:', {
+        reason: !googleAccount ? 'Googleアカウントなし' : 'アクセストークンなし',
+        hasGoogleAccount: !!googleAccount,
+        hasAccessToken: !!(session as any).accessToken
+      });
     }
 
     // iCloudメール取得

@@ -51,7 +51,29 @@ export default function UserProfile({ session }: UserProfileProps) {
           🧙‍♂️ 賢者
         </a>
       </div>
-      <button onClick={() => signOut()} className={styles.logoutButton}>
+      <button onClick={() => {
+        // ローカルストレージとセッションストレージをクリア
+        localStorage.clear();
+        sessionStorage.clear();
+        
+        // タスク関連のキャッシュをクリア
+        const keysToRemove = [
+          'completedTasks',
+          'scheduledTasks',
+          'userPreferences',
+          'dashboardData',
+          'mailData',
+          'calendarData'
+        ];
+        
+        keysToRemove.forEach(key => {
+          localStorage.removeItem(key);
+          sessionStorage.removeItem(key);
+        });
+        
+        console.log('✅ ローカルデータをクリアしました');
+        signOut();
+      }} className={styles.logoutButton}>
         ログアウト
       </button>
     </>

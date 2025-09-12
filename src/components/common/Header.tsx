@@ -32,6 +32,27 @@ export default function Header({
   const handleLogout = async () => {
     setIsLoggingOut(true);
     try {
+      // ローカルストレージとセッションストレージをクリア
+      localStorage.clear();
+      sessionStorage.clear();
+      
+      // タスク関連のキャッシュをクリア
+      const keysToRemove = [
+        'completedTasks',
+        'scheduledTasks',
+        'userPreferences',
+        'dashboardData',
+        'mailData',
+        'calendarData'
+      ];
+      
+      keysToRemove.forEach(key => {
+        localStorage.removeItem(key);
+        sessionStorage.removeItem(key);
+      });
+      
+      console.log('✅ ローカルデータをクリアしました');
+      
       await signOut({ redirect: true, callbackUrl: '/' });
     } catch (error) {
       console.error('Logout error:', error);
