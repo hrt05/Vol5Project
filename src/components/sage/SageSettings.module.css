@@ -92,6 +92,67 @@
   line-height: 1.4;
 }
 
+/* ナビゲーションバー */
+.navigationBar {
+  display: flex;
+  background: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 12px;
+  padding: 0.5rem;
+  margin: 1.5rem auto 2rem auto;
+  gap: 0.5rem;
+  overflow-x: auto;
+  max-width: 600px;
+  width: fit-content;
+}
+
+.navButton {
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 80px;
+  flex: 1;
+}
+
+.navButton:hover {
+  background: #f8f8f8;
+  transform: translateY(-1px);
+}
+
+.navButton.active {
+  background: #3b82f6;
+  color: white;
+  box-shadow: 0 2px 4px rgba(59, 130, 246, 0.3);
+}
+
+.navIcon {
+  width: 20px;
+  height: 20px;
+  color: #333333;
+}
+
+.navButton.active .navIcon {
+  color: white;
+}
+
+.navButtonText {
+  font-size: 0.75rem;
+  color: #666666;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.navButton.active .navButtonText {
+  color: white;
+}
+
 .saveMessage {
   position: absolute;
   top: 12px;

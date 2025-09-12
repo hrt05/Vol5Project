@@ -95,7 +95,7 @@ const InviteResultModal: React.FC<InviteResultModalProps> = ({
             </button>
 
             {successInvites.map((invite, index) => (
-              <div key={index} className={styles.inviteItem}>
+              <div key={`invite-${invite.email}-${index}`} className={styles.inviteItem}>
                 <div className={styles.inviteHeader}>
                   <div className={styles.emailAddress}>
                     <Mail className={styles.emailIcon} />

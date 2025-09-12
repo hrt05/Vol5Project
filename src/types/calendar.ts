@@ -1,3 +1,5 @@
+import { LucideIcon } from 'lucide-react';
+
 export interface CalendarEvent {
   id?: string;
   summary?: string;
@@ -124,7 +126,7 @@ export interface CalendarEventResource {
 export interface SuggestionCategory {
   id: string;
   name: string;
-  icon: React.ComponentType<{ size?: number; color?: string }>;
+  icon: LucideIcon;
   color: string;
 }
 

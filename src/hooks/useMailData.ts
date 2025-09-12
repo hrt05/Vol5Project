@@ -321,7 +321,7 @@ export const useMailData = (): UseMailDataReturn => {
     } finally {
       setLoading(false);
     }
-  }, [geminiEnabled, geminiService, extractTasks]);
+  }, [geminiEnabled, extractTasks]);
 
   // 手動AI分析実行
   const analyzeEmails = useCallback(async (count: number = 10): Promise<void> => {

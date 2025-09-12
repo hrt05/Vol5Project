@@ -1,32 +1,13 @@
-'use client';
+import React from 'react';
+import InviteAcceptPage from '@/components/invite/InviteAcceptPage';
 
-import React, { useState, useEffect } from 'react';
-import { InviteAcceptPage } from '@/components/invite';
+interface PageProps {
+  params: Promise<{ token: string }>;
+}
 
-export default function InvitePage({ params }: { params: Promise<{ token: string }> }) {
-  const [token, setToken] = useState<string>('');
-
-  useEffect(() => {
-    const getToken = async () => {
-      const resolvedParams = await params;
-      setToken(resolvedParams.token);
-    };
-    getToken();
-  }, [params]);
-
-  if (!token) {
-    return (
-      <div style={{
-        minHeight: '100vh',
-        backgroundColor: 'var(--mono-surface)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center'
-      }}>
-        <div style={{ color: 'var(--mono-text-secondary)' }}>読み込み中...</div>
-      </div>
-    );
-  }
+export default async function InvitePage({ params }: PageProps) {
+  const resolvedParams = await params;
+  const token = resolvedParams.token;
 
   return <InviteAcceptPage token={token} />;
 }

@@ -3,7 +3,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
-import { Mail } from 'lucide-react';
 import Header from '@/components/common/Header';
 import NavigationBar from '@/components/common/NavigationBar';
 import styles from './Gmail.module.css';
@@ -116,10 +115,10 @@ const Gmail: React.FC = () => {
 
   // 認証成功後に自動でメールを取得
   useEffect(() => {
-    if (auth.isAuthenticated && auth.accessToken) {
+    if (auth.isAuthenticated && auth.accessToken && !mailData.loading && mailData.emails.length === 0) {
       mailData.fetchEmails(auth.accessToken, fetchCount);
     }
-  }, [auth.isAuthenticated, auth.accessToken, mailData.fetchEmails, fetchCount]);
+  }, [auth.isAuthenticated, auth.accessToken, mailData, fetchCount]);
 
   // ローディング中の表示
   if (status === 'loading') {

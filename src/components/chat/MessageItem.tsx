@@ -195,7 +195,7 @@ export default function MessageItem({
             ) : (
               <div className="bg-gray-50 rounded-lg px-3 py-2 text-sm text-gray-900">
                 {message.content.split('\n').map((line, index) => (
-                  <span key={index}>
+                  <span key={`${message.id}-line-${index}`}>
                     {line}
                     {index < message.content.split('\n').length - 1 && <br />}
                   </span>

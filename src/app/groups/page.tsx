@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
-import { MessageSquare, Plus, Users, User, Calendar } from 'lucide-react';
+import { MessageSquare, Plus, Users, User, Calendar, Mail } from 'lucide-react';
 import Header from '@/components/common/Header';
 import NavigationBar from '@/components/common/NavigationBar';
 import GroupManager from '@/components/GroupManager';
@@ -166,8 +166,8 @@ export default function GroupsPage() {
 
       {/* 統計カード */}
       <div className={styles.compactStatsGrid}>
-        {statCards.map((stat, index) => (
-          <div key={index} className={styles.compactStatCard}>
+        {statCards.map((stat) => (
+          <div key={stat.title} className={styles.compactStatCard}>
             <div className={styles.compactStatIcon}>
               {stat.icon}
             </div>
