@@ -201,7 +201,7 @@ export default function MessageItem({
                 isSageMessage ? styles.sageUser : isCurrentUser ? styles.currentUser : styles.regularUser
               }`}>
                 {message.content.split('\n').map((line, index) => (
-                  <span key={index}>
+                  <span key={`${message.id}-line-${index}`}>
                     {line}
                     {index < message.content.split('\n').length - 1 && <br />}
                   </span>

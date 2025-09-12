@@ -145,7 +145,7 @@ export async function GET(
 
     // SageContextの形式に変換
     const sageContext: SageContext = {
-      chatHistory: chatHistory.reverse().map(msg => ({
+      chatHistory: chatHistory.reverse().map((msg: any) => ({
         id: msg.id,
         content: msg.content,
         messageType: msg.messageType,
@@ -155,7 +155,7 @@ export async function GET(
           name: msg.user.name || 'Unknown User'
         }
       })),
-      groupEvents: groupEvents.map(event => ({
+      groupEvents: groupEvents.map((event: any) => ({
         id: event.id,
         title: event.title,
         description: event.description || undefined,
@@ -167,7 +167,7 @@ export async function GET(
           name: event.user.name || 'Unknown User'
         }
       })),
-      groupEmails: groupEmails.map(email => ({
+      groupEmails: groupEmails.map((email: any) => ({
         id: email.id,
         subject: email.subject,
         fromEmail: email.fromEmail,
@@ -178,7 +178,7 @@ export async function GET(
           name: email.user.name || 'Unknown User'
         }
       })),
-      groupMembers: groupMembers.map(member => ({
+      groupMembers: groupMembers.map((member: any) => ({
         id: member.user.id,
         name: member.user.name || 'Unknown User',
         email: member.user.email || '',

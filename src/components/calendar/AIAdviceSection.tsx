@@ -141,7 +141,7 @@ const AIAdviceSection: React.FC<AIAdviceSectionProps> = ({
           </p>
           <div className={styles.freeTimeList}>
             {freeTimeSlots.map((slot, index) => (
-              <div key={index} className={styles.freeTimeItem}>
+              <div key={`slot-${slot.start.toISOString()}-${index}`} className={styles.freeTimeItem}>
                 <span className={styles.freeTimeDate}>
                   {slot.start.toLocaleDateString('ja-JP', { month: 'short', day: 'numeric', weekday: 'short' })}
                 </span>

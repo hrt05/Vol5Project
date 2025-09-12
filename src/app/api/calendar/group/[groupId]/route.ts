@@ -64,7 +64,7 @@ export async function GET(
       orderBy: { startTime: 'asc' }
     });
 
-    console.log(`Found ${events.length} events for group ${groupId}:`, events.map(e => ({
+    console.log(`Found ${events.length} events for group ${groupId}:`, events.map((e: any) => ({
       id: e.id,
       title: e.title,
       startTime: e.startTime,
@@ -72,7 +72,7 @@ export async function GET(
     })));
 
     // Filter events based on visibility and user permissions
-    const filteredEvents = events.map(event => {
+    const filteredEvents = events.map((event: any) => {
       if (event.visibility === 'private' && event.userId !== user.id) {
         return {
           ...event,

@@ -116,7 +116,23 @@ ${diversityInstructions}
       }
 
       const data = await response.json();
-      const rawText = data.candidates[0].content.parts[0].text;
+      
+      // Gemini APIレスポンスの安全な解析
+      if (!data || !data.candidates || !Array.isArray(data.candidates) || data.candidates.length === 0) {
+        throw new Error('Gemini APIから有効な候補が返されませんでした');
+      }
+      
+      const candidate = data.candidates[0];
+      if (!candidate || !candidate.content || !candidate.content.parts || !Array.isArray(candidate.content.parts) || candidate.content.parts.length === 0) {
+        throw new Error('Gemini APIレスポンスの構造が無効です');
+      }
+      
+      const textPart = candidate.content.parts[0];
+      if (!textPart || typeof textPart.text !== 'string') {
+        throw new Error('Gemini APIからテキストコンテンツが取得できませんでした');
+      }
+      
+      const rawText = textPart.text;
       
       // マークダウンのコードブロックを除去
       const cleanedText = rawText

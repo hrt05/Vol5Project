@@ -112,7 +112,7 @@ export async function POST(
     }
 
     // Sage履歴をデータベースに保存
-    await prisma.$transaction(async (tx) => {
+    await prisma.$transaction(async (tx: any) => {
       // SageInteractionテーブルが存在する場合のみ保存
       try {
         await tx.$executeRaw`

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
+import Image from 'next/image';
 import styles from './Sage.module.css';
 
 interface VoiceActor {
@@ -71,14 +72,12 @@ const CharacterModal = ({ isOpen, onClose, voiceActors, selectedVoiceActor, onSe
                 onClick={() => handleCharacterSelect(actor.id)}
               >
                 <div className={styles.characterCardImage}>
-                  <img
-                    src={actor.imageUrl}
+                  <Image
+                    src={actor.imageUrl || '/images/default-character.jpg'}
                     alt={actor.name}
+                    width={80}
+                    height={80}
                     className={styles.characterCardImg}
-                    onError={(e) => {
-                      const target = e.target as HTMLImageElement;
-                      target.src = '/images/default-character.jpg';
-                    }}
                   />
                 </div>
                 <div className={styles.characterCardInfo}>
@@ -305,14 +304,12 @@ export default function NijiVoiceSynthesizer() {
                 >
                   {selectedCharacter ? (
                     <div className={styles.selectedCharacterPreview}>
-                      <img
-                        src={selectedCharacter.imageUrl}
+                      <Image
+                        src={selectedCharacter.imageUrl || '/images/default-character.jpg'}
                         alt={selectedCharacter.name}
+                        width={40}
+                        height={40}
                         className={styles.selectedCharacterImage}
-                        onError={(e) => {
-                          const target = e.target as HTMLImageElement;
-                          target.src = '/images/default-character.jpg';
-                        }}
                       />
                       <span className={styles.selectedCharacterName}>
                         {selectedCharacter.name}
@@ -329,15 +326,12 @@ export default function NijiVoiceSynthesizer() {
               {selectedCharacter && (
                 <div className={styles.characterDisplay}>
                   <div className={styles.characterImageContainer}>
-                    <img
-                      src={selectedCharacter.imageUrl}
+                    <Image
+                      src={selectedCharacter.imageUrl || '/images/default-character.jpg'}
                       alt={selectedCharacter.name}
+                      width={150}
+                      height={150}
                       className={styles.characterImage}
-                      onError={(e) => {
-                        // 画像読み込みエラー時のフォールバック
-                        const target = e.target as HTMLImageElement;
-                        target.src = '/images/default-character.jpg';
-                      }}
                     />
                   </div>
                   <div className={styles.characterInfo}>

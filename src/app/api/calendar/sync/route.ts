@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Check if user is member of the group
-    const groupMember = user.groupMembers.find(member => member.groupId === groupId);
+    const groupMember = user.groupMembers.find((member: any) => member.groupId === groupId);
     if (!groupMember) {
       return NextResponse.json({ error: 'Not a member of this group' }, { status: 403 });
     }

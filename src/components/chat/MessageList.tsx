@@ -92,6 +92,14 @@ export default function MessageList({
     }
   };
 
+  // デバッグ: 重複IDチェック
+  const ids = messages.map(m => m.id);
+  const duplicateIds = ids.filter((id, index) => ids.indexOf(id) !== index);
+  if (duplicateIds.length > 0) {
+    console.warn('MessageList: Found duplicate message IDs:', duplicateIds);
+    console.warn('MessageList: All message IDs:', ids);
+  }
+
   if (messages.length === 0) {
     return (
       <div className="flex-1 flex items-center justify-center text-gray-500">
