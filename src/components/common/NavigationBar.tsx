@@ -2,11 +2,11 @@
 
 import React from 'react';
 import { useRouter } from 'next/navigation';
-import { Calendar, Mail, Users, MessageCircle } from 'lucide-react';
+import { Calendar, Mail, Users, Home } from 'lucide-react';
 import styles from './NavigationBar.module.css';
 
 interface NavigationBarProps {
-  currentPage?: 'home' | 'mail' | 'calendar' | 'groups' | 'sage';
+  currentPage?: 'home' | 'mail' | 'calendar' | 'groups';
 }
 
 export default function NavigationBar({ currentPage }: NavigationBarProps) {
@@ -14,9 +14,15 @@ export default function NavigationBar({ currentPage }: NavigationBarProps) {
 
   const navigationItems = [
     {
+      key: 'home',
+      icon: <Home className={styles.navIcon} />,
+      title: 'ダッシュボード',
+      href: '/',
+    },
+    {
       key: 'mail',
       icon: <Mail className={styles.navIcon} />,
-      title: 'Gmail',
+      title: 'メール',
       href: '/mail',
     },
     {
@@ -30,12 +36,6 @@ export default function NavigationBar({ currentPage }: NavigationBarProps) {
       icon: <Users className={styles.navIcon} />,
       title: 'グループ',
       href: '/groups',
-    },
-    {
-      key: 'sage',
-      icon: <MessageCircle className={styles.navIcon} />,
-      title: 'Sage AI',
-      href: '/sage',
     },
   ];
 

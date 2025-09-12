@@ -154,30 +154,11 @@ export default function GroupsPage() {
   }
 
   return (
-    <div className={styles.dashboard}>
-      <Header 
-        title="グループ管理"
-        showBackButton={true}
-        backButtonText="ダッシュボード"
-        backPath="/"
-      />
+    <div className={styles.container}>
+      <Header title="グループ" />
 
       <NavigationBar currentPage="groups" />
 
-      {/* 統計カード */}
-      <div className={styles.compactStatsGrid}>
-        {statCards.map((stat) => (
-          <div key={stat.title} className={styles.compactStatCard}>
-            <div className={styles.compactStatIcon}>
-              {stat.icon}
-            </div>
-            <div className={styles.compactStatContent}>
-              <div className={styles.compactStatValue}>{stat.value}</div>
-              <div className={styles.compactStatTitle}>{stat.title}</div>
-            </div>
-          </div>
-        ))}
-      </div>
 
       {selectedGroup ? (
         <>

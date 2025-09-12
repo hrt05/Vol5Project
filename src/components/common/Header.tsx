@@ -60,12 +60,6 @@ export default function Header({
     <>
       <div className={styles.header}>
         <div className={styles.headerContent}>
-          {showBackButton && (
-            <button onClick={handleBackClick} className={styles.backButton}>
-              <ArrowLeft style={{ width: '16px', height: '16px' }} />
-              {backButtonText}
-            </button>
-          )}
           
           <div className={styles.userInfo}>
             <div className={styles.avatar}>
@@ -83,7 +77,7 @@ export default function Header({
             </div>
             <div className={styles.userText}>
               <h1 className={styles.welcomeText}>
-                {showBackButton ? title : 'おかえりなさい'}
+                {title || 'おかえりなさい'}
               </h1>
               <p className={styles.userName}>{session.user?.name}</p>
             </div>

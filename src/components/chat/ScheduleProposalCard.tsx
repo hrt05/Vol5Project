@@ -107,7 +107,7 @@ export default function ScheduleProposalCard({
         </div>
         
         <div className={styles.proposalDetail}>
-          <span className={styles.proposalLabel}><AccessTimeFilledIcon></AccessTimeFilledIcon>終了:</span>
+          <span className={styles.proposalLabel}><Clock size={16} />終了:</span>
           <span className={styles.proposalValue}>{formatDateTime(proposal.endTime)}</span>
         </div>
 
@@ -119,7 +119,7 @@ export default function ScheduleProposalCard({
         )}
 
         <div className={styles.proposalDetail}>
-          <span className={styles.proposalLabel}><TextsmsIcon></TextsmsIcon>理由:</span>
+          <span className={styles.proposalLabel}><MessageSquare size={16} />理由:</span>
           <span className={`${styles.proposalValue} ${styles.proposalReason}`}>{proposal.reason}</span>
         </div>
       </div>
@@ -144,7 +144,7 @@ export default function ScheduleProposalCard({
               </>
             ) : (
               <>
-                <span><CalendarMonthIcon/></span>
+                <span><Calendar size={16} /></span>
                 <span>スケジュールを作成</span>
               </>
             )}

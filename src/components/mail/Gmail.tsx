@@ -133,12 +133,7 @@ const Gmail: React.FC = () => {
 
   return (
     <div className={styles.container}>
-      <Header 
-        title="Gmail"
-        showBackButton={true}
-        backButtonText="ダッシュボード"
-        backPath="/"
-      />
+      <Header title="メール" />
 
       <NavigationBar currentPage="mail" />
 

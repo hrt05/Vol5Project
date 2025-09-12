@@ -5,6 +5,8 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Calendar, Mail, Users, MessageCircle, Settings, Clock, User, CheckCircle2, ArrowRight, LogOut, Lightbulb, RefreshCw, ChevronLeft, ChevronRight } from 'lucide-react';
 import Image from 'next/image';
+import Header from '@/components/common/Header';
+import NavigationBar from '@/components/common/NavigationBar';
 import styles from './Dashboard.module.css';
 import { TaskItem } from '@/types/task';
 
@@ -512,59 +514,10 @@ export default function Dashboard() {
 
   return (
     <div className={styles.dashboard}>
-      {/* ヘッダー */}
-      <div className={styles.header}>
-        <div className={styles.headerContent}>
-          <div className={styles.userInfo}>
-            <div className={styles.avatar}>
-              {session.user?.image ? (
-                <Image src={session.user.image} alt="プロフィール" className={styles.avatarImage} width={40} height={40} />
-              ) : (
-                <User className={styles.avatarIcon} />
-              )}
-            </div>
-            <div className={styles.userText}>
-              <h1 className={styles.welcomeText}>おかえりなさい</h1>
-              <p className={styles.userName}>{session.user?.name}</p>
-            </div>
-          </div>
-          <button 
-            className={styles.settingsButton}
-            onClick={() => setShowLogoutModal(true)}
-          >
-            <Settings className={styles.settingsIcon} />
-          </button>
-        </div>
-      </div>
+      <Header />
+      <NavigationBar currentPage="home" />
 
-      {/* ナビゲーションバー */}
-      <div className={styles.navigationBar}>
-        {quickActions.map((action) => (
-          <button
-            key={action.href}
-            className={styles.navButton}
-            onClick={() => router.push(action.href)}
-          >
-            {action.icon}
-            <span className={styles.navButtonText}>{action.title}</span>
-          </button>
-        ))}
-      </div>
 
-      {/* 統計カード（小さく横並び） */}
-      <div className={styles.compactStatsGrid}>
-        {statCards.map((stat) => (
-          <div key={stat.title} className={styles.compactStatCard}>
-            <div className={styles.compactStatIcon}>
-              {stat.icon}
-            </div>
-            <div className={styles.compactStatContent}>
-              <div className={styles.compactStatValue}>{stat.value}</div>
-              <div className={styles.compactStatTitle}>{stat.title}</div>
-            </div>
-          </div>
-        ))}
-      </div>
 
       {/* コンテンツセクション */}
       <div className={styles.contentSections}>
