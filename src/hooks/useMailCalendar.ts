@@ -1,8 +1,10 @@
 'use client';
 
 import { useState, useCallback } from 'react';
+import { useSession } from 'next-auth/react';
 import type { TaskData } from '../types/email';
 import { CalendarService } from '../services/calendarService';
+import { createUnifiedCalendarService } from '../services/unifiedCalendarService';
 
 export interface UseMailCalendarReturn {
   // 状態
@@ -23,6 +25,7 @@ export interface UseMailCalendarReturn {
 export const useMailCalendar = (
   onError: (error: string) => void
 ): UseMailCalendarReturn => {
+  const { data: session } = useSession();
   const [calendarEnabled, setCalendarEnabled] = useState<boolean>(false);
   const [isScheduling, setIsScheduling] = useState<boolean>(false);
   const [scheduledTasks, setScheduledTasks] = useState<Set<string>>(new Set());
@@ -30,21 +33,43 @@ export const useMailCalendar = (
   // Calendar APIアクセス確認
   const checkCalendarAccess = useCallback(async (token: string): Promise<void> => {
     try {
-      const calendarService = new CalendarService(token);
-      const hasAccess = await calendarService.checkCalendarAccess();
-      setCalendarEnabled(hasAccess);
-      if (hasAccess) {
-        console.log('Google Calendar APIアクセス確認完了');
+      // プロバイダー判定
+      const provider = (session as any)?.provider || 'google';
+      const isGoogle = provider === 'google' && token && token !== '';
+      const isApple = provider === 'apple-caldav' && (session as any)?.appleCalDavEmail && (session as any)?.appleCalDavPassword;
+      
+      console.log('カレンダーアクセスチェック:', { provider, isGoogle, isApple });
+      
+      if (isGoogle) {
+        const calendarService = new CalendarService(token);
+        const hasAccess = await calendarService.checkCalendarAccess();
+        setCalendarEnabled(hasAccess);
+        if (hasAccess) {
+          console.log('Google Calendar APIアクセス確認完了');
+        }
+      } else if (isApple) {
+        const unifiedService = createUnifiedCalendarService('apple', {
+          email: (session as any).appleCalDavEmail,
+          password: (session as any).appleCalDavPassword
+        });
+        const hasAccess = await unifiedService.checkCalendarAccess();
+        setCalendarEnabled(hasAccess);
+        if (hasAccess) {
+          console.log('Apple CalDAV カレンダーアクセス確認完了');
+        }
+      } else {
+        console.log('有効な認証情報がありません');
+        setCalendarEnabled(false);
       }
     } catch (error) {
       console.error('Calendar APIアクセスチェックエラー:', error);
       setCalendarEnabled(false);
     }
-  }, []);
+  }, [session]);
 
   // 単一タスクをカレンダーに登録
   const scheduleTask = useCallback(async (task: TaskData, accessToken: string): Promise<void> => {
-    if (!accessToken || !calendarEnabled) {
+    if (!calendarEnabled) {
       onError('Calendarアクセスが有効になっていません');
       return;
     }
@@ -55,8 +80,20 @@ export const useMailCalendar = (
     }
 
     try {
-      const calendarService = new CalendarService(accessToken);
-      await calendarService.scheduleTask(task);
+      const provider = (session as any)?.provider || 'google';
+      
+      if (provider === 'google' && accessToken) {
+        const calendarService = new CalendarService(accessToken);
+        await calendarService.scheduleTask(task);
+      } else if (provider === 'apple-caldav') {
+        const unifiedService = createUnifiedCalendarService('apple', {
+          email: (session as any).appleCalDavEmail,
+          password: (session as any).appleCalDavPassword
+        });
+        await unifiedService.scheduleTask(task);
+      } else {
+        throw new Error('有効な認証情報がありません');
+      }
       
       setScheduledTasks(prev => new Set([...prev, task.id]));
       onError(`✅ タスク「${task.subject}」をカレンダーに登録しました`);
@@ -64,11 +101,11 @@ export const useMailCalendar = (
       console.error('タスクスケジューリングエラー:', error);
       onError(`カレンダー登録に失敗しました: ${(error as Error).message}`);
     }
-  }, [calendarEnabled, onError]);
+  }, [calendarEnabled, onError, session]);
 
   // 複数タスクを一括スケジュール
   const scheduleAllTasks = useCallback(async (tasks: TaskData[], accessToken: string): Promise<TaskData[]> => {
-    if (!accessToken || !calendarEnabled) {
+    if (!calendarEnabled) {
       onError('Calendarアクセスが有効になっていません');
       return tasks;
     }
@@ -86,8 +123,21 @@ export const useMailCalendar = (
 
     setIsScheduling(true);
     try {
-      const calendarService = new CalendarService(accessToken);
-      const updatedTasks = await calendarService.batchScheduleTasks(tasks);
+      const provider = (session as any)?.provider || 'google';
+      let updatedTasks: TaskData[];
+      
+      if (provider === 'google' && accessToken) {
+        const calendarService = new CalendarService(accessToken);
+        updatedTasks = await calendarService.batchScheduleTasks(tasks);
+      } else if (provider === 'apple-caldav') {
+        const unifiedService = createUnifiedCalendarService('apple', {
+          email: (session as any).appleCalDavEmail,
+          password: (session as any).appleCalDavPassword
+        });
+        updatedTasks = await unifiedService.batchScheduleTasks(tasks);
+      } else {
+        throw new Error('有効な認証情報がありません');
+      }
       
       const newScheduledTasks = updatedTasks.filter(task => task.isScheduled).map(task => task.id);
       setScheduledTasks(new Set(newScheduledTasks));
@@ -103,7 +153,7 @@ export const useMailCalendar = (
     } finally {
       setIsScheduling(false);
     }
-  }, [calendarEnabled, onError]);
+  }, [calendarEnabled, onError, session]);
 
   return {
     // 状態
