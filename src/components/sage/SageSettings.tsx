@@ -155,9 +155,9 @@ export default function SageSettings() {
 
       {/* ナビゲーションバー */}
       <div className={styles.navigationBar}>
-        {quickActions.map((action, index) => (
+        {quickActions.map((action) => (
           <button
-            key={index}
+            key={action.href}
             className={`${styles.navButton} ${action.href === '/sage' ? styles.active : ''}`}
             onClick={() => router.push(action.href)}
           >

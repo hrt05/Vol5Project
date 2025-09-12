@@ -106,7 +106,7 @@ const AddMemberForm: React.FC<AddMemberFormProps> = ({
               </label>
               <div className={styles.emailList}>
                 {formData.memberEmails.map((email, index) => (
-                  <div key={index} className={styles.emailRow}>
+                  <div key={`email-${index}-${email}`} className={styles.emailRow}>
                     <input
                       type="email"
                       value={email}

@@ -133,9 +133,9 @@ export default function Dashboard() {
     try {
       // 並列でAPIを呼び出し（新しいエンドポイントを使用）
       const [emailResponse, calendarResponse, groupResponse] = await Promise.all([
-        fetch('/api/dashboard/emails').catch(e => ({ ok: false, error: e })),
-        fetch('/api/dashboard/calendar').catch(e => ({ ok: false, error: e })),
-        fetch('/api/groups').catch(e => ({ ok: false, error: e }))
+        fetch('/api/dashboard/emails', { credentials: 'include' }).catch(e => ({ ok: false, error: e })),
+        fetch('/api/dashboard/calendar', { credentials: 'include' }).catch(e => ({ ok: false, error: e })),
+        fetch('/api/groups', { credentials: 'include' }).catch(e => ({ ok: false, error: e }))
       ]);
 
       const emailData = (emailResponse.ok && 'json' in emailResponse) 
@@ -315,6 +315,7 @@ export default function Dashboard() {
         headers: {
           'Content-Type': 'application/json',
         },
+        credentials: 'include',
         body: JSON.stringify({ tasks }),
       });
       console.log('[Dashboard] Response received:', response.status, response.statusText);
@@ -325,12 +326,20 @@ export default function Dashboard() {
         setSageAdvice(data.advice);
         setShowAdvice(true);
       } else {
-        const errorData = await response.json().catch(() => ({}));
+        const responseText = await response.text();
         console.error('Failed to fetch sage advice:', {
           status: response.status,
           statusText: response.statusText,
-          error: errorData
+          responseText: responseText,
+          headers: Object.fromEntries(response.headers.entries())
         });
+        
+        let errorData: { message?: string } = {};
+        try {
+          errorData = JSON.parse(responseText);
+        } catch (e) {
+          console.error('Failed to parse error response as JSON:', e);
+        }
         
         // クォータ制限やその他のエラーの場合、適切なメッセージを設定
         if (response.status === 429) {
@@ -373,6 +382,7 @@ export default function Dashboard() {
         headers: {
           'Content-Type': 'application/json',
         },
+        credentials: 'include',
         body: JSON.stringify({ events, tasks }),
       });
       console.log('[Dashboard] Life support response received:', response.status, response.statusText);
@@ -382,12 +392,20 @@ export default function Dashboard() {
         setLifeSupportAdvice(data.advice);
         setShowLifeSupport(true);
       } else {
-        const errorData = await response.json().catch(() => ({}));
+        const responseText = await response.text();
         console.error('Failed to fetch life support advice:', {
           status: response.status,
           statusText: response.statusText,
-          error: errorData
+          responseText: responseText,
+          headers: Object.fromEntries(response.headers.entries())
         });
+        
+        let errorData: { message?: string } = {};
+        try {
+          errorData = JSON.parse(responseText);
+        } catch (e) {
+          console.error('Failed to parse error response as JSON:', e);
+        }
         
         if (response.status === 429) {
           setLifeSupportAdvice(errorData.message || '現在、生活サポート提案機能は一時的に利用できません。しばらく経ってから再度お試しください。');
@@ -521,9 +539,9 @@ export default function Dashboard() {
 
       {/* ナビゲーションバー */}
       <div className={styles.navigationBar}>
-        {quickActions.map((action, index) => (
+        {quickActions.map((action) => (
           <button
-            key={index}
+            key={action.href}
             className={styles.navButton}
             onClick={() => router.push(action.href)}
           >
@@ -535,8 +553,8 @@ export default function Dashboard() {
 
       {/* 統計カード（小さく横並び） */}
       <div className={styles.compactStatsGrid}>
-        {statCards.map((stat, index) => (
-          <div key={index} className={styles.compactStatCard}>
+        {statCards.map((stat) => (
+          <div key={stat.title} className={styles.compactStatCard}>
             <div className={styles.compactStatIcon}>
               {stat.icon}
             </div>

@@ -296,9 +296,9 @@ const GoogleCalendar: React.FC = () => {
           <Calendar className={styles.navIcon} />
           <span className={styles.navText}>カレンダー</span>
         </div>
-        {quickActions.slice(1).map((action, index) => (
+        {quickActions.slice(1).map((action) => (
           <button
-            key={index}
+            key={action.href}
             className={styles.navButton}
             onClick={() => router.push(action.href)}
           >

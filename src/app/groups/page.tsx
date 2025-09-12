@@ -166,8 +166,8 @@ export default function GroupsPage() {
 
       {/* 統計カード */}
       <div className={styles.compactStatsGrid}>
-        {statCards.map((stat, index) => (
-          <div key={index} className={styles.compactStatCard}>
+        {statCards.map((stat) => (
+          <div key={stat.title} className={styles.compactStatCard}>
             <div className={styles.compactStatIcon}>
               {stat.icon}
             </div>

@@ -134,7 +134,26 @@ ${taskSummary}
       );
     }
 
-    const advice = data.candidates[0].content.parts[0].text.trim();
+    // Gemini APIレスポンスの安全な解析
+    const candidate = data.candidates[0];
+    if (!candidate || !candidate.content || !candidate.content.parts || !Array.isArray(candidate.content.parts) || candidate.content.parts.length === 0) {
+      console.error('[life-support] Invalid response structure from Gemini API');
+      return NextResponse.json(
+        { error: 'AIからの応答構造が無効です' },
+        { status: 500 }
+      );
+    }
+    
+    const textPart = candidate.content.parts[0];
+    if (!textPart || typeof textPart.text !== 'string') {
+      console.error('[life-support] No text content in Gemini response');
+      return NextResponse.json(
+        { error: 'AIからテキストコンテンツが取得できませんでした' },
+        { status: 500 }
+      );
+    }
+    
+    const advice = textPart.text.trim();
     console.log('[life-support] Generated advice length:', advice.length);
 
     return NextResponse.json({

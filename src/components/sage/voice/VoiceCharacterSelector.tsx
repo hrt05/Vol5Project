@@ -104,6 +104,7 @@ export default function VoiceCharacterSelector({
         headers: {
           'Content-Type': 'application/json',
         },
+        credentials: 'include',
         body: JSON.stringify({
           text,
           voice_actor_id: characterId,
@@ -111,8 +112,15 @@ export default function VoiceCharacterSelector({
         }),
       });
 
+      console.log('音声合成API応答:', {
+        status: response.status,
+        statusText: response.statusText,
+        headers: Object.fromEntries(response.headers.entries())
+      });
+
       if (response.ok) {
         const blob = await response.blob();
+        console.log('音声ブロブ取得成功:', { size: blob.size, type: blob.type });
         const audioUrl = URL.createObjectURL(blob);
         const audio = new Audio(audioUrl);
         
@@ -122,13 +130,21 @@ export default function VoiceCharacterSelector({
         };
         
         audio.onerror = () => {
+          console.error('音声再生エラー');
           setPlayingPreview(null);
           URL.revokeObjectURL(audioUrl);
         };
         
         await audio.play();
       } else {
-        console.error('音声プレビュー生成失敗');
+        const responseText = await response.text();
+        console.error('音声プレビュー生成失敗:', {
+          status: response.status,
+          statusText: response.statusText,
+          responseText: responseText,
+          characterId: characterId,
+          text: text
+        });
         setPlayingPreview(null);
       }
     } catch (error) {
