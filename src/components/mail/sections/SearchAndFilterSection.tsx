@@ -141,21 +141,21 @@ const SearchAndFilterSection: React.FC<SearchAndFilterSectionProps> = ({
         </div>
       )}
 
-      {/* メール取得・API状態表示 */}
+      {/* メール取得・AI分析コントロール */}
       <div className={styles.fetchSection}>
-        <div className={styles.fetchControls}>
-          <div className={styles.fetchSection}>
+        <div className={styles.mainControlsWrapper}>
+          <div className={styles.mainControls}>
             <button 
               onClick={onFetchEmails} 
               disabled={loading || isAnalyzing} 
               className={styles.fetchButton}
             >
               <RefreshCw className={`${styles.fetchIcon} ${(loading || isAnalyzing) ? styles.spinning : ''}`} size={20} />
-              {isAnalyzing ? 'AI分析中...' : loading ? 'メール取得中...' : `メール取得 (${fetchCount}件)`}
+              {isAnalyzing ? 'AI分析中...' : loading ? 'メール取得中...' : `メール取得`}
             </button>
             <div className={styles.fetchCountWrapper}>
               <label htmlFor="fetchCount" className={styles.fetchCountLabel}>
-                取得件数:
+                件数:
               </label>
               <select
                 id="fetchCount"
@@ -166,59 +166,49 @@ const SearchAndFilterSection: React.FC<SearchAndFilterSectionProps> = ({
               >
                 {[...Array(46)].map((_, i) => (
                   <option key={i + 5} value={i + 5}>
-                    {i + 5}件
+                    {i + 5}
                   </option>
                 ))}
               </select>
             </div>
-          </div>
-          
-          {geminiEnabled && onAnalyzeEmails && (
-            <div className={styles.analyzeSection}>
-              <button 
-                onClick={onAnalyzeEmails} 
-                disabled={loading || isAnalyzing} 
-                className={styles.analyzeButton}
-              >
-                <Brain className={`${styles.analyzeIcon} ${isAnalyzing ? styles.spinning : ''}`} size={20} />
-                {isAnalyzing ? 'AI分析中...' : `AI分析実行 (${analysisCount}件)`}
-              </button>
-              <div className={styles.analysisCountWrapper}>
-                <label htmlFor="analysisCount" className={styles.analysisCountLabel}>
-                  分析件数:
-                </label>
-                <select
-                  id="analysisCount"
-                  value={analysisCount}
-                  onChange={(e) => onAnalysisCountChange?.(Number(e.target.value))}
-                  disabled={loading || isAnalyzing}
-                  className={styles.analysisCountSelect}
+            
+            <div className={styles.buttonSpacer}></div>
+            
+            {geminiEnabled && onAnalyzeEmails && (
+              <>
+                <button 
+                  onClick={onAnalyzeEmails} 
+                  disabled={loading || isAnalyzing} 
+                  className={styles.analyzeButton}
                 >
-                  {[...Array(30)].map((_, i) => (
-                    <option key={i + 1} value={i + 1}>
-                      {i + 1}件
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          )}
-          
-          {geminiEnabled && (
-            <div className={styles.geminiStatus}>
-              <Brain className={styles.geminiIcon} size={16} />
-              <span className={styles.geminiText}>Gemini AI分析有効</span>
-            </div>
-          )}
-          
-          {calendarEnabled && (
-            <div className={styles.calendarStatus}>
-              <Calendar className={styles.calendarIcon} size={16} />
-              <span className={styles.calendarText}>Calendar連携有効</span>
-            </div>
-          )}
-          
-          {hasEmails && onGroupSync && (
+                  <Brain className={`${styles.analyzeIcon} ${isAnalyzing ? styles.spinning : ''}`} size={20} />
+                  {isAnalyzing ? 'AI分析中...' : `AI分析実行`}
+                </button>
+                <div className={styles.analysisCountWrapper}>
+                  <label htmlFor="analysisCount" className={styles.analysisCountLabel}>
+                    件数:
+                  </label>
+                  <select
+                    id="analysisCount"
+                    value={analysisCount}
+                    onChange={(e) => onAnalysisCountChange?.(Number(e.target.value))}
+                    disabled={loading || isAnalyzing}
+                    className={styles.analysisCountSelect}
+                  >
+                    {[...Array(30)].map((_, i) => (
+                      <option key={i + 1} value={i + 1}>
+                        {i + 1}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+        
+        {hasEmails && onGroupSync && (
+          <div className={styles.syncSection}>
             <button
               onClick={onGroupSync}
               className={styles.groupSyncButton}
@@ -226,8 +216,8 @@ const SearchAndFilterSection: React.FC<SearchAndFilterSectionProps> = ({
               <Users className={styles.groupSyncIcon} size={16} />
               グループ同期
             </button>
-          )}
-        </div>
+          </div>
+        )}
         
         {isAnalyzing && (
           <div className={styles.analysisProgress}>
@@ -237,39 +227,6 @@ const SearchAndFilterSection: React.FC<SearchAndFilterSectionProps> = ({
         )}
       </div>
 
-      {/* 検索ボックス */}
-      <div className={styles.searchSection}>
-        <div className={styles.searchInputWrapper}>
-          <div className={styles.searchIcon}>
-            <Search className={styles.searchIconSvg} />
-          </div>
-          <input
-            type="text"
-            placeholder="メールとタスクを検索... (件名、送信者、内容)"
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            className={styles.searchInput}
-          />
-          {searchQuery && (
-            <button
-              onClick={onClearSearch}
-              className={styles.clearButton}
-            >
-              <X className={styles.clearIcon} />
-            </button>
-          )}
-        </div>
-        {searchQuery && (
-          <div className={styles.searchResults}>
-            検索結果: メール {searchResults.emails}件, タスク {searchResults.tasks}件
-            {activeTab === 'tasks' && (priorityFilter !== 'all' || !showCompleted) && (
-              <span className={styles.filterApplied}>
-                (フィルター適用中)
-              </span>
-            )}
-          </div>
-        )}
-      </div>
 
       {/* タスクフィルター */}
       {activeTab === 'tasks' && onPriorityFilterChange && onShowCompletedChange && stats && (

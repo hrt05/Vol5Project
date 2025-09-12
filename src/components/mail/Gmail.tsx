@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
+import { Search, X } from 'lucide-react';
 import Header from '@/components/common/Header';
 import NavigationBar from '@/components/common/NavigationBar';
 import styles from './Gmail.module.css';
@@ -199,6 +200,43 @@ const Gmail: React.FC = () => {
           emailCount={mailData.searchQuery ? mailData.filteredEmails.length : mailData.emails.length}
           taskCount={mailData.searchQuery ? mailData.filteredTasks.length : mailData.tasks.length}
         />
+      )}
+
+      {auth.isAuthenticated && (mailData.emails.length > 0 || mailData.tasks.length > 0) && (
+        <div className={styles.controlsSection}>
+          <div className={styles.searchSection}>
+            <div className={styles.searchInputWrapper}>
+              <div className={styles.searchIcon}>
+                <Search className={styles.searchIconSvg} />
+              </div>
+              <input
+                type="text"
+                placeholder="メールとタスクを検索... (件名、送信者、内容)"
+                value={mailData.searchQuery}
+                onChange={(e) => mailData.setSearchQuery(e.target.value)}
+                className={styles.searchInput}
+              />
+              {mailData.searchQuery && (
+                <button
+                  onClick={clearSearch}
+                  className={styles.clearButton}
+                >
+                  <X className={styles.clearIcon} />
+                </button>
+              )}
+            </div>
+            {mailData.searchQuery && (
+              <div className={styles.searchResults}>
+                検索結果: メール {mailData.filteredEmails.length}件, タスク {mailData.filteredTasks.length}件
+                {activeTab === 'tasks' && (mailData.priorityFilter !== 'all' || !mailData.showCompleted) && (
+                  <span className={styles.filterApplied}>
+                    (フィルター適用中)
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
       )}
 
       {activeTab === 'emails' ? (

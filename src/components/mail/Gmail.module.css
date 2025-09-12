@@ -212,11 +212,8 @@
 
 /* コントロールセクション */
 .controlsSection {
-  background: #ffffff;
-  border: 1px solid #e0e0e0;
-  border-radius: 12px;
-  padding: 1.5rem;
-  margin: 2rem auto;
+  padding: 0;
+  margin: 1rem auto;
 }
 
 .controlsGrid {
@@ -273,6 +270,58 @@
   animation: spin 1s linear infinite;
 }
 
+/* fetch section レイアウト */
+.fetchSection {
+  background: transparent;
+  padding: 0.5rem 0;
+  margin: 0.5rem auto;
+}
+
+.mainControlsWrapper {
+  background: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 12px;
+  padding: 1.25rem;
+  margin-bottom: 1rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.mainControls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.buttonSpacer {
+  width: 2rem;
+  height: 1px;
+}
+
+.syncSection {
+  display: flex;
+  justify-content: center;
+  padding-top: 0.5rem;
+}
+
+.fetchControls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.fetchGroup,
+.analyzeGroup,
+.syncGroup {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex: 1;
+  min-width: 200px;
+}
+
 /* AI分析セクション */
 .analyzeSection {
   display: flex;
@@ -284,10 +333,6 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
-  background: #f8f8f8;
-  border: 1px solid #e0e0e0;
-  border-radius: 8px;
 }
 
 .analysisCountLabel {
@@ -297,26 +342,23 @@
 }
 
 .analysisCountSelect {
-  background: #ffffff;
-  border: 1px solid #e0e0e0;
-  border-radius: 4px;
   padding: 0.25rem 0.5rem;
+  border: 1px solid #d0d0d0;
+  border-radius: 6px;
+  background: white;
   font-size: 0.875rem;
-  color: #333333;
   cursor: pointer;
-  min-width: 60px;
 }
 
 .analysisCountSelect:disabled {
-  background: #f8f8f8;
-  color: #cccccc;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
 .analyzeButton {
-  background: #ffffff;
-  color: #333333;
-  border: 1px solid #e0e0e0;
+  background: #000000;
+  color: #ffffff;
+  border: none;
   border-radius: 8px;
   padding: 0.75rem 1rem;
   cursor: pointer;
@@ -329,14 +371,14 @@
 }
 
 .analyzeButton:hover {
-  background: #f8f8f8;
-  border-color: #cccccc;
+  background: #333333;
+  transform: translateY(-1px);
 }
 
 .analyzeButton:disabled {
-  background: #f8f8f8;
-  color: #cccccc;
+  background: #cccccc;
   cursor: not-allowed;
+  transform: none;
 }
 
 .analyzeIcon {
@@ -346,11 +388,8 @@
 
 /* 検索セクション */
 .searchSection {
-  background: #ffffff;
-  border: 1px solid #e0e0e0;
-  border-radius: 12px;
-  padding: 1.5rem;
-  margin: 2rem auto;
+  padding: 0.5rem 0;
+  margin: 0.5rem auto 1rem auto;
 }
 
 .searchInputWrapper {
@@ -409,10 +448,11 @@
 
 /* フィルターセクション */
 .filterSection {
-  background: #f8f8f8;
+  background: #fafafa;
   border-radius: 8px;
   padding: 1rem;
   margin-top: 1rem;
+  border: 1px solid #f0f0f0;
 }
 
 .filterTitle {
@@ -493,7 +533,7 @@
   background: #ffffff;
   border: 1px solid #e0e0e0;
   border-radius: 12px;
-  margin: 2rem auto;
+  margin: 1rem auto;
   overflow: hidden;
 }
 
@@ -811,7 +851,6 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  margin-left: 1rem;
 }
 
 .fetchCountLabel {
@@ -836,8 +875,8 @@
 
 /* グループ同期ボタン */
 .groupSyncButton {
-  background: #059669;
-  color: white;
+  background: #0284c7;
+  color: #ffffff;
   border: none;
   padding: 0.5rem 1rem;
   border-radius: 8px;
@@ -848,12 +887,13 @@
   align-items: center;
   gap: 0.5rem;
   font-size: 0.875rem;
-  margin-left: 1rem;
+  box-shadow: 0 2px 4px rgba(2, 132, 199, 0.2);
 }
 
 .groupSyncButton:hover {
-  background: #047857;
+  background: #0369a1;
   transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(2, 132, 199, 0.3);
 }
 
 .groupSyncIcon {
@@ -1085,6 +1125,35 @@
   .controlsGrid {
     grid-template-columns: 1fr;
     gap: 1rem;
+  }
+
+  .mainControls {
+    flex-direction: column;
+    gap: 0.75rem;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .buttonSpacer {
+    display: none;
+  }
+
+  .mainControlsWrapper {
+    padding: 1rem;
+  }
+
+  .fetchControls {
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .fetchGroup,
+  .analyzeGroup,
+  .syncGroup {
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: auto;
+    width: 100%;
   }
 
   .emailHeader,

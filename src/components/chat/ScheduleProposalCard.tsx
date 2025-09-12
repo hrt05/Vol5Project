@@ -2,6 +2,14 @@
 
 import { useState } from 'react';
 import type { ScheduleProposal } from '@/services/sageService';
+import styles from './ChatContainer.module.css';
+import EditNoteIcon from '@mui/icons-material/EditNote';
+import AccessTimeIcon from '@mui/icons-material/AccessTime';
+import AccessTimeFilledIcon from '@mui/icons-material/AccessTimeFilled';
+import PlaceIcon from'@mui/icons-material/Place';
+import TextsmsIcon from '@mui/icons-material/Textsms';
+import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
+
 
 interface ScheduleProposalCardProps {
   proposal: ScheduleProposal;
@@ -66,10 +74,10 @@ export default function ScheduleProposalCard({
     }
   };
 
-  const getConfidenceColor = (confidence: number) => {
-    if (confidence >= 0.8) return 'text-green-600 bg-green-100';
-    if (confidence >= 0.6) return 'text-yellow-600 bg-yellow-100';
-    return 'text-red-600 bg-red-100';
+  const getConfidenceClass = (confidence: number) => {
+    if (confidence >= 0.8) return styles.high;
+    if (confidence >= 0.6) return styles.medium;
+    return styles.low;
   };
 
   const getConfidenceText = (confidence: number) => {
@@ -79,72 +87,71 @@ export default function ScheduleProposalCard({
   };
 
   return (
-    <div className="border border-blue-200 rounded-lg p-4 bg-blue-50 space-y-3">
+    <div className={styles.scheduleProposalCard}>
       {/* ヘッダー */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-2">
-          <span className="text-lg">📅</span>
-          <h3 className="font-medium text-blue-900">{proposal.title}</h3>
+      <div className={styles.proposalHeader}>
+        <div className={styles.proposalTitleSection}>
+          <span className={styles.proposalIcon}>🧙‍♂️</span>
+          <h3 className={styles.proposalTitle}>{proposal.title}</h3>
         </div>
-        <div className={`px-2 py-1 rounded-full text-xs font-medium ${getConfidenceColor(proposal.confidence)}`}>
+        <div className={`${styles.confidenceBadge} ${getConfidenceClass(proposal.confidence)}`}>
           確信度: {getConfidenceText(proposal.confidence)}
         </div>
       </div>
 
       {/* 詳細情報 */}
-      <div className="space-y-2 text-sm text-gray-700">
-        <div className="flex items-start space-x-2">
-          <span className="text-blue-600 font-medium">📝 説明:</span>
-          <span>{proposal.description}</span>
+      <div className={styles.proposalContent}>
+        <div className={styles.proposalDetail}>
+          <span className={styles.proposalLabel}> <EditNoteIcon></EditNoteIcon>説明:</span>
+          <span className={styles.proposalValue}>{proposal.description}</span>
         </div>
         
-        <div className="flex items-center space-x-2">
-          <span className="text-blue-600 font-medium">🕐 開始:</span>
-          <span>{formatDateTime(proposal.startTime)}</span>
+        <div className={styles.proposalDetail}>
+          <span className={styles.proposalLabel}> <AccessTimeIcon></AccessTimeIcon>開始:</span>
+          <span className={styles.proposalValue}>{formatDateTime(proposal.startTime)}</span>
         </div>
         
-        <div className="flex items-center space-x-2">
-          <span className="text-blue-600 font-medium">🕐 終了:</span>
-          <span>{formatDateTime(proposal.endTime)}</span>
+        <div className={styles.proposalDetail}>
+          <span className={styles.proposalLabel}><AccessTimeFilledIcon></AccessTimeFilledIcon>終了:</span>
+          <span className={styles.proposalValue}>{formatDateTime(proposal.endTime)}</span>
         </div>
 
         {proposal.location && (
-          <div className="flex items-center space-x-2">
-            <span className="text-blue-600 font-medium">📍 場所:</span>
-            <span>{proposal.location}</span>
+          <div className={styles.proposalDetail}>
+            <span className={styles.proposalLabel}><PlaceIcon></PlaceIcon>場所:</span>
+            <span className={styles.proposalValue}>{proposal.location}</span>
           </div>
         )}
 
-        <div className="flex items-start space-x-2">
-          <span className="text-blue-600 font-medium">💭 理由:</span>
-          <span className="text-xs text-gray-600">{proposal.reason}</span>
+        <div className={styles.proposalDetail}>
+          <span className={styles.proposalLabel}><TextsmsIcon></TextsmsIcon>理由:</span>
+          <span className={`${styles.proposalValue} ${styles.proposalReason}`}>{proposal.reason}</span>
         </div>
       </div>
 
       {/* アクションボタン */}
-      <div className="flex justify-end space-x-2 pt-2 border-t border-blue-200">
+      <div className={styles.proposalFooter}>
         {created ? (
-          <div className="flex items-center space-x-2 text-green-600">
-            <span className="text-sm">✅</span>
-            <span className="text-sm font-medium">スケジュール作成済み</span>
+          <div className={`${styles.proposalButton} ${styles.created}`}>
+            <span>✅</span>
+            <span>スケジュール作成済み</span>
           </div>
         ) : (
           <button
             onClick={handleCreateSchedule}
             disabled={creating}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-              creating
-                ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                : 'bg-blue-600 text-white hover:bg-blue-700'
-            }`}
+            className={`${styles.proposalButton} ${creating ? '' : styles.create}`}
           >
             {creating ? (
-              <div className="flex items-center space-x-2">
-                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+              <>
+                <div className={styles.loadingSpinnerSmall}></div>
                 <span>作成中...</span>
-              </div>
+              </>
             ) : (
-              'スケジュールを作成'
+              <>
+                <span><CalendarMonthIcon/></span>
+                <span>スケジュールを作成</span>
+              </>
             )}
           </button>
         )}
