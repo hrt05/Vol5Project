@@ -1,5 +1,6 @@
 import { createDAVClient } from 'tsdav';
 import type { DAVClient, DAVCalendar, DAVCalendarObject } from 'tsdav';
+import type { TaskData } from '../types/email';
 
 export interface CalendarEvent {
   id: string;
@@ -23,50 +24,81 @@ export class CalDAVService {
 
   async connect(): Promise<boolean> {
     try {
-      console.log('CalDAV接続開始:', { 
+      console.log('=== CalDAV接続開始 ===');
+      console.log('接続パラメータ:', { 
         email: this.email, 
         serverUrl: 'https://caldav.icloud.com',
-        passwordLength: this.password.length 
+        passwordLength: this.password.length,
+        passwordFirst4: this.password.substring(0, 4) + '****'
       });
 
       // Step 1: まず基本的なHTTP認証をテスト
       const authHeader = `Basic ${Buffer.from(`${this.email}:${this.password}`).toString('base64')}`;
-      console.log('Basic認証テスト中...');
+      console.log('Step 1: Basic認証テスト中...');
       
       try {
         const response = await fetch('https://caldav.icloud.com/', {
           method: 'OPTIONS',
           headers: {
             'Authorization': authHeader,
+            'User-Agent': 'Vol5Project-CalDAV/1.0',
           }
         });
         console.log('HTTP認証テスト結果:', { 
           status: response.status, 
-          statusText: response.statusText 
+          statusText: response.statusText,
+          headers: Object.fromEntries(response.headers.entries())
         });
+        
+        if (response.status === 401) {
+          console.error('HTTP認証失敗: 認証情報が無効です');
+          return false;
+        }
       } catch (httpError) {
-        console.log('HTTP認証テストエラー:', httpError);
+        console.error('HTTP認証テストエラー:', httpError);
+        return false;
       }
 
       // Step 2: tsdavクライアント作成
-      this.client = await createDAVClient({
-        serverUrl: 'https://caldav.icloud.com',
-        credentials: {
-          username: this.email,
-          password: this.password,
-        },
-        authMethod: 'Basic',
-        defaultAccountType: 'caldav',
-      });
+      console.log('Step 2: tsdavクライアント作成中...');
+      try {
+        this.client = await createDAVClient({
+          serverUrl: 'https://caldav.icloud.com',
+          credentials: {
+            username: this.email,
+            password: this.password,
+          },
+          authMethod: 'Basic',
+          defaultAccountType: 'caldav',
+        });
+        console.log('tsdavクライアント作成成功');
+      } catch (clientError) {
+        console.error('tsdavクライアント作成エラー:', clientError);
+        throw clientError;
+      }
 
-      console.log('CalDAV接続成功');
+      // Step 3: カレンダー一覧取得テスト
+      console.log('Step 3: カレンダー一覧取得テスト中...');
+      try {
+        const testCalendars = await this.client.fetchCalendars();
+        console.log('カレンダー一覧取得成功:', {
+          count: testCalendars.length,
+          calendars: testCalendars.map(c => ({ displayName: c.displayName, url: c.url }))
+        });
+      } catch (calendarError) {
+        console.error('カレンダー一覧取得エラー:', calendarError);
+        throw calendarError;
+      }
+
+      console.log('=== CalDAV接続完了 ===');
       return true;
     } catch (error) {
-      console.error('CalDAV接続エラー詳細:', {
+      console.error('=== CalDAV接続エラー詳細 ===', {
         message: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
         email: this.email,
         passwordLength: this.password.length,
+        type: error instanceof Error ? error.constructor.name : typeof error
       });
       return false;
     }
@@ -255,5 +287,33 @@ export class CalDAVService {
       'END:VEVENT',
       'END:VCALENDAR'
     ].filter(line => line !== '').join('\r\n');
+  }
+
+  async createTaskEvent(task: TaskData): Promise<string> {
+    if (!task.deadline?.extractedDate) {
+      throw new Error('タスクに有効な締切日が設定されていません');
+    }
+
+    const calendars = await this.getCalendars();
+    const primaryCalendar = calendars[0]; // 最初のカレンダーを使用
+
+    if (!primaryCalendar) {
+      throw new Error('利用可能なカレンダーがありません');
+    }
+
+    // 締切日の1時間前に1時間のイベントとして作成
+    const deadlineDate = new Date(task.deadline.extractedDate);
+    const startTime = new Date(deadlineDate.getTime() - 60 * 60 * 1000); // 1時間前
+    const endTime = new Date(deadlineDate.getTime()); // 締切時刻
+
+    const event: Omit<CalendarEvent, 'id'> = {
+      title: `[タスク] ${task.subject}`,
+      description: `メールから抽出されたタスク\n\n${task.snippet}\n\n優先度: ${task.priority === 'high' ? '高' : task.priority === 'medium' ? '中' : '低'}\n締切: ${task.deadline.originalText}`,
+      startTime,
+      endTime,
+      isAllDay: false
+    };
+
+    return await this.createEvent(primaryCalendar.url, event);
   }
 }

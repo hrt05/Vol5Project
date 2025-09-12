@@ -52,6 +52,11 @@ const EmailListSection: React.FC<EmailListSectionProps> = ({
             <div className={styles.emailDate}>
               <Calendar size={16} className={styles.emailDateIcon} />
               {email.date}
+              {email.source && (
+                <span className={`${styles.emailSource} ${styles[`source${email.source.charAt(0).toUpperCase()}${email.source.slice(1)}`]}`}>
+                  {email.source === 'gmail' ? 'Gmail' : email.source === 'icloud' ? 'iCloud' : email.source}
+                </span>
+              )}
             </div>
           </div>
           

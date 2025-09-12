@@ -8,19 +8,21 @@ interface AuthSectionProps {
   isAuthenticated: boolean;
   onSignIn: () => void;
   onSignOut: () => void;
+  providerName?: string;
 }
 
 const AuthSection: React.FC<AuthSectionProps> = ({
   isAuthenticated,
   onSignIn,
-  onSignOut
+  onSignOut,
+  providerName = 'Google'
 }) => {
   return (
     <div className={styles.authSection}>
       <h2 className={styles.authTitle}>認証</h2>
       {!isAuthenticated ? (
         <button onClick={onSignIn} className={styles.signInButton}>
-          Googleでサインイン
+          {providerName}でサインイン
         </button>
       ) : (
         <div className={styles.authSuccess}>

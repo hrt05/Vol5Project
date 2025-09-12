@@ -18,6 +18,7 @@ interface CalendarSectionProps {
   onRefreshEvents: () => void;
   formatTime: (dateTimeString?: string) => string;
   formatDate: (dateString?: string) => string;
+  provider?: string; // 認証プロバイダー情報を追加
 }
 
 const CalendarSection: React.FC<CalendarSectionProps> = ({
@@ -31,6 +32,7 @@ const CalendarSection: React.FC<CalendarSectionProps> = ({
   onRefreshEvents,
   formatTime,
   formatDate,
+  provider = 'google', // デフォルトはGoogle
 }) => {
   const now = new Date();
   const today = now.toLocaleDateString('ja-JP', { 
@@ -155,7 +157,7 @@ const CalendarSection: React.FC<CalendarSectionProps> = ({
         </div>
       )}
 
-      {!isSignedIn && !error && (
+      {!isSignedIn && !error && provider === 'google' && (
         <div className={styles.emptyState}>
           <Calendar className={styles.emptyStateIcon} size={64} />
           <h3 className={styles.emptyStateTitle}>Googleカレンダーに接続</h3>

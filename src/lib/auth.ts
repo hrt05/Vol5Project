@@ -8,7 +8,21 @@ const prisma = new PrismaClient();
 
 export const authOptions: NextAuthOptions = {
   debug: true,
+  logger: {
+    error(code, metadata) {
+      console.error('NextAuth Error:', code, metadata);
+    },
+    warn(code) {
+      console.warn('NextAuth Warning:', code);
+    },
+    debug(code, metadata) {
+      console.log('NextAuth Debug:', code, metadata);
+    },
+  },
   adapter: PrismaAdapter(prisma),
+  pages: {
+    signIn: '/api/auth/signin',
+  },
   providers: [
     GoogleProvider({
       clientId: process.env.GOOGLE_CLIENT_ID as string,
@@ -84,13 +98,40 @@ export const authOptions: NextAuthOptions = {
       },
     }),
   ],
-  pages: {
-    signIn: "/",
-  },
   session: {
     strategy: "jwt", // database から jwt に変更してテスト
   },
   callbacks: {
+    async jwt({ token, user, account, profile, trigger, session }) {
+      console.log('=== JWT callback開始 ===');
+      console.log('JWT trigger:', trigger);
+      console.log('Token sub:', token?.sub);
+      console.log('User email:', user?.email);
+      console.log('Account provider:', account?.provider);
+      
+      // 初回ログイン時にアカウント情報をトークンに保存
+      if (account) {
+        console.log('アカウント情報をJWTトークンに保存:', {
+          provider: account.provider,
+          access_token: !!account.access_token,
+          refresh_token: !!account.refresh_token,
+          expires_at: account.expires_at
+        });
+        
+        token.accessToken = account.access_token;
+        token.refreshToken = account.refresh_token;
+        token.provider = account.provider;
+        token.expiresAt = account.expires_at;
+      }
+
+      // ユーザー情報がある場合は保存
+      if (user) {
+        token.email = user.email;
+        token.sub = user.id || user.email; // IDがない場合はメールを使用
+      }
+
+      return token;
+    },
     async signIn({ user, account, profile, credentials }) {
       console.log('=== signIn callback開始 ===');
       console.log('User data:', { 
@@ -192,44 +233,65 @@ export const authOptions: NextAuthOptions = {
       }
     },
     async session({ session, token }) {
-      console.log('session callback開始 (JWT):', { tokenSub: token?.sub, sessionUserEmail: session.user?.email });
+      console.log('session callback開始 (JWT):', { 
+        tokenSub: token?.sub, 
+        tokenProvider: (token as any)?.provider,
+        tokenAccessToken: !!(token as any)?.accessToken,
+        sessionUserEmail: session.user?.email 
+      });
       
       try {
-        // JWTの場合、tokenからユーザー情報を取得
-        if (!token?.sub) {
-          console.warn('JWT token.sub が存在しません');
+        const userEmail = session.user?.email || (token as any)?.email;
+        if (!userEmail) {
+          console.warn('ユーザーメールアドレスが存在しません');
           return session;
         }
 
-        // データベースからアカウント情報を取得（Google/Apple両対応）
-        const account = await prisma.account.findFirst({
-          where: {
-            userId: token.sub,
-            provider: { in: ["google", "apple-caldav"] },
-          },
+        // JWTトークンからアクセストークンとプロバイダー情報を取得
+        const tokenAccessToken = (token as any)?.accessToken;
+        const tokenProvider = (token as any)?.provider;
+        
+        console.log('JWTトークンからの情報:', {
+          provider: tokenProvider,
+          hasAccessToken: !!tokenAccessToken,
+          expiresAt: (token as any)?.expiresAt
         });
 
-        // ユーザー情報も取得
+        // データベースからユーザー情報を取得（Apple CalDAV情報用）
         const userData = await prisma.user.findUnique({
-          where: { id: token.sub },
+          where: { email: userEmail },
+          include: { accounts: true }
         });
+
+        // JWTトークンの情報を優先的に使用
+        let accessToken = tokenAccessToken;
+        let provider = tokenProvider;
+
+        // データベースに保存されているアカウント情報（フォールバック用）
+        const dbAccount = userData?.accounts?.find(acc => 
+          acc.provider === 'google' || acc.provider === 'apple-caldav'
+        );
+
+        // プロバイダー情報がない場合はデータベースから取得
+        if (!provider && dbAccount) {
+          provider = dbAccount.provider;
+          accessToken = dbAccount.access_token;
+        }
 
         console.log('session callback - データ取得結果:', {
-          hasAccount: !!account,
-          accountProvider: account?.provider,
-          hasAccessToken: !!account?.access_token,
-          hasRefreshToken: !!account?.refresh_token,
-          expiresAt: account?.expires_at,
-          hasAppleData: !!(userData?.appleCalDavEmail && userData?.appleCalDavPassword)
+          provider: provider,
+          hasAccessToken: !!accessToken,
+          hasAppleData: !!(userData?.appleCalDavEmail && userData?.appleCalDavPassword),
+          fromToken: !!tokenAccessToken,
+          fromDB: !!dbAccount?.access_token
         });
 
-        let accessToken = account?.access_token;
-
         // Googleプロバイダーの場合のみアクセストークンの有効期限をチェック
-        if (account?.provider === 'google' && account?.expires_at && account.expires_at * 1000 < Date.now()) {
+        if (provider === 'google' && (token as any)?.expiresAt && (token as any).expiresAt * 1000 < Date.now()) {
           console.log('アクセストークンが期限切れ、リフレッシュを試行');
           
-          if (!account.refresh_token) {
+          const refreshToken = (token as any)?.refreshToken || dbAccount?.refresh_token;
+          if (!refreshToken) {
             console.error('リフレッシュトークンがありません。再認証が必要です。');
             accessToken = null;
           } else {
@@ -242,7 +304,7 @@ export const authOptions: NextAuthOptions = {
                 body: new URLSearchParams({
                   client_id: process.env.GOOGLE_CLIENT_ID!,
                   client_secret: process.env.GOOGLE_CLIENT_SECRET!,
-                  refresh_token: account.refresh_token,
+                  refresh_token: refreshToken,
                   grant_type: 'refresh_token',
                 }),
               });
@@ -250,19 +312,21 @@ export const authOptions: NextAuthOptions = {
               if (response.ok) {
                 const tokens = await response.json();
                 
-                // データベースのアクセストークンを更新
-                await prisma.account.update({
-                  where: {
-                    provider_providerAccountId: {
-                      provider: 'google',
-                      providerAccountId: account.providerAccountId,
+                // データベースのアクセストークンを更新（存在する場合）
+                if (dbAccount) {
+                  await prisma.account.update({
+                    where: {
+                      provider_providerAccountId: {
+                        provider: 'google',
+                        providerAccountId: dbAccount.providerAccountId,
+                      },
                     },
-                  },
-                  data: {
-                    access_token: tokens.access_token,
-                    expires_at: Math.floor(Date.now() / 1000 + tokens.expires_in),
-                  },
-                });
+                    data: {
+                      access_token: tokens.access_token,
+                      expires_at: Math.floor(Date.now() / 1000 + tokens.expires_in),
+                    },
+                  });
+                }
 
                 accessToken = tokens.access_token;
                 console.log('アクセストークンをリフレッシュしました');
@@ -281,10 +345,10 @@ export const authOptions: NextAuthOptions = {
           ...session,
           user: {
             ...session.user,
-            id: token.sub,
+            id: userData?.id || token?.sub || session.user?.email,
           },
           accessToken: accessToken || null,
-          provider: account?.provider || null,
+          provider: provider || null,
           // Apple CalDAV情報を含める
           appleCalDavEmail: userData?.appleCalDavEmail || null,
           appleCalDavPassword: userData?.appleCalDavPassword || null,
@@ -293,7 +357,8 @@ export const authOptions: NextAuthOptions = {
         console.log('session callback完了:', {
           provider: sessionData.provider,
           hasAccessToken: !!sessionData.accessToken,
-          hasAppleData: !!(sessionData.appleCalDavEmail && sessionData.appleCalDavPassword)
+          hasAppleData: !!(sessionData.appleCalDavEmail && sessionData.appleCalDavPassword),
+          userId: sessionData.user.id
         });
 
         return sessionData;
