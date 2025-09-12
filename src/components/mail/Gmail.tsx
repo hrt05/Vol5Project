@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
-import { Mail, Search, X } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import Header from '@/components/common/Header';
 import NavigationBar from '@/components/common/NavigationBar';
 import styles from './Gmail.module.css';
