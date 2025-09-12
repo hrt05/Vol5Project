@@ -1,5 +1,6 @@
 // src/services/calendarService.ts
 import type { TaskData } from '../types/email';
+import { CalDAVService } from './caldav';
 
 export interface CalendarEvent {
   id?: string;
