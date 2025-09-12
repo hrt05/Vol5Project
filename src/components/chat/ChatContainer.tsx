@@ -439,11 +439,8 @@ export default function ChatContainer({ groupId, groupName }: ChatContainerProps
         clearInterval(pollingIntervalRef.current);
       }
     };
-<<<<<<< Updated upstream
-  }, [groupId, fetchChatData, pollNewMessages]);
-=======
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [groupId]);
->>>>>>> Stashed changes
 
   // 初回メッセージ表示時にスクロール
   useEffect(() => {

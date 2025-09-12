@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+﻿import { useState, useCallback, useEffect } from 'react';
 import { UserPreferences, TimeOfDay } from '@/types/calendar';
 import { useSession } from 'next-auth/react';
 
@@ -12,8 +12,7 @@ export const useUserPreferences = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-<<<<<<< Updated upstream
-  // localStorage データをデータベースに移行する関数
+  // localStorage 繝・・繧ｿ繧偵ョ繝ｼ繧ｿ繝吶・繧ｹ縺ｫ遘ｻ陦後☆繧矩未謨ｰ
   const migrateLocalStorageToDatabase = useCallback(async (localPrefs: UserPreferences) => {
     try {
       const response = await fetch('/api/user/preferences/migrate', {
@@ -37,42 +36,39 @@ export const useUserPreferences = () => {
   }, []);
 
   const loadUserPreferences = useCallback(async () => {
-=======
-  const loadUserPreferences = useCallback(async () => {
->>>>>>> Stashed changes
     if (!session?.user) return;
     
     setIsLoading(true);
     setError(null);
     
     try {
-      // まずlocalStorageから既存データを確認
+      // 縺ｾ縺嗟ocalStorage縺九ｉ譌｢蟄倥ョ繝ｼ繧ｿ繧堤｢ｺ隱・
       const localData = localStorage.getItem('calendar_user_preferences');
       
-      // データベースから設定を取得
+      // 繝・・繧ｿ繝吶・繧ｹ縺九ｉ險ｭ螳壹ｒ蜿門ｾ・
       const response = await fetch('/api/user/preferences');
       
       if (response.ok) {
         const dbPreferences = await response.json();
         setUserPreferences(dbPreferences);
         
-        // localStorageデータが存在し、DBにデータがない場合は移行
+        // localStorage繝・・繧ｿ縺悟ｭ伜惠縺励．B縺ｫ繝・・繧ｿ縺後↑縺・ｴ蜷医・遘ｻ陦・
         if (localData && 
             (!dbPreferences.categories || Object.keys(dbPreferences.categories).length === 0)) {
           await migrateLocalStorageToDatabase(JSON.parse(localData));
         }
       } else if (localData) {
-        // DBアクセス失敗時はlocalStorageをフォールバック
+        // DB繧｢繧ｯ繧ｻ繧ｹ螟ｱ謨玲凾縺ｯlocalStorage繧偵ヵ繧ｩ繝ｼ繝ｫ繝舌ャ繧ｯ
         const parsedLocal = JSON.parse(localData);
         setUserPreferences(parsedLocal);
-        // バックグラウンドで移行を試行
+        // 繝舌ャ繧ｯ繧ｰ繝ｩ繧ｦ繝ｳ繝峨〒遘ｻ陦後ｒ隧ｦ陦・
         migrateLocalStorageToDatabase(parsedLocal).catch(console.error);
       }
     } catch (error) {
-      console.error('設定の読み込みに失敗:', error);
-      setError('設定の読み込みに失敗しました');
+      console.error('險ｭ螳壹・隱ｭ縺ｿ霎ｼ縺ｿ縺ｫ螟ｱ謨・', error);
+      setError('險ｭ螳壹・隱ｭ縺ｿ霎ｼ縺ｿ縺ｫ螟ｱ謨励＠縺ｾ縺励◆');
       
-      // エラー時はlocalStorageから読み込み
+      // 繧ｨ繝ｩ繝ｼ譎ゅ・localStorage縺九ｉ隱ｭ縺ｿ霎ｼ縺ｿ
       try {
         const saved = localStorage.getItem('calendar_user_preferences');
         if (saved) {
@@ -84,17 +80,13 @@ export const useUserPreferences = () => {
     } finally {
       setIsLoading(false);
     }
-<<<<<<< Updated upstream
   }, [session, migrateLocalStorageToDatabase]);
-=======
-  }, [session, migrateLocalStorageToDatabase]);
->>>>>>> Stashed changes
 
   const saveUserPreferences = useCallback(async (prefs: UserPreferences) => {
     if (!session?.user) return;
     
     try {
-      // データベースに保存
+      // 繝・・繧ｿ繝吶・繧ｹ縺ｫ菫晏ｭ・
       const response = await fetch('/api/user/preferences', {
         method: 'POST',
         headers: {
@@ -106,16 +98,16 @@ export const useUserPreferences = () => {
       if (response.ok) {
         const savedPrefs = await response.json();
         setUserPreferences(savedPrefs);
-        // バックアップとしてlocalStorageにも保存
+        // 繝舌ャ繧ｯ繧｢繝・・縺ｨ縺励※localStorage縺ｫ繧ゆｿ晏ｭ・
         localStorage.setItem('calendar_user_preferences', JSON.stringify(savedPrefs));
       } else {
         throw new Error('Database save failed');
       }
     } catch (error) {
-      console.error('設定の保存に失敗:', error);
-      setError('設定の保存に失敗しました');
+      console.error('險ｭ螳壹・菫晏ｭ倥↓螟ｱ謨・', error);
+      setError('險ｭ螳壹・菫晏ｭ倥↓螟ｱ謨励＠縺ｾ縺励◆');
       
-      // フォールバック: localStorageに保存
+      // 繝輔か繝ｼ繝ｫ繝舌ャ繧ｯ: localStorage縺ｫ菫晏ｭ・
       try {
         localStorage.setItem('calendar_user_preferences', JSON.stringify(prefs));
         setUserPreferences(prefs);
@@ -133,7 +125,7 @@ export const useUserPreferences = () => {
   ) => {
     const newPrefs = { ...userPreferences };
     
-    // カテゴリー好みを更新
+    // 繧ｫ繝・ざ繝ｪ繝ｼ螂ｽ縺ｿ繧呈峩譁ｰ
     if (!newPrefs.categories[category]) {
       newPrefs.categories[category] = { score: 0, frequency: 0 };
     }
@@ -141,7 +133,7 @@ export const useUserPreferences = () => {
     const currentScore = newPrefs.categories[category].score;
     const frequency = newPrefs.categories[category].frequency + 1;
     
-    // スコア更新（-1 to 1の範囲）
+    // 繧ｹ繧ｳ繧｢譖ｴ譁ｰ・・1 to 1縺ｮ遽・峇・・
     const feedbackValue = rating === 'positive' ? 0.2 : -0.2;
     const newScore = Math.max(-1, Math.min(1, currentScore + feedbackValue));
     
@@ -150,7 +142,7 @@ export const useUserPreferences = () => {
       frequency: frequency
     };
     
-    // 時間帯好みを更新
+    // 譎る俣蟶ｯ螂ｽ縺ｿ繧呈峩譁ｰ
     if (!newPrefs.timePreferences[category]) {
       newPrefs.timePreferences[category] = { morning: 0, afternoon: 0, evening: 0 };
     }
@@ -162,7 +154,7 @@ export const useUserPreferences = () => {
     saveUserPreferences(newPrefs);
   }, [userPreferences, saveUserPreferences]);
   
-  // セッション変更時に設定を自動読み込み
+  // 繧ｻ繝・す繝ｧ繝ｳ螟画峩譎ゅ↓險ｭ螳壹ｒ閾ｪ蜍戊ｪｭ縺ｿ霎ｼ縺ｿ
   useEffect(() => {
     if (session?.user) {
       loadUserPreferences();
@@ -178,3 +170,4 @@ export const useUserPreferences = () => {
     handleSuggestionFeedback,
   };
 };
+
