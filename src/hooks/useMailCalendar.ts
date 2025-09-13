@@ -36,33 +36,59 @@ export const useMailCalendar = (
       // プロバイダー判定
       const provider = (session as any)?.provider || 'google';
       const isGoogle = provider === 'google' && token && token !== '';
-      const isApple = provider === 'apple-caldav' && (session as any)?.appleCalDavEmail && (session as any)?.appleCalDavPassword;
       
-      console.log('カレンダーアクセスチェック:', { provider, isGoogle, isApple });
+      // Apple認証情報をセッションとローカルから取得
+      const sessionAppleEmail = (session as any)?.appleCalDavEmail;
+      const sessionApplePassword = (session as any)?.appleCalDavPassword;
+      
+      const isApple = provider === 'apple-caldav' && sessionAppleEmail && sessionApplePassword;
+      
+      console.log('カレンダーアクセスチェック:', { 
+        provider, 
+        isGoogle, 
+        isApple,
+        hasAppleEmail: !!sessionAppleEmail,
+        hasApplePassword: !!sessionApplePassword,
+        tokenLength: token?.length
+      });
       
       if (isGoogle) {
         const calendarService = new CalendarService(token);
         const hasAccess = await calendarService.checkCalendarAccess();
         setCalendarEnabled(hasAccess);
         if (hasAccess) {
-          console.log('Google Calendar APIアクセス確認完了');
+          console.log('✅ Google Calendar APIアクセス確認完了');
+        } else {
+          console.log('❌ Google Calendar APIアクセス失敗');
         }
       } else if (isApple) {
-        const unifiedService = createUnifiedCalendarService('apple', {
-          email: (session as any).appleCalDavEmail,
-          password: (session as any).appleCalDavPassword
-        });
-        const hasAccess = await unifiedService.checkCalendarAccess();
-        setCalendarEnabled(hasAccess);
-        if (hasAccess) {
-          console.log('Apple CalDAV カレンダーアクセス確認完了');
+        console.log('🍎 Apple CalDAVアクセスチェック - CORS回避のためサーバーサイドで検証');
+        
+        // CORS回避：フロントエンドでCalDAV接続テストは行わず、
+        // Apple認証情報が存在する場合は楽観的にカレンダーを有効化
+        // 実際の接続テストは各API内部で実行される
+        if (sessionAppleEmail && sessionApplePassword) {
+          setCalendarEnabled(true);
+          console.log('✅ Apple認証情報確認完了 - カレンダー機能を有効化');
+        } else {
+          setCalendarEnabled(false);
+          console.log('❌ Apple認証情報が不足');
         }
       } else {
-        console.log('有効な認証情報がありません');
+        console.log('⚠️ 有効な認証情報がありません:', {
+          provider,
+          hasToken: !!token,
+          hasAppleEmail: !!sessionAppleEmail,
+          hasApplePassword: !!sessionApplePassword
+        });
         setCalendarEnabled(false);
       }
     } catch (error) {
-      console.error('Calendar APIアクセスチェックエラー:', error);
+      console.error('❌ Calendar APIアクセスチェックエラー:', {
+        message: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        provider: (session as any)?.provider
+      });
       setCalendarEnabled(false);
     }
   }, [session]);

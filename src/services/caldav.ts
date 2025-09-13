@@ -290,8 +290,13 @@ export class CalDAVService {
   }
 
   async createTaskEvent(task: TaskData): Promise<string> {
-    if (!task.deadline?.extractedDate) {
-      throw new Error('タスクに有効な締切日が設定されていません');
+    // CalDAV接続を確認・実行
+    if (!this.client) {
+      console.log('🔗 CalDAV接続を開始します...');
+      const connected = await this.connect();
+      if (!connected) {
+        throw new Error('CalDAV接続に失敗しました。認証情報を確認してください。');
+      }
     }
 
     const calendars = await this.getCalendars();
@@ -301,14 +306,25 @@ export class CalDAVService {
       throw new Error('利用可能なカレンダーがありません');
     }
 
+    // 締切日を決定（優先順位：抽出日 > 現在時刻+24時間）
+    let deadlineDate: Date;
+    
+    if (task.deadline?.extractedDate) {
+      deadlineDate = new Date(task.deadline.extractedDate);
+      console.log('📅 抽出された締切日を使用:', deadlineDate);
+    } else {
+      // デフォルト：24時間後を締切として設定
+      deadlineDate = new Date(Date.now() + 24 * 60 * 60 * 1000);
+      console.log('📅 デフォルト締切日を設定（24時間後）:', deadlineDate);
+    }
+
     // 締切日の1時間前に1時間のイベントとして作成
-    const deadlineDate = new Date(task.deadline.extractedDate);
     const startTime = new Date(deadlineDate.getTime() - 60 * 60 * 1000); // 1時間前
     const endTime = new Date(deadlineDate.getTime()); // 締切時刻
 
     const event: Omit<CalendarEvent, 'id'> = {
       title: `[タスク] ${task.subject}`,
-      description: `メールから抽出されたタスク\n\n${task.snippet}\n\n優先度: ${task.priority === 'high' ? '高' : task.priority === 'medium' ? '中' : '低'}\n締切: ${task.deadline.originalText}`,
+      description: `メールから抽出されたタスク\n\n${task.snippet}\n\n優先度: ${task.priority === 'high' ? '高' : task.priority === 'medium' ? '中' : '低'}\n締切: ${task.deadline?.originalText || 'デフォルト設定（24時間後）'}`,
       startTime,
       endTime,
       isAllDay: false
