@@ -1,4 +1,4 @@
-import { CalDAVService, CalendarEvent } from './caldav';
+import { ServerCalDAVService, CalendarEvent } from './caldav-server';
 
 export interface UnifiedCalendarEvent {
   id: string;
@@ -106,43 +106,68 @@ export class GoogleCalendarProvider implements CalendarProvider {
 }
 
 export class AppleCalendarProvider implements CalendarProvider {
-  private caldavService: CalDAVService;
+  private caldavService: ServerCalDAVService;
   private defaultCalendarUrl: string | null = null;
 
   constructor(email: string, password: string) {
-    this.caldavService = new CalDAVService(email, password);
+    this.caldavService = new ServerCalDAVService(email, password);
   }
 
   async connect(): Promise<void> {
-    const connected = await this.caldavService.connect();
-    if (!connected) {
-      throw new Error('Apple CalDAV接続に失敗しました');
-    }
+    console.log('🍎 AppleCalendarProvider接続開始...');
+    try {
+      const connected = await this.caldavService.connect();
+      if (!connected) {
+        throw new Error('Apple CalDAV接続に失敗しました');
+      }
 
-    // デフォルトカレンダーを取得
-    const calendars = await this.caldavService.getCalendars();
-    if (calendars.length > 0) {
-      this.defaultCalendarUrl = calendars[0].url;
+      // デフォルトカレンダーを取得
+      console.log('📅 カレンダー一覧を取得中...');
+      const calendars = await this.caldavService.getCalendars();
+      console.log(`✅ ${calendars.length}個のカレンダーを取得`);
+      
+      if (calendars.length > 0) {
+        this.defaultCalendarUrl = calendars[0].url;
+        console.log('✅ デフォルトカレンダー設定:', calendars[0].displayName);
+      } else {
+        console.warn('⚠️ 利用可能なカレンダーがありません');
+      }
+    } catch (error) {
+      console.error('❌ AppleCalendarProvider接続エラー:', error);
+      throw error;
     }
   }
 
   async getEvents(startDate?: Date, endDate?: Date): Promise<UnifiedCalendarEvent[]> {
-    const events = await this.caldavService.getEvents(
-      this.defaultCalendarUrl || undefined,
-      startDate,
-      endDate
-    );
+    console.log('📅 Apple CalDAVからイベントを取得中...', {
+      defaultCalendarUrl: this.defaultCalendarUrl,
+      startDate: startDate?.toISOString(),
+      endDate: endDate?.toISOString()
+    });
 
-    return events.map(event => ({
-      id: event.id,
-      title: event.title,
-      description: event.description,
-      startTime: event.startTime,
-      endTime: event.endTime,
-      location: event.location,
-      isAllDay: event.isAllDay,
-      source: 'apple' as const,
-    }));
+    try {
+      const events = await this.caldavService.getEvents(
+        this.defaultCalendarUrl || undefined,
+        startDate,
+        endDate
+      );
+
+      console.log(`✅ Apple CalDAVから${events.length}個のイベントを取得`);
+
+      return events.map(event => ({
+        id: event.id,
+        title: event.title,
+        description: event.description,
+        startTime: event.startTime,
+        endTime: event.endTime,
+        location: event.location,
+        isAllDay: event.isAllDay,
+        source: 'apple' as const,
+      }));
+    } catch (error) {
+      console.error('❌ Apple CalDAVイベント取得エラー:', error);
+      throw error;
+    }
   }
 
   async createEvent(event: Omit<UnifiedCalendarEvent, 'id' | 'source'>): Promise<string> {

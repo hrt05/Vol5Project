@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { PrismaClient } from '@prisma/client';
-import { CalDAVService } from '@/services/caldav';
+import { ServerCalDAVService } from '@/services/caldav-server';
 
 const prisma = new PrismaClient();
 
@@ -57,7 +57,7 @@ export async function GET() {
     }
 
     // CalDAVサービスをテスト
-    const caldavService = new CalDAVService(finalAppleEmail, finalApplePassword);
+    const caldavService = new ServerCalDAVService(finalAppleEmail, finalApplePassword);
     
     console.log('🔧 CalDAV接続テスト実行中...');
     const connectionResult = await caldavService.connect();
@@ -178,7 +178,7 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const caldavService = new CalDAVService(finalAppleEmail, finalApplePassword);
+    const caldavService = new ServerCalDAVService(finalAppleEmail, finalApplePassword);
     
     // 接続確認
     const connected = await caldavService.connect();
@@ -223,13 +223,18 @@ export async function POST(request: NextRequest) {
     });
 
   } catch (error) {
-    console.error('タスクカレンダー登録エラー:', error);
+    console.error('=== タスクカレンダー登録エラー詳細 ===');
+    console.error('エラーメッセージ:', error instanceof Error ? error.message : String(error));
+    console.error('エラースタック:', error instanceof Error ? error.stack : 'スタック情報なし');
+    console.error('エラータイプ:', error instanceof Error ? error.constructor.name : typeof error);
     
     return NextResponse.json({
       success: false,
       error: 'タスクカレンダー登録エラー',
       details: {
-        message: error instanceof Error ? error.message : String(error)
+        message: error instanceof Error ? error.message : String(error),
+        type: error instanceof Error ? error.constructor.name : typeof error,
+        stack: error instanceof Error ? error.stack : undefined
       }
     }, { status: 500 });
   }

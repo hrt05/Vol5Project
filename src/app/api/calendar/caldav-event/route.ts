@@ -2,7 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
-import { CalDAVService } from '@/services/caldav';
+import { ServerCalDAVService } from '@/services/caldav-server';
 
 export async function POST(request: NextRequest) {
   try {
@@ -24,46 +24,43 @@ export async function POST(request: NextRequest) {
       sessionExpires: session.expires
     });
 
-    // Apple認証情報確認（複数の方法で取得を試行）
-    let appleEmail = (session as any).appleCalDavEmail;
-    let applePassword = (session as any).appleCalDavPassword;
+    // Apple認証情報確認（統一された取得方法）
+    const { PrismaClient } = await import('@prisma/client');
+    const prisma = new PrismaClient();
     
-    // セッションに直接存在しない場合、プロバイダーを確認して代替手段を検討
-    if (!appleEmail || !applePassword) {
-      const provider = (session as any).provider;
+    let appleEmail: string | undefined;
+    let applePassword: string | undefined;
+    
+    try {
+      // セッションから取得を試行
+      const sessionAppleEmail = (session as any).appleCalDavEmail;
+      const sessionApplePassword = (session as any).appleCalDavPassword;
       
-      if (provider === 'apple-caldav') {
-        // Apple CalDAVプロバイダーの場合、ユーザーのemailを使用
-        appleEmail = session.user?.email;
-        
-        // データベースから認証情報を取得を試行
-        const { PrismaClient } = await import('@prisma/client');
-        const prisma = new PrismaClient();
-        
-        try {
-          const userData = await prisma.user.findUnique({
-            where: { email: session.user?.email! },
-            include: { accounts: true }
-          });
-          
-          const appleAccount = userData?.accounts?.find(acc => acc.provider === 'apple-caldav');
-          if (appleAccount) {
-            appleEmail = userData?.appleCalDavEmail || session.user?.email;
-            applePassword = userData?.appleCalDavPassword || appleAccount.access_token;
-          }
-          
-          console.log('CalDAV Event API: データベースから認証情報を取得', {
-            hasUserData: !!userData,
-            hasAppleAccount: !!appleAccount,
-            appleEmailFromDB: !!userData?.appleCalDavEmail,
-            applePasswordFromDB: !!userData?.appleCalDavPassword
-          });
-        } catch (dbError) {
-          console.error('CalDAV Event API: データベース取得エラー', dbError);
-        } finally {
-          await prisma.$disconnect();
-        }
-      }
+      // データベースからユーザー情報を取得
+      const userData = await prisma.user.findUnique({
+        where: { email: session.user?.email! },
+        include: { accounts: true }
+      });
+      
+      // フォールバック処理で最終的な認証情報を決定
+      appleEmail = userData?.appleCalDavEmail || sessionAppleEmail || session.user?.email;
+      applePassword = userData?.appleCalDavPassword || sessionApplePassword;
+      
+      console.log('CalDAV Event API: 認証情報統合結果', {
+        hasUserData: !!userData,
+        sessionProvider: (session as any).provider,
+        hasSessionAppleEmail: !!sessionAppleEmail,
+        hasSessionApplePassword: !!sessionApplePassword,
+        hasDBAppleEmail: !!userData?.appleCalDavEmail,
+        hasDBApplePassword: !!userData?.appleCalDavPassword,
+        finalHasEmail: !!appleEmail,
+        finalHasPassword: !!applePassword
+      });
+      
+    } catch (dbError) {
+      console.error('CalDAV Event API: データベース取得エラー', dbError);
+    } finally {
+      await prisma.$disconnect();
     }
     
     if (!appleEmail || !applePassword) {
@@ -102,7 +99,7 @@ export async function POST(request: NextRequest) {
       email: appleEmail,
       hasPassword: !!applePassword
     });
-    const caldavService = new CalDAVService(appleEmail, applePassword);
+    const caldavService = new ServerCalDAVService(appleEmail, applePassword);
 
     // CalDAV接続
     console.log('CalDAV Event API: CalDAV接続試行');
