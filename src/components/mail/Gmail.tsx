@@ -79,7 +79,6 @@ const Gmail: React.FC = () => {
       href: '/sage'
     }
   ];
-  
 
   
   const geminiEnabled = !!process.env.NEXT_PUBLIC_GEMINI_API_KEY;
@@ -169,40 +168,8 @@ const Gmail: React.FC = () => {
 
   return (
     <div className={styles.container}>
-      {/* ヘッダー */}
-      <div className={styles.header}>
-        <div className={styles.headerContent}>
-          <button onClick={handleBackToHome} className={styles.backButton}>
-            <ArrowLeft style={{ width: '16px', height: '16px' }} />
-            ダッシュボード
-          </button>
-          <div className={styles.headerTitle}>
-            <Mail className={styles.titleIcon} />
-            <div>
-              <h1 className={styles.title}>{mailProviderName}</h1>
-              <p className={styles.subtitle}>メール確認とAI分析</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ナビゲーションバー */}
-      <div className={styles.navigationBar}>
-        <div className={styles.activeNavItem}>
-          <Mail className={styles.navIcon} />
-          <span className={styles.navText}>{mailProviderName}</span>
-        </div>
-        {quickActions.map((action, index) => (
-          <button
-            key={index}
-            className={styles.navButton}
-            onClick={() => router.push(action.href)}
-          >
-            {action.icon}
-            <span className={styles.navButtonText}>{action.title}</span>
-          </button>
-        ))}
-      </div>
+      <Header title="メール" />
+      <NavigationBar currentPage="mail" />
 
       <ErrorMessage 
         error={mailData.error} 
