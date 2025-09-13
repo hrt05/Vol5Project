@@ -46,6 +46,11 @@ interface QuickAction {
 
 export default function Dashboard() {
   const { data: session, status } = useSession();
+
+  // プロバイダー情報を取得
+  const provider = (session as any)?.provider || 'unknown';
+  const isGoogleAuth = provider === 'google';
+  const isAppleAuth = provider === 'apple-caldav';
   const router = useRouter();
   const [stats, setStats] = useState<DashboardStats>({
     unreadEmails: 0,
@@ -444,7 +449,7 @@ export default function Dashboard() {
   const quickActions: QuickAction[] = [
     {
       icon: <Mail className={styles.actionIcon} />,
-      title: 'Gmail',
+      title: isAppleAuth ? 'iCloud Mail' : 'Gmail',
       description: 'メール確認とAI分析',
       href: '/mail',
       color: 'mail'
@@ -631,7 +636,7 @@ export default function Dashboard() {
             {needsAuth.email ? (
               <div className={styles.authRequired}>
                 <Mail className={styles.emptyIcon} />
-                <p>Gmailへのアクセス許可が必要です</p>
+                <p>{isAppleAuth ? 'iCloudメールへのアクセス許可が必要です' : 'Gmailへのアクセス許可が必要です'}</p>
                 <button 
                   className={styles.authButton}
                   onClick={() => router.push('/mail')}
@@ -716,7 +721,7 @@ export default function Dashboard() {
             {needsAuth.calendar ? (
               <div className={styles.authRequired}>
                 <Calendar className={styles.emptyIcon} />
-                <p>Google Calendarへのアクセス許可が必要です</p>
+                <p>{isAppleAuth ? 'iCloudカレンダーへのアクセス許可が必要です' : 'Google Calendarへのアクセス許可が必要です'}</p>
                 <button 
                   className={styles.authButton}
                   onClick={() => router.push('/calendar')}

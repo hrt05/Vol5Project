@@ -21,6 +21,7 @@ import { useGoogleAuth } from '@/hooks/useGoogleAuth';
 import { useGeminiAdvice } from '@/hooks/useGeminiAdvice';
 import { useUserPreferences } from '@/hooks/useUserPreferences';
 import { useCalendarLogic } from '@/hooks/useCalendarLogic';
+import { createUnifiedCalendarService } from '@/services/unifiedCalendarService';
 import CalendarSection from './CalendarSection';
 import AIAdviceSection from './AIAdviceSection';
 import { ArrowLeft, Share2, X, Mail, Users, MessageCircle, Calendar } from 'lucide-react';
@@ -39,23 +40,49 @@ const GoogleCalendar: React.FC = () => {
   const [syncGroups, setSyncGroups] = useState<Array<{id: string; name: string}>>([]);
   const [selectedSyncGroup, setSelectedSyncGroup] = useState<string>('');
 
+  // プロバイダー情報を取得
+  const provider = (session as any)?.provider || 'google';
+  const isAppleAuth = provider === 'apple-caldav';
+
   // 認証チェック
   useEffect(() => {
     if (status === 'unauthenticated') {
       router.push('/?error=authentication_required');
-    } else if (status === 'authenticated' && session && !(session as ExtendedSession).accessToken) {
-      router.push('/?error=token_expired');
+    } else if (status === 'authenticated' && session) {
+      // Google認証またはApple認証のどちらかがあれば認証済みとみなす
+      const hasGoogleAuth = !!(session as ExtendedSession).accessToken;
+      const hasAppleAuth = !!((session as any)?.appleCalDavEmail && (session as any)?.appleCalDavPassword);
+      
+      if (!hasGoogleAuth && !hasAppleAuth) {
+        router.push('/?error=token_expired');
+      }
     }
   }, [status, router, session]);
 
   const {
-    isSignedIn,
+    isSignedIn: isGoogleSignedIn,
     loading,
     error: authError,
     setError: setAuthError,
     initializeGapi,
     fetchMonthEvents,
   } = useGoogleAuth();
+
+  // 統合認証状態チェック（Google または Apple）
+  const hasAppleAuth = provider === 'apple-caldav' && 
+    !!(session as any)?.appleCalDavEmail && 
+    !!(session as any)?.appleCalDavPassword;
+  
+  const isSignedIn = isGoogleSignedIn || hasAppleAuth;
+
+  console.log('統合認証状態:', {
+    provider,
+    isGoogleSignedIn,
+    hasAppleAuth,
+    isSignedIn,
+    appleEmailExists: !!(session as any)?.appleCalDavEmail,
+    applePasswordExists: !!(session as any)?.appleCalDavPassword
+  });
 
   const {
     geminiAdvice,
@@ -104,23 +131,52 @@ const GoogleCalendar: React.FC = () => {
 
   const handleFetchEvents = useCallback(async () => {
     try {
-      console.log('アクセストークン確認:', sessionAccessToken ? 'あり' : 'なし');
-      const fetchedEvents = await fetchMonthEvents();
-      setEvents(fetchedEvents);
+      console.log('統合カレンダーイベント取得開始...');
       
-      const freeSlots = calculateFreeTimeSlots(fetchedEvents);
+      // 統合カレンダーAPIを使用
+      const response = await fetch('/api/calendar/events');
+      if (!response.ok) {
+        throw new Error(`カレンダーAPI error: ${response.statusText}`);
+      }
+      
+      const data = await response.json();
+      console.log('統合カレンダーイベント取得成功:', { count: data.events?.length || 0 });
+      
+      // 統合カレンダーイベントを既存形式に変換
+      const unifiedEvents = data.events || [];
+      const convertedEvents = unifiedEvents.map((event: any) => ({
+        id: event.id,
+        summary: event.title,
+        description: event.description,
+        start: {
+          dateTime: event.isAllDay ? undefined : new Date(event.startTime).toISOString(),
+          date: event.isAllDay ? new Date(event.startTime).toISOString().split('T')[0] : undefined,
+        },
+        end: {
+          dateTime: event.isAllDay ? undefined : new Date(event.endTime).toISOString(),
+          date: event.isAllDay ? new Date(event.endTime).toISOString().split('T')[0] : undefined,
+        },
+        location: event.location,
+        source: event.source, // 'google' または 'apple'
+      }));
+      
+      setEvents(convertedEvents);
+      
+      const freeSlots = calculateFreeTimeSlots(convertedEvents);
       setFreeTimeSlots(freeSlots);
     } catch (error) {
+      console.error('統合カレンダー取得エラー:', error);
       setAuthError(error instanceof Error ? error.message : 'エラーが発生しました');
     }
-  }, [sessionAccessToken, fetchMonthEvents, calculateFreeTimeSlots, setAuthError]);
+  }, [calculateFreeTimeSlots, setAuthError]);
 
   // ログイン後に自動でカレンダーイベントを取得
   useEffect(() => {
-    if (isSignedIn && status === 'authenticated' && sessionAccessToken) {
+    if (status === 'authenticated' && session) {
+      console.log('認証済み - 統合カレンダーイベント取得開始');
       handleFetchEvents();
     }
-  }, [isSignedIn, status, sessionAccessToken, handleFetchEvents]);
+  }, [status, session, handleFetchEvents]);
 
   const handleGetAdvice = () => {
     setDiversityMode(false);
@@ -132,6 +188,27 @@ const GoogleCalendar: React.FC = () => {
     getAdviceFromGemini(freeTimeSlots, userPreferences, true);
   };
 
+  const handleBackToHome = () => {
+    router.push('/');
+  };
+
+  const quickActions = [
+    {
+      icon: <Mail className={styles.actionIcon} />,
+      title: isAppleAuth ? 'iCloud Mail' : 'Gmail',
+      href: '/mail',
+    },
+    {
+      icon: <Users className={styles.actionIcon} />,
+      title: 'グループ',
+      href: '/groups',
+    },
+    {
+      icon: <MessageCircle className={styles.actionIcon} />,
+      title: 'Sage AI',
+      href: '/sage',
+    }
+  ];
 
   const getCategoryColor = (category: string): string => {
     return CATEGORY_COLORS[category] || '7';
@@ -141,11 +218,6 @@ const GoogleCalendar: React.FC = () => {
     suggestion: { title: string; description: string; category: string; estimatedTime: string }, 
     slot: FreeTimeSlot
   ) => {
-    if (!window.gapi || !window.gapi.client || !window.gapi.client.calendar) {
-      setAuthError('Calendar APIが初期化されていません');
-      return;
-    }
-
     const suggestionId = `${suggestion.title}-${Date.now()}`;
     setAddingToCalendar(suggestionId);
 
@@ -157,37 +229,105 @@ const GoogleCalendar: React.FC = () => {
       // 空き時間を超えないように調整
       const actualEndTime = endTime > slot.end ? slot.end : endTime;
 
-      const event: CalendarEventResource = {
-        summary: `💡 ${suggestion.title}`,
-        description: `${suggestion.description}\n\nカテゴリー: ${suggestion.category}\nAIによる提案`,
-        start: {
-          dateTime: slot.start.toISOString(),
-          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        },
-        end: {
-          dateTime: actualEndTime.toISOString(),
-          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        },
-        colorId: getCategoryColor(suggestion.category),
-      };
-
-      const response = await window.gapi.client.calendar.events.insert({
-        calendarId: 'primary',
-        resource: event,
+      const isGoogle = provider === 'google' && session?.accessToken;
+      const isApple = provider === 'apple-caldav' && (session as any)?.appleCalDavEmail && (session as any)?.appleCalDavPassword;
+      
+      console.log('AI提案カレンダー追加 - 認証情報確認:', {
+        provider,
+        isGoogle,
+        isApple,
+        hasAccessToken: !!(session as any)?.accessToken,
+        hasAppleEmail: !!(session as any)?.appleCalDavEmail,
+        hasApplePassword: !!(session as any)?.appleCalDavPassword,
+        sessionKeys: session ? Object.keys(session) : [],
       });
+      
+      if (isGoogle) {
+        // Google Calendar APIを使用
+        if (!window.gapi || !window.gapi.client || !window.gapi.client.calendar) {
+          setAuthError('Calendar APIが初期化されていません');
+          return;
+        }
 
-      if (response.status === 200) {
-        // 成功フィードバックを自動的に記録
-        handleSuggestionFeedback(suggestionId, 'positive', suggestion.category, getTimeOfDay(slot.start));
+        const event: CalendarEventResource = {
+          summary: `💡 ${suggestion.title}`,
+          description: `${suggestion.description}\n\nカテゴリー: ${suggestion.category}\nAIによる提案`,
+          start: {
+            dateTime: slot.start.toISOString(),
+            timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          },
+          end: {
+            dateTime: actualEndTime.toISOString(),
+            timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          },
+          colorId: getCategoryColor(suggestion.category),
+        };
+
+        const response = await window.gapi.client.calendar.events.insert({
+          calendarId: 'primary',
+          resource: event,
+        });
+
+        if (response.status === 200) {
+          // 成功処理
+          handleSuggestionFeedback(suggestionId, 'positive', suggestion.category, getTimeOfDay(slot.start));
+          handleFetchEvents();
+          alert('カレンダーに追加されました！');
+        }
         
-        // カレンダーを更新
-        handleFetchEvents();
+      } else if (isApple) {
+        // Apple CalDAV - APIエンドポイント使用
+        console.log('Apple CalDAV API経由でイベント作成開始...');
         
-        alert('カレンダーに追加されました！');
+        const caldavEvent = {
+          title: `💡 ${suggestion.title}`,
+          description: `${suggestion.description}\n\nカテゴリー: ${suggestion.category}\nAIによる提案`,
+          startTime: slot.start.toISOString(),
+          endTime: actualEndTime.toISOString(),
+          isAllDay: false
+        };
+
+        console.log('CalDAV API呼び出し - イベントデータ:', caldavEvent);
+
+        try {
+          const response = await fetch('/api/calendar/caldav-event', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(caldavEvent),
+          });
+
+          console.log('CalDAV API応答ステータス:', response.status);
+
+          if (!response.ok) {
+            const errorData = await response.json();
+            console.error('CalDAV API エラーレスポンス:', errorData);
+            throw new Error(errorData.details || errorData.error || 'CalDAV API呼び出し失敗');
+          }
+
+          const result = await response.json();
+          console.log('CalDAV API成功レスポンス:', result);
+
+          // 成功処理
+          handleSuggestionFeedback(suggestionId, 'positive', suggestion.category, getTimeOfDay(slot.start));
+          handleFetchEvents();
+          alert(`iCloudカレンダー「${result.calendarName || 'カレンダー'}」に追加されました！`);
+
+        } catch (apiError) {
+          console.error('CalDAV API呼び出しエラー:', apiError);
+          setAuthError(`iCloudカレンダー追加に失敗しました: ${(apiError as Error).message}`);
+          return;
+        }
+        
+      } else {
+        setAuthError('有効な認証情報がありません');
+        return;
       }
+      
     } catch (error) {
       console.error('カレンダー追加エラー:', error);
-      setAuthError('カレンダーへの追加に失敗しました');
+      setAuthError(`カレンダー追加に失敗しました: ${(error as Error).message}`);
     } finally {
       setAddingToCalendar(null);
     }
@@ -278,6 +418,7 @@ const GoogleCalendar: React.FC = () => {
           onRefreshEvents={handleFetchEvents}
           formatTime={formatTime}
           formatDate={formatDate}
+          provider={provider}
         />
 
         <AIAdviceSection

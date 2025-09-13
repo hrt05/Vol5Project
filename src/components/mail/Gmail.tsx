@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
-import { Search, X } from 'lucide-react';
+import { Search, X, ArrowLeft, Mail, Calendar, Users, MessageSquare } from 'lucide-react';
 import Header from '@/components/common/Header';
 import NavigationBar from '@/components/common/NavigationBar';
 import styles from './Gmail.module.css';
@@ -28,13 +28,25 @@ const Gmail: React.FC = () => {
   const [selectedSyncGroup, setSelectedSyncGroup] = useState<string>('');
   const [analysisCount, setAnalysisCount] = useState<number>(10);
   const [fetchCount, setFetchCount] = useState<number>(10);
+
+  // プロバイダー判定
+  const provider = (session as any)?.provider;
+  const isAppleAuth = provider === 'apple-caldav';
+  const mailProviderName = isAppleAuth ? 'iCloud Mail' : 'Gmail';
   
   // 認証チェック
   useEffect(() => {
     if (status === 'unauthenticated') {
       router.push('/?error=authentication_required');
-    } else if (status === 'authenticated' && session && !session.accessToken) {
-      router.push('/?error=token_expired');
+    } else if (status === 'authenticated' && session) {
+      // Google認証の場合はaccessTokenをチェック
+      // Apple認証の場合はApple CalDAV認証情報をチェック
+      const hasGoogleAccess = session.accessToken;
+      const hasAppleAccess = (session as any).appleCalDavEmail && (session as any).appleCalDavPassword;
+      
+      if (!hasGoogleAccess && !hasAppleAccess) {
+        router.push('/?error=token_expired');
+      }
     }
   }, [status, router, session]);
   
@@ -43,7 +55,30 @@ const Gmail: React.FC = () => {
   const auth = useMailAuth(mailData.setError);
   
   const mailCalendar = useMailCalendar(mailData.setError);
-  
+
+  // ダッシュボードに戻る
+  const handleBackToHome = () => {
+    router.push('/');
+  };
+
+  // クイックアクション定義
+  const quickActions = [
+    {
+      title: 'カレンダー',
+      icon: <Calendar className={styles.navIcon} />,
+      href: '/calendar'
+    },
+    {
+      title: 'グループ',
+      icon: <Users className={styles.navIcon} />,
+      href: '/groups'
+    },
+    {
+      title: 'Sage',
+      icon: <MessageSquare className={styles.navIcon} />,
+      href: '/sage'
+    }
+  ];
 
   
   const geminiEnabled = !!process.env.NEXT_PUBLIC_GEMINI_API_KEY;
@@ -134,7 +169,6 @@ const Gmail: React.FC = () => {
   return (
     <div className={styles.container}>
       <Header title="メール" />
-
       <NavigationBar currentPage="mail" />
 
       <ErrorMessage 

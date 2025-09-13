@@ -60,6 +60,13 @@ export interface EmailData {
   snippet: string;
   rawHeaders?: Array<{ name: string; value: string }>;
   
+  // プロバイダー情報
+  source?: 'gmail' | 'icloud' | 'unknown';
+  
+  // iCloudメール用追加フィールド
+  bodyText?: string;
+  bodyHtml?: string;
+  
   // Gemini分析結果
   geminiAnalysis?: GeminiAnalysis;
   
