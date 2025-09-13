@@ -10,13 +10,13 @@ export async function GET(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
     
-    if (!session?.user?.id) {
+    if (!session?.user?.email) {
       return NextResponse.json({ error: "認証が必要です" }, { status: 401 });
     }
 
     // ユーザー情報とプロバイダー情報を取得
     const user = await prisma.user.findUnique({
-      where: { id: session.user.id },
+      where: { email: session.user.email },
       include: { accounts: true }
     });
 
@@ -35,28 +35,43 @@ export async function GET(request: NextRequest) {
 
     // プロバイダーに応じてサービスを追加
     console.log('=== Calendar Events API デバッグ ===');
-    console.log('User ID:', session.user.id);
+    console.log('User Email:', session.user.email);
     console.log('User accounts:', user.accounts?.map(acc => ({ provider: acc.provider, id: acc.id })));
     console.log('User Apple data:', { hasEmail: !!user.appleCalDavEmail, hasPassword: !!user.appleCalDavPassword });
     console.log('Session accessToken:', !!session.accessToken);
+    console.log('Session provider:', (session as any)?.provider);
+    console.log('Session Apple credentials:', { 
+      hasAppleEmail: !!(session as any).appleCalDavEmail, 
+      hasApplePassword: !!(session as any).appleCalDavPassword 
+    });
     
     const account = user.accounts?.[0];
     console.log('Selected account:', account ? { provider: account.provider, id: account.id } : 'none');
     
-    if (account?.provider === 'google' && session.accessToken) {
+    // プロバイダー判定を改善
+    const provider = (session as any)?.provider;
+    const sessionAppleEmail = (session as any)?.appleCalDavEmail;
+    const sessionApplePassword = (session as any)?.appleCalDavPassword;
+    const finalAppleEmail = user.appleCalDavEmail || sessionAppleEmail;
+    const finalApplePassword = user.appleCalDavPassword || sessionApplePassword;
+    
+    if (provider === 'google' && session.accessToken) {
       console.log('✅ Google プロバイダーを追加');
       const googleProvider = new GoogleCalendarProvider(session.accessToken);
       unifiedService.addProvider(googleProvider);
-    } else if (account?.provider === 'apple-caldav' && user.appleCalDavEmail && user.appleCalDavPassword) {
+    } else if (provider === 'apple-caldav' && finalAppleEmail && finalApplePassword) {
       console.log('✅ Apple CalDAV プロバイダーを追加');
-      const appleProvider = new AppleCalendarProvider(user.appleCalDavEmail, user.appleCalDavPassword);
+      const appleProvider = new AppleCalendarProvider(finalAppleEmail, finalApplePassword);
       await appleProvider.connect();
       unifiedService.addProvider(appleProvider);
     } else {
       console.log('❌ プロバイダー条件が一致しません');
+      console.log('Session provider:', provider);
       console.log('Account provider:', account?.provider);
       console.log('Has Google access token:', !!session.accessToken);
-      console.log('Has Apple credentials:', !!(user.appleCalDavEmail && user.appleCalDavPassword));
+      console.log('Has Apple credentials (DB):', !!(user.appleCalDavEmail && user.appleCalDavPassword));
+      console.log('Has Apple credentials (Session):', !!(sessionAppleEmail && sessionApplePassword));
+      console.log('Final Apple credentials:', !!(finalAppleEmail && finalApplePassword));
     }
 
     // イベントを取得
@@ -81,13 +96,13 @@ export async function POST(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
     
-    if (!session?.user?.id) {
+    if (!session?.user?.email) {
       return NextResponse.json({ error: "認証が必要です" }, { status: 401 });
     }
 
     // ユーザー情報とプロバイダー情報を取得
     const user = await prisma.user.findUnique({
-      where: { id: session.user.id },
+      where: { email: session.user.email },
       include: { accounts: true }
     });
 
@@ -99,13 +114,18 @@ export async function POST(request: NextRequest) {
 
     const unifiedService = new UnifiedCalendarService();
 
-    // プロバイダーに応じてサービスを追加
-    const account = user.accounts?.[0];
-    if (account?.provider === 'google' && session.accessToken) {
+    // プロバイダーに応じてサービスを追加（POSTでも同様の処理）
+    const provider = (session as any)?.provider;
+    const sessionAppleEmail = (session as any)?.appleCalDavEmail;
+    const sessionApplePassword = (session as any)?.appleCalDavPassword;
+    const finalAppleEmail = user.appleCalDavEmail || sessionAppleEmail;
+    const finalApplePassword = user.appleCalDavPassword || sessionApplePassword;
+    
+    if (provider === 'google' && session.accessToken) {
       const googleProvider = new GoogleCalendarProvider(session.accessToken);
       unifiedService.addProvider(googleProvider);
-    } else if (account?.provider === 'apple-caldav' && user.appleCalDavEmail && user.appleCalDavPassword) {
-      const appleProvider = new AppleCalendarProvider(user.appleCalDavEmail, user.appleCalDavPassword);
+    } else if (provider === 'apple-caldav' && finalAppleEmail && finalApplePassword) {
+      const appleProvider = new AppleCalendarProvider(finalAppleEmail, finalApplePassword);
       await appleProvider.connect();
       unifiedService.addProvider(appleProvider);
     }

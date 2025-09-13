@@ -86,6 +86,48 @@ export class ServerCalDAVService {
     }
   }
 
+  async getEvents(calendarUrl?: string, startDate?: Date, endDate?: Date): Promise<CalendarEvent[]> {
+    if (!this.client) {
+      console.log('🔗 CalDAV接続を開始します...');
+      const connected = await this.connect();
+      if (!connected) {
+        throw new Error('CalDAV接続に失敗しました。認証情報を確認してください。');
+      }
+    }
+
+    try {
+      const calendars = calendarUrl 
+        ? [{ url: calendarUrl }] as DAVCalendar[]
+        : await this.getCalendars();
+
+      const events: CalendarEvent[] = [];
+
+      for (const calendar of calendars) {
+        try {
+          const calendarObjects = await this.client.fetchCalendarObjects({
+            calendar,
+            timeRange: startDate && endDate ? {
+              start: startDate.toISOString(),
+              end: endDate.toISOString()
+            } : undefined
+          });
+
+          for (const obj of calendarObjects) {
+            const parsedEvents = this.parseICS(obj.data || '');
+            events.push(...parsedEvents);
+          }
+        } catch (calError) {
+          console.warn(`カレンダー ${calendar.displayName || calendar.url} のイベント取得に失敗:`, calError);
+        }
+      }
+
+      return events;
+    } catch (error) {
+      console.error('イベント取得エラー:', error);
+      throw error;
+    }
+  }
+
   async createEvent(calendarUrl: string, event: Omit<CalendarEvent, 'id'>): Promise<string> {
     if (!this.client) {
       console.log('🔗 CalDAV接続を開始します...');
@@ -139,5 +181,87 @@ export class ServerCalDAVService {
       'END:VEVENT',
       'END:VCALENDAR'
     ].filter(line => line !== '').join('\r\n');
+  }
+
+  private parseICS(icsData: string): CalendarEvent[] {
+    const events: CalendarEvent[] = [];
+    
+    // 簡易的なICSパーサー（実際の実装ではics-parserライブラリなどを使用することを推奨）
+    const lines = icsData.split('\n');
+    let currentEvent: Partial<CalendarEvent> = {};
+    let inVEvent = false;
+    
+    for (let line of lines) {
+      line = line.trim();
+      
+      if (line === 'BEGIN:VEVENT') {
+        inVEvent = true;
+        currentEvent = {};
+      } else if (line === 'END:VEVENT') {
+        if (currentEvent.id && currentEvent.title && currentEvent.startTime && currentEvent.endTime) {
+          events.push(currentEvent as CalendarEvent);
+        }
+        inVEvent = false;
+      } else if (inVEvent) {
+        if (line.startsWith('UID:')) {
+          currentEvent.id = line.substring(4);
+        } else if (line.startsWith('SUMMARY:')) {
+          currentEvent.title = line.substring(8);
+        } else if (line.startsWith('DESCRIPTION:')) {
+          currentEvent.description = line.substring(12);
+        } else if (line.startsWith('LOCATION:')) {
+          currentEvent.location = line.substring(9);
+        } else if (line.startsWith('DTSTART')) {
+          const dateStr = this.extractDateFromLine(line);
+          currentEvent.startTime = this.parseICSDate(dateStr);
+          currentEvent.isAllDay = line.includes('VALUE=DATE');
+        } else if (line.startsWith('DTEND')) {
+          const dateStr = this.extractDateFromLine(line);
+          currentEvent.endTime = this.parseICSDate(dateStr);
+        }
+      }
+    }
+    
+    return events;
+  }
+
+  private extractDateFromLine(line: string): string {
+    const colonIndex = line.indexOf(':');
+    return colonIndex !== -1 ? line.substring(colonIndex + 1) : '';
+  }
+
+  private parseICSDate(dateStr: string): Date {
+    // ICS日付形式をパース（YYYYMMDDTHHMMSSZ形式など）
+    if (!dateStr) return new Date();
+    
+    if (dateStr.length === 8) {
+      // YYYYMMDD形式（終日イベント）
+      const year = parseInt(dateStr.substring(0, 4));
+      const month = parseInt(dateStr.substring(4, 6)) - 1; // 0ベース
+      const day = parseInt(dateStr.substring(6, 8));
+      return new Date(year, month, day);
+    } else if (dateStr.includes('T')) {
+      // YYYYMMDDTHHMMSS形式
+      const datePart = dateStr.split('T')[0];
+      const timePart = dateStr.split('T')[1].replace('Z', '');
+      
+      const year = parseInt(datePart.substring(0, 4));
+      const month = parseInt(datePart.substring(4, 6)) - 1;
+      const day = parseInt(datePart.substring(6, 8));
+      const hour = parseInt(timePart.substring(0, 2));
+      const minute = parseInt(timePart.substring(2, 4));
+      const second = parseInt(timePart.substring(4, 6));
+      
+      const date = new Date(year, month, day, hour, minute, second);
+      
+      // UTC時間の場合は調整
+      if (dateStr.endsWith('Z')) {
+        return new Date(date.getTime() + date.getTimezoneOffset() * 60000);
+      }
+      
+      return date;
+    }
+    
+    return new Date(dateStr);
   }
 }
