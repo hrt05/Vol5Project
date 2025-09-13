@@ -105,8 +105,13 @@ export class CalDAVService {
   }
 
   async getCalendars(): Promise<DAVCalendar[]> {
+    // CalDAV接続を確認・実行
     if (!this.client) {
-      throw new Error('CalDAVクライアントが初期化されていません');
+      console.log('🔗 CalDAV接続を開始します...');
+      const connected = await this.connect();
+      if (!connected) {
+        throw new Error('CalDAV接続に失敗しました。認証情報を確認してください。');
+      }
     }
 
     try {
@@ -119,8 +124,13 @@ export class CalDAVService {
   }
 
   async getEvents(calendarUrl?: string, startDate?: Date, endDate?: Date): Promise<CalendarEvent[]> {
+    // CalDAV接続を確認・実行
     if (!this.client) {
-      throw new Error('CalDAVクライアントが初期化されていません');
+      console.log('🔗 CalDAV接続を開始します...');
+      const connected = await this.connect();
+      if (!connected) {
+        throw new Error('CalDAV接続に失敗しました。認証情報を確認してください。');
+      }
     }
 
     try {
@@ -239,8 +249,13 @@ export class CalDAVService {
   }
 
   async createEvent(calendarUrl: string, event: Omit<CalendarEvent, 'id'>): Promise<string> {
+    // CalDAV接続を確認・実行
     if (!this.client) {
-      throw new Error('CalDAVクライアントが初期化されていません');
+      console.log('🔗 CalDAV接続を開始します...');
+      const connected = await this.connect();
+      if (!connected) {
+        throw new Error('CalDAV接続に失敗しました。認証情報を確認してください。');
+      }
     }
 
     try {
