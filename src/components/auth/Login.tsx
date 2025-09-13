@@ -53,12 +53,6 @@ export default function Login() {
             Apple でログイン
           </button>
           
-          <button 
-            onClick={() => setShowProviderSelector(false)}
-            className={styles.backToBookButton}
-          >
-            本のアニメーションで開始
-          </button>
         </div>
       </div>
     );
@@ -136,7 +130,10 @@ export default function Login() {
           </button>
 
           <button 
-            onClick={() => setSelectedProvider(null)}
+            onClick={() => {
+              setSelectedProvider(null);
+              setShowProviderSelector(true);
+            }}
             className={styles.backToBookButton}
           >
             戻る

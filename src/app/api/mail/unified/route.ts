@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
     
-    if (!session?.user?.id) {
+    if (!session?.user?.email) {
       return NextResponse.json({ error: '認証が必要です' }, { status: 401 });
     }
 
@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
 
     // ユーザー情報とプロバイダー情報を取得
     const user = await prisma.user.findUnique({
-      where: { id: session.user.id },
+      where: { email: session.user.email },
       include: { accounts: true }
     });
 
@@ -48,27 +48,45 @@ export async function GET(request: NextRequest) {
       } catch (error) {
         console.error('❌ Gmail取得エラー:', error);
       }
+    } else {
+      console.log('⚠️ Gmail取得スキップ:', {
+        reason: !googleAccount ? 'Googleアカウントなし' : 'アクセストークンなし',
+        hasGoogleAccount: !!googleAccount,
+        hasAccessToken: !!(session as any).accessToken
+      });
     }
 
     // iCloudメール取得
     const appleAccount = user.accounts?.find(acc => acc.provider === 'apple-caldav');
+    
+    // セッションからApple認証情報も取得を試行
+    const sessionAppleEmail = (session as any).appleCalDavEmail;
+    const sessionApplePassword = (session as any).appleCalDavPassword;
+    
+    // 最終的な認証情報を決定
+    const finalAppleEmail = user.appleCalDavEmail || sessionAppleEmail;
+    const finalApplePassword = user.appleCalDavPassword || sessionApplePassword;
+    
     console.log('🍎 Apple アカウント状況:', {
       hasAppleAccount: !!appleAccount,
       appleAccountId: appleAccount?.id,
-      hasAppleEmail: !!user.appleCalDavEmail,
-      hasApplePassword: !!user.appleCalDavPassword,
-      appleEmail: user.appleCalDavEmail,
-      passwordLength: user.appleCalDavPassword?.length
+      hasUserAppleEmail: !!user.appleCalDavEmail,
+      hasUserApplePassword: !!user.appleCalDavPassword,
+      hasSessionAppleEmail: !!sessionAppleEmail,
+      hasSessionApplePassword: !!sessionApplePassword,
+      hasFinalAppleEmail: !!finalAppleEmail,
+      hasFinalApplePassword: !!finalApplePassword,
+      appleEmail: finalAppleEmail
     });
     
-    if (appleAccount && user.appleCalDavEmail && user.appleCalDavPassword) {
+    if (appleAccount && finalAppleEmail && finalApplePassword) {
       try {
         console.log('✅ iCloudメール取得開始...', {
-          email: user.appleCalDavEmail,
+          email: finalAppleEmail,
           maxCount,
-          hasPassword: !!user.appleCalDavPassword
+          hasPassword: !!finalApplePassword
         });
-        const icloudService = new ICloudMailService(user.appleCalDavEmail, user.appleCalDavPassword);
+        const icloudService = new ICloudMailService(finalAppleEmail, finalApplePassword);
         console.log('📧 ICloudMailService初期化完了');
         const icloudEmails = await icloudService.getRecentEmails(maxCount);
         console.log(`📧 iCloud: ${icloudEmails.length} 件取得`);
@@ -100,11 +118,15 @@ export async function GET(request: NextRequest) {
     } else {
       console.log('⚠️ iCloudメール取得スキップ:', {
         reason: !appleAccount ? 'Appleアカウントなし' : 
-                !user.appleCalDavEmail ? 'Appleメールアドレスなし' : 
-                !user.appleCalDavPassword ? 'Appleパスワードなし' : '不明',
+                !finalAppleEmail ? 'Appleメールアドレスなし' : 
+                !finalApplePassword ? 'Appleパスワードなし' : '不明',
         hasAppleAccount: !!appleAccount,
-        hasAppleEmail: !!user.appleCalDavEmail,
-        hasApplePassword: !!user.appleCalDavPassword
+        hasUserAppleEmail: !!user.appleCalDavEmail,
+        hasUserApplePassword: !!user.appleCalDavPassword,
+        hasSessionAppleEmail: !!sessionAppleEmail,
+        hasSessionApplePassword: !!sessionApplePassword,
+        hasFinalAppleEmail: !!finalAppleEmail,
+        hasFinalApplePassword: !!finalApplePassword
       });
     }
 
