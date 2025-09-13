@@ -150,6 +150,15 @@ const Gmail: React.FC = () => {
     auth.initialize(handleAuthSuccess);
   }, [auth, handleAuthSuccess]);
 
+  // Apple認証時のカレンダーアクセスチェック
+  useEffect(() => {
+    if (status === 'authenticated' && session && isAppleAuth) {
+      // Apple認証の場合、独自にカレンダーアクセスチェックを実行
+      console.log('🍎 Apple認証時のカレンダーアクセスチェック実行');
+      mailCalendar.checkCalendarAccess('apple-token'); // Apple認証時はダミートークン
+    }
+  }, [status, session, isAppleAuth, mailCalendar]);
+
   // 認証成功後に自動でメールを取得
   useEffect(() => {
     if (auth.isAuthenticated && auth.accessToken && !mailData.loading && mailData.emails.length === 0) {
