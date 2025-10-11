@@ -28,7 +28,8 @@ const Gmail: React.FC = () => {
   const [selectedSyncGroup, setSelectedSyncGroup] = useState<string>('');
   const [analysisCount, setAnalysisCount] = useState<number>(10);
   const [fetchCount, setFetchCount] = useState<number>(10);
-  
+  const [hasLoadedTasks, setHasLoadedTasks] = useState<boolean>(false);
+
   // 認証チェック
   useEffect(() => {
     if (status === 'unauthenticated') {
@@ -119,7 +120,17 @@ const Gmail: React.FC = () => {
     if (auth.isAuthenticated && auth.accessToken && !mailData.loading && mailData.emails.length === 0) {
       mailData.fetchEmails(auth.accessToken, fetchCount);
     }
-  }, [auth.isAuthenticated, auth.accessToken, mailData, fetchCount]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auth.isAuthenticated, auth.accessToken, fetchCount]);
+
+  // 認証成功後にDBからタスクを読み込み
+  useEffect(() => {
+    if (auth.isAuthenticated && !hasLoadedTasks && mailData.tasks.length === 0) {
+      setHasLoadedTasks(true);
+      mailData.loadTasksFromDB();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auth.isAuthenticated, hasLoadedTasks]);
 
   // ローディング中の表示
   if (status === 'loading') {
@@ -169,6 +180,10 @@ const Gmail: React.FC = () => {
           onGroupSync={() => {
             setShowMailSyncDialog(true);
             fetchGroups();
+          }}
+          onLoadSavedTasks={() => {
+            mailData.loadTasksFromDB();
+            mailData.setError('✅ 保存済みタスクを読み込みました');
           }}
           loading={mailData.loading}
           isAnalyzing={mailData.isAnalyzing}

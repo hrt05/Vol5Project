@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Search, X, CalendarPlus, RefreshCw, Brain, Calendar, Users } from 'lucide-react';
+import { Search, X, CalendarPlus, RefreshCw, Brain, Calendar, Users, ListChecks } from 'lucide-react';
 import styles from '../Gmail.module.css';
 import type { TaskData } from '../../../types/email';
 
@@ -34,6 +34,7 @@ interface SearchAndFilterSectionProps {
   onAnalyzeEmails?: () => void;
   onScheduleAllTasks?: () => void;
   onGroupSync?: () => void;
+  onLoadSavedTasks?: () => void;
   loading: boolean;
   isAnalyzing: boolean;
   analysisProgress?: { current: number; total: number };
@@ -73,6 +74,7 @@ const SearchAndFilterSection: React.FC<SearchAndFilterSectionProps> = ({
   onAnalyzeEmails,
   onScheduleAllTasks,
   onGroupSync,
+  onLoadSavedTasks,
   loading,
   isAnalyzing,
   analysisProgress,
@@ -216,6 +218,19 @@ const SearchAndFilterSection: React.FC<SearchAndFilterSectionProps> = ({
                 >
                   <Users className={styles.groupSyncIcon} size={16} />
                   グループ同期
+                </button>
+              </>
+            )}
+
+            {onLoadSavedTasks && (
+              <>
+                <div className={styles.buttonSpacer}></div>
+                <button
+                  onClick={onLoadSavedTasks}
+                  className={styles.savedTasksButton}
+                >
+                  <ListChecks className={styles.savedTasksIcon} size={16} />
+                  現在のタスク
                 </button>
               </>
             )}

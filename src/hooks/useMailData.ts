@@ -30,6 +30,7 @@ export interface UseMailDataReturn {
   toggleTaskCompletion: (taskId: string) => void;
   fetchEmails: (accessToken: string, count?: number) => Promise<void>;
   analyzeEmails: (count?: number) => Promise<void>;
+  loadTasksFromDB: () => Promise<void>;
   setError: (error: string) => void;
 
   // ユーティリティ
@@ -323,6 +324,21 @@ export const useMailData = (): UseMailDataReturn => {
     }
   }, [geminiEnabled, extractTasks]);
 
+  // DBからタスクを読み込み
+  const loadTasksFromDB = useCallback(async (): Promise<void> => {
+    try {
+      const response = await fetch('/api/tasks');
+      if (response.ok) {
+        const data = await response.json();
+        if (data.tasks && Array.isArray(data.tasks)) {
+          setTasks(data.tasks);
+        }
+      }
+    } catch (error) {
+      console.error('タスク読み込みエラー:', error);
+    }
+  }, []);
+
   // 手動AI分析実行
   const analyzeEmails = useCallback(async (count: number = 10): Promise<void> => {
     if (!geminiEnabled || emails.length === 0) {
@@ -358,6 +374,17 @@ export const useMailData = (): UseMailDataReturn => {
       // タスクを再抽出（AI分析結果を含む）
       const extractedTasks = extractTasks(updatedEmails);
       setTasks(extractedTasks);
+
+      // タスクをDBに保存
+      try {
+        await fetch('/api/tasks', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tasks: extractedTasks })
+        });
+      } catch (saveError) {
+        console.error('タスク保存エラー:', saveError);
+      }
 
       const deadlineCount = extractedTasks.filter(task => task.deadline?.hasDeadline).length;
       setError(`✅ AI分析が完了しました！ (タスク: ${extractedTasks.length}件, 期限付き: ${deadlineCount}件) ダッシュボードに反映されました。`);
@@ -402,6 +429,7 @@ export const useMailData = (): UseMailDataReturn => {
     toggleTaskCompletion,
     fetchEmails,
     analyzeEmails,
+    loadTasksFromDB,
     setError,
 
     // ユーティリティ

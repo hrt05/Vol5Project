@@ -77,6 +77,9 @@ model User {
   
   // ★ ユーザー好み学習機能のリレーション
   preferences          UserPreference?
+
+  // ★ メールタスク機能のリレーション
+  emailTasks           EmailTask[]
 }
 
 // ★ AIチャット履歴を保存するモデル
@@ -244,6 +247,57 @@ model UserPreference {
   timePreferences  Json     @default("{}") // 時間帯別好み {"work": {"morning": 0.2, "afternoon": -0.1, "evening": 0.3}}
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
-  
+
   user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ★ メールタスク保存モデル
+model EmailTask {
+  id              String   @id @default(cuid())
+  userId          String
+  gmailMessageId  String   // Gmail API ID
+
+  // メール基本情報
+  subject         String
+  fromEmail       String
+  fromName        String?
+  snippet         String   @db.Text
+  receivedAt      DateTime
+
+  // AI分析結果（JSON保存）
+  geminiAnalysis  Json?    // GeminiAnalysis型をJSON化
+
+  // 期限情報
+  hasDeadline     Boolean  @default(false)
+  deadline        DateTime?
+  deadlineText    String?
+  confidenceScore Float?
+  daysRemaining   Int?
+  isOverdue       Boolean  @default(false)
+  urgencyStatus   String   @default("none") // "overdue", "urgent", "warning", "none"
+
+  // タスク優先度
+  priorityLevel   String   // "high", "medium", "low"
+  priorityLabel   String
+
+  // カレンダー連携
+  isScheduled     Boolean  @default(false)
+  calendarEventId String?
+  scheduledAt     DateTime?
+
+  // 完了状態
+  isCompleted     Boolean  @default(false)
+  completedAt     DateTime?
+
+  // タイムスタンプ
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  analyzedAt      DateTime @default(now()) // AI分析実行日時
+
+  // リレーション
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, gmailMessageId])
+  @@index([userId, isCompleted])
+  @@index([userId, hasDeadline, deadline])
 }
