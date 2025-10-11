@@ -115,6 +115,24 @@ export default function VoiceMessagePlayer({
     };
   }, [voiceUrl, autoPlay, isPlaying, handlePlayClick]);
 
+  const handlePlayClick = async () => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    try {
+      if (isPlaying) {
+        audio.pause();
+      } else {
+        setIsLoading(true);
+        await audio.play();
+      }
+    } catch (error) {
+      console.error('Play error:', error);
+      setError('音声の再生に失敗しました');
+      setIsLoading(false);
+    }
+  };
+
   const handleProgressClick = (e: React.MouseEvent<HTMLDivElement>) => {
     const audio = audioRef.current;
     const progressBar = progressRef.current;

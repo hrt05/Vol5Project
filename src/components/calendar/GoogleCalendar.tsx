@@ -158,7 +158,7 @@ const GoogleCalendar: React.FC = () => {
       const actualEndTime = endTime > slot.end ? slot.end : endTime;
 
       const event: CalendarEventResource = {
-        summary: `💡 ${suggestion.title}`,
+        summary: `[AI提案] ${suggestion.title}`,
         description: `${suggestion.description}\n\nカテゴリー: ${suggestion.category}\nAIによる提案`,
         start: {
           dateTime: slot.start.toISOString(),

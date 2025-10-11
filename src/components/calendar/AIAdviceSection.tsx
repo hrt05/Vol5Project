@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Brain, Clock, Lightbulb, Loader2, Plus, ThumbsUp, ThumbsDown, Coffee, Shuffle } from 'lucide-react';
+import { GraduationCap, Clock, Lightbulb, Loader2, Plus, ThumbsUp, ThumbsDown, Coffee, Shuffle, ChevronLeft, ChevronRight } from 'lucide-react';
 import { FreeTimeSlot, GeminiAdvice, UserPreferences, TimeOfDay } from '@/types/calendar';
 import { SUGGESTION_CATEGORIES } from '@/constants/calendar';
 import styles from './GoogleCalendar.module.css';
@@ -41,6 +41,39 @@ const AIAdviceSection: React.FC<AIAdviceSectionProps> = ({
   getTimeOfDay,
 }) => {
   const [feedbackState, setFeedbackState] = useState<Record<string, SuggestionFeedback>>({});
+  const [currentPage, setCurrentPage] = useState(0);
+  const SUGGESTIONS_PER_PAGE = 2;
+
+  // ページネーション用の計算
+  const getAllSuggestions = () => {
+    if (!geminiAdvice) return [];
+    return geminiAdvice.freeTimeSlots.flatMap((slot, slotIndex) => 
+      slot.suggestions.map((suggestion, suggestionIndex) => ({
+        ...suggestion,
+        slotIndex,
+        suggestionIndex,
+        correspondingSlot: freeTimeSlots[slotIndex],
+        timeSlot: slot.timeSlot,
+        duration: slot.duration
+      }))
+    );
+  };
+
+  const allSuggestions = getAllSuggestions();
+  const totalPages = Math.ceil(allSuggestions.length / SUGGESTIONS_PER_PAGE);
+  const currentSuggestions = allSuggestions.slice(
+    currentPage * SUGGESTIONS_PER_PAGE,
+    (currentPage + 1) * SUGGESTIONS_PER_PAGE
+  );
+
+  const goToNextPage = () => {
+    setCurrentPage(prev => (prev + 1) % totalPages);
+  };
+
+  const goToPrevPage = () => {
+    setCurrentPage(prev => (prev - 1 + totalPages) % totalPages);
+  };
+
   const handleFeedbackToggle = (suggestionId: string, rating: 'positive' | 'negative', category: string, timeOfDay: TimeOfDay) => {
     const currentFeedback = feedbackState[suggestionId];
     
@@ -92,10 +125,10 @@ const AIAdviceSection: React.FC<AIAdviceSectionProps> = ({
     <div className={styles.card}>
       <div className={styles.header}>
         <div className={styles.headerLeft}>
-          <Brain size={32} color="#7c3aed" />
+          <GraduationCap size={32} color="#333333" />
           <div>
-            <h2 className={styles.title}>AIアドバイス</h2>
-            <p className={styles.subtitle}>空き時間の活用提案</p>
+            <h2 className={styles.title}>賢者からの提案</h2>
+            <p className={styles.subtitle}>空き時間を有効活用する知恵</p>
           </div>
         </div>
         
@@ -106,17 +139,17 @@ const AIAdviceSection: React.FC<AIAdviceSectionProps> = ({
               disabled={loadingAdvice}
               className={`${styles.button} ${styles.buttonPurple} ${loadingAdvice ? styles.buttonDisabled : ''}`}
             >
-              {loadingAdvice ? <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} /> : <Lightbulb size={16} />}
-              <span>通常提案</span>
+              {loadingAdvice ? <Loader2 size={16} className={styles.spinAnimation} /> : <Lightbulb size={16} />}
+              <span>賢者の提案</span>
             </button>
             <button
               onClick={onGetDiverseAdvice}
               disabled={loadingAdvice}
               className={`${styles.button} ${styles.buttonOrange} ${loadingAdvice ? styles.buttonDisabled : ''}`}
-              title="普段とは違う新しい活動を提案します"
+              title="普段とは違う新しい知恵を授けます"
             >
-              {loadingAdvice ? <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} /> : <Shuffle size={16} />}
-              <span>いつもと違う提案</span>
+              {loadingAdvice ? <Loader2 size={16} className={styles.spinAnimation} /> : <Shuffle size={16} />}
+              <span>新たな知恵</span>
             </button>
           </div>
         )}
@@ -160,8 +193,8 @@ const AIAdviceSection: React.FC<AIAdviceSectionProps> = ({
 
       {loadingAdvice && (
         <div className={styles.emptyState}>
-          <Loader2 size={32} color="#7c3aed" style={{ animation: 'spin 1s linear infinite' }} />
-          <p className={styles.emptyStateText}>AIがアドバイスを考えています...</p>
+          <Loader2 size={32} color="#7c3aed" className={styles.spinAnimation} />
+          <p className={styles.emptyStateText}>賢者が最適な提案を考えています...</p>
         </div>
       )}
 
@@ -169,14 +202,22 @@ const AIAdviceSection: React.FC<AIAdviceSectionProps> = ({
         <div className={styles.adviceContainer}>
           <div className={styles.advicePanel}>
             <h3 className={styles.advicePanelTitle}>
-              {diversityMode ? '🎲 多様性モード - 新しいチャレンジ' : '🧠 通常モード - あなた好みの提案'}
+              {diversityMode ? (
+                <>
+                  <Shuffle size={16} /> 多様性モード - 新しいチャレンジ
+                </>
+              ) : (
+                <>
+                  <GraduationCap size={16} /> 通常モード - あなた好みの提案
+                </>
+              )}
             </h3>
             <p className={styles.advicePanelText}>{geminiAdvice.summary}</p>
           </div>
           
           <div className={styles.adviceSection}>
             <h3 className={styles.adviceSectionTitle}>時間別提案</h3>
-            {geminiAdvice.freeTimeSlots.map((slot, slotIndex) => {
+            {false && geminiAdvice?.freeTimeSlots?.map((slot, slotIndex) => {
               const correspondingSlot = freeTimeSlots[slotIndex];
               return (
                 <div key={slotIndex} className={styles.timeSlot}>
@@ -268,12 +309,119 @@ const AIAdviceSection: React.FC<AIAdviceSectionProps> = ({
                 </div>
               );
             })}
+
+            {/* 新しいフラットリストの提案表示 */}
+            <div className={styles.suggestions}>
+              {currentSuggestions.map((item) => {
+                const categoryInfo = SUGGESTION_CATEGORIES.find(c => c.id === item.category);
+                const IconComponent = categoryInfo?.icon || Coffee;
+                const suggestionId = `${item.title}-${item.slotIndex}-${item.suggestionIndex}`;
+                const correspondingSlot = item.correspondingSlot;
+                const isAdding = addingToCalendar === suggestionId;
+                return (
+                  <div key={suggestionId} className={styles.suggestion}>
+                    <div className={styles.timeSlotHeader}>
+                      <Clock size={16} color="#6b7280" />
+                      <span className={styles.timeSlotTitle}>{item.timeSlot}</span>
+                      <span className={styles.timeSlotDuration}>({item.duration})</span>
+                    </div>
+                    <div className={styles.suggestionHeader}>
+                      <div className={styles.suggestionTitle}>
+                        <IconComponent size={16} color="#6b7280" />
+                        <span className={styles.suggestionName}>{item.title}</span>
+                        <span className={styles.suggestionTime}>{item.estimatedTime}</span>
+                      </div>
+                      <div className={styles.suggestionActions}>
+                        <button
+                          onClick={() => handleFeedbackToggle(
+                            suggestionId,
+                            'positive',
+                            item.category,
+                            getTimeOfDay(correspondingSlot?.start || new Date())
+                          )}
+                          className={`${styles.feedbackButton} ${styles.feedbackButtonPositive} ${
+                            feedbackState[suggestionId]?.rating === 'positive' ? styles.feedbackButtonActive : ''
+                          }`}
+                          title="いいね"
+                        >
+                          <ThumbsUp size={12} />
+                        </button>
+                        <button
+                          onClick={() => handleFeedbackToggle(
+                            suggestionId,
+                            'negative',
+                            item.category,
+                            getTimeOfDay(correspondingSlot?.start || new Date())
+                          )}
+                          className={`${styles.feedbackButton} ${styles.feedbackButtonNegative} ${
+                            feedbackState[suggestionId]?.rating === 'negative' ? styles.feedbackButtonActive : ''
+                          }`}
+                          title="よくない"
+                        >
+                          <ThumbsDown size={12} />
+                        </button>
+                        {correspondingSlot && (
+                          <button
+                            onClick={() => onAddToCalendar(item, correspondingSlot)}
+                            disabled={isAdding}
+                            className={`${styles.button} ${styles.buttonBlue} ${isAdding ? styles.buttonDisabled : ''}`}
+                            title="カレンダーに追加"
+                          >
+                            {isAdding ? (
+                              <Loader2 size={12} style={{ animation: 'spin 1s linear infinite' }} />
+                            ) : (
+                              <Plus size={12} />
+                            )}
+                            <span>追加</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <p className={styles.suggestionDescription}>{item.description}</p>
+                    {categoryInfo && (
+                      <div className={styles.suggestionCategory}>
+                        <span className={styles.categoryLabel}>カテゴリー:</span>
+                        <span className={`${styles.categoryTag} ${getCategoryStyle(item.category)}`}>
+                          {categoryInfo.name}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {totalPages > 1 && (
+              <div className={styles.eventsHeader}>
+                <div className={styles.paginationControls}>
+                  <button
+                    onClick={goToPrevPage}
+                    disabled={currentPage === 0}
+                    className={`${styles.paginationButton} ${currentPage === 0 ? styles.paginationButtonDisabled : ''}`}
+                    aria-label="前のページ"
+                  >
+                    <ChevronLeft size={16} />
+                  </button>
+                  <div className={styles.paginationInfo}>
+                    {`${currentPage + 1} / ${totalPages}`}
+                  </div>
+                  <button
+                    onClick={goToNextPage}
+                    disabled={currentPage >= totalPages - 1}
+                    className={`${styles.paginationButton} ${currentPage >= totalPages - 1 ? styles.paginationButtonDisabled : ''}`}
+                    aria-label="次のページ"
+                  >
+                    <ChevronRight size={16} />
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* 学習状況の表示 */}
           {Object.keys(userPreferences.categories).length > 0 && (
             <div className={styles.learningPanel}>
-              <h3 className={styles.learningTitle}>🧠 学習済みの好み</h3>
+              <h3 className={styles.learningTitle}><GraduationCap size={16} /> 学習済みの好み</h3>
               <div className={styles.learningText}>
                 <p>あなたのフィードバックから学習した好みを反映しています：</p>
                 <div className={styles.learningTags}>
@@ -298,10 +446,10 @@ const AIAdviceSection: React.FC<AIAdviceSectionProps> = ({
 
       {!isSignedIn && (
         <div className={styles.emptyState}>
-          <Brain className={styles.emptyStateIcon} size={64} />
-          <h3 className={styles.emptyStateTitle}>AIアドバイス</h3>
+          <GraduationCap className={styles.emptyStateIcon} size={64} />
+          <h3 className={styles.emptyStateTitle}>賢者からの提案</h3>
           <p className={styles.emptyStateText}>
-            カレンダーにログインしてAIアドバイスを取得
+            カレンダーにログインして賢者の知恵を受け取る
           </p>
         </div>
       )}

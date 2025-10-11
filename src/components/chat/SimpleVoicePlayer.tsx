@@ -15,6 +15,7 @@ export default function SimpleVoicePlayer({
 }: SimpleVoicePlayerProps) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  
 
   // コンポーネント初期化時のログ
   console.log('🔊 [SimpleVoicePlayer] Component initialized with voiceUrl:', voiceUrl);

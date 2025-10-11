@@ -423,6 +423,7 @@ export default function ChatContainer({ groupId, groupName }: ChatContainerProps
   };
 
   // 初期化とポーリング設定
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     const initializeChat = async () => {
       await fetchChatData();
@@ -440,7 +441,8 @@ export default function ChatContainer({ groupId, groupName }: ChatContainerProps
         clearInterval(pollingIntervalRef.current);
       }
     };
-  }, [groupId, fetchChatData, pollNewMessages]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [groupId]);
 
   // 初回メッセージ表示時にスクロール
   useEffect(() => {
