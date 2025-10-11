@@ -67,7 +67,7 @@ ${taskDescriptions}
 簡潔で実行しやすいアドバイスをお願いします。`;
 
     // Gemini API REST呼び出し（既存のGeminiServiceと同様のパターン）
-    const baseUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent';
+    const baseUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
     console.log('[sage-advice] Calling Gemini API:', baseUrl);
     console.log('[sage-advice] Request payload:', JSON.stringify({ tasks }, null, 2));
     
@@ -86,7 +86,7 @@ ${taskDescriptions}
           temperature: 0.1,
           topK: 40,
           topP: 0.95,
-          maxOutputTokens: 512,
+          maxOutputTokens: 2048,
         },
         safetySettings: [
           {
@@ -132,11 +132,30 @@ ${taskDescriptions}
 
     const data = await response.json();
     console.log('[sage-advice] Gemini API response data:', data);
-    
-    const advice = data.candidates?.[0]?.content?.parts?.[0]?.text;
+
+    // gemini-2.5-flash の新しいレスポンス構造に対応
+    const candidate = data.candidates?.[0];
+    const content = candidate?.content;
+    const parts = content?.parts;
+
+    console.log('[sage-advice] Candidate:', candidate);
+    console.log('[sage-advice] Content:', content);
+    console.log('[sage-advice] Parts:', parts);
+
+    let advice = '';
+
+    // parts配列からテキストを抽出
+    if (Array.isArray(parts)) {
+      for (const part of parts) {
+        if (part.text) {
+          advice += part.text;
+        }
+      }
+    }
+
     console.log('[sage-advice] Extracted advice:', advice);
-    
-    if (!advice) {
+
+    if (!advice || advice.trim() === '') {
       console.error('[sage-advice] No advice in response');
       throw new Error('No advice result from Gemini API');
     }

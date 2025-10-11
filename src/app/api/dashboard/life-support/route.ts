@@ -80,7 +80,7 @@ ${taskSummary}
 
     console.log('[life-support] Sending request to Gemini API');
     
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent?key=${apiKey}`, {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -95,7 +95,7 @@ ${taskSummary}
           temperature: 0.7,
           topK: 40,
           topP: 0.95,
-          maxOutputTokens: 1024,
+          maxOutputTokens: 2048,
         }
       }),
     });
@@ -125,6 +125,7 @@ ${taskSummary}
 
     const data = await response.json();
     console.log('[life-support] Gemini API response data received');
+    console.log('[life-support] Full response:', JSON.stringify(data, null, 2));
 
     if (!data.candidates || data.candidates.length === 0) {
       console.error('[life-support] No candidates in Gemini response');
@@ -134,27 +135,43 @@ ${taskSummary}
       );
     }
 
-    // Gemini APIレスポンスの安全な解析
+    // gemini-2.5-flash の新しいレスポンス構造に対応
     const candidate = data.candidates[0];
-    if (!candidate || !candidate.content || !candidate.content.parts || !Array.isArray(candidate.content.parts) || candidate.content.parts.length === 0) {
-      console.error('[life-support] Invalid response structure from Gemini API');
+    console.log('[life-support] Candidate:', candidate);
+
+    if (!candidate || !candidate.content) {
+      console.error('[life-support] Invalid candidate structure');
       return NextResponse.json(
         { error: 'AIからの応答構造が無効です' },
         { status: 500 }
       );
     }
-    
-    const textPart = candidate.content.parts[0];
-    if (!textPart || typeof textPart.text !== 'string') {
+
+    const parts = candidate.content.parts;
+    console.log('[life-support] Parts:', parts);
+
+    let advice = '';
+
+    // parts配列からテキストを抽出
+    if (Array.isArray(parts)) {
+      for (const part of parts) {
+        if (part.text) {
+          advice += part.text;
+        }
+      }
+    }
+
+    advice = advice.trim();
+    console.log('[life-support] Generated advice length:', advice.length);
+    console.log('[life-support] Generated advice:', advice);
+
+    if (!advice || advice === '') {
       console.error('[life-support] No text content in Gemini response');
       return NextResponse.json(
         { error: 'AIからテキストコンテンツが取得できませんでした' },
         { status: 500 }
       );
     }
-    
-    const advice = textPart.text.trim();
-    console.log('[life-support] Generated advice length:', advice.length);
 
     return NextResponse.json({
       advice: advice,

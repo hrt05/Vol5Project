@@ -22,5 +22,5 @@ export const CATEGORY_COLORS: { [key: string]: string } = {
 export const API_CONFIG = {
   DISCOVERY_DOC: 'https://www.googleapis.com/discovery/v1/apis/calendar/v3/rest',
   SCOPES: 'https://www.googleapis.com/auth/calendar',
-  GEMINI_API_URL: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent',
+  GEMINI_API_URL: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
 } as const;
