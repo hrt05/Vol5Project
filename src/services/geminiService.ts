@@ -64,7 +64,7 @@ export class GeminiService {
             temperature: 0.1,
             topK: 40,
             topP: 0.95,
-            maxOutputTokens: 1024,
+            maxOutputTokens: 2048,
           },
           safetySettings: [
             {
@@ -93,9 +93,23 @@ export class GeminiService {
       }
 
       const data = await response.json();
-      const analysisText = data.candidates?.[0]?.content?.parts?.[0]?.text;
-      
-      if (!analysisText) {
+
+      // gemini-2.5-flash の新しいレスポンス構造に対応
+      const candidate = data.candidates?.[0];
+      const parts = candidate?.content?.parts;
+
+      let analysisText = '';
+
+      // parts配列からテキストを抽出
+      if (Array.isArray(parts)) {
+        for (const part of parts) {
+          if (part.text) {
+            analysisText += part.text;
+          }
+        }
+      }
+
+      if (!analysisText || analysisText.trim() === '') {
         throw new Error('No analysis result from Gemini API');
       }
 
@@ -263,10 +277,22 @@ JSONのみを返答してください。説明文は不要です。
   private parseAnalysisResult(analysisText: string): GeminiAnalysis {
     try {
       // JSONブロックを抽出（マークダウンコードブロックが含まれている場合に対応）
-      const jsonMatch = analysisText.match(/```(?:json)?\s*(\{[\s\S]*\})\s*```/) || 
-                       analysisText.match(/(\{[\s\S]*\})/);
-      
-      const jsonText = jsonMatch ? jsonMatch[1] : analysisText;
+      let jsonText = analysisText.trim();
+
+      // ```json ... ``` または ``` ... ``` の形式から抽出
+      const codeBlockMatch = jsonText.match(/```(?:json)?\s*([\s\S]*?)```/);
+      if (codeBlockMatch) {
+        jsonText = codeBlockMatch[1].trim();
+      }
+
+      // それでもダメなら { ... } の形式で抽出
+      if (!jsonText.startsWith('{')) {
+        const jsonObjectMatch = jsonText.match(/(\{[\s\S]*\})/);
+        if (jsonObjectMatch) {
+          jsonText = jsonObjectMatch[1];
+        }
+      }
+
       const parsed = JSON.parse(jsonText);
 
       // デフォルト値を設定
