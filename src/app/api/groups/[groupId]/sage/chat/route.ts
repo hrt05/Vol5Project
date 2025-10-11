@@ -64,6 +64,7 @@ export async function POST(
     // 音声生成の判定と処理
     let voiceUrl: string | undefined;
     let voiceContent: string | undefined;
+    let characterImage: string | undefined;
     
     // ユーザーの音声設定を取得
     const userVoiceSettings = await prisma.user.findUnique({
@@ -74,6 +75,27 @@ export async function POST(
         sageVoiceSettings: true,
       }
     });
+
+    // キャラクター画像を取得（設定されている場合）
+    if (userVoiceSettings?.sageVoiceCharacterId) {
+      try {
+        const voiceActorsResponse = await fetch(`${process.env.NEXTAUTH_URL || 'http://localhost:3000'}/api/voice-actors`);
+        if (voiceActorsResponse.ok) {
+          const voiceActorsData = await voiceActorsResponse.json();
+          const selectedCharacter = voiceActorsData.voiceActors?.find(
+            (actor: any) => actor.id === userVoiceSettings.sageVoiceCharacterId
+          );
+          if (selectedCharacter) {
+            characterImage = selectedCharacter.largeImageUrl || 
+                           selectedCharacter.mediumImageUrl || 
+                           selectedCharacter.smallImageUrl;
+          }
+        }
+      } catch (error) {
+        console.warn('Failed to fetch character image:', error);
+        // エラーが発生しても処理を続行
+      }
+    }
 
     // 音声生成の条件チェック
     const shouldGenerateVoice = userVoiceSettings?.sageVoiceEnabled && 
@@ -129,6 +151,8 @@ export async function POST(
       response: sageResponse,
       voiceUrl,
       voiceContent,
+      characterImage,
+      characterId: userVoiceSettings?.sageVoiceCharacterId,
       timestamp: new Date().toISOString()
     });
 

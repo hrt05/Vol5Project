@@ -72,6 +72,11 @@ export default function MessageItem({
   // Sageメッセージかチェック（Sage AIユーザーのemailで判定）
   const isSageMessage = message.user.name === '🧙‍♂️ 賢者 (Sage)' || message.user.id === 'sage';
   
+  // 賢者メッセージの場合、メタデータからキャラクター画像を取得（フォールバック用）
+  const sageCharacterImage = isSageMessage && message.metadata?.characterImage 
+    ? message.metadata.characterImage as string 
+    : null;
+  
   // DEBUG: Log message data in MessageItem
   console.log('=== MESSAGE ITEM DEBUG ===');
   console.log('message ID:', message.id);
@@ -138,9 +143,9 @@ export default function MessageItem({
         <div className={`${styles.messageAvatar} ${isConsecutive ? styles.consecutive : ''} ${
           isSageMessage ? styles.sageUser : isCurrentUser ? styles.currentUserAvatar : styles.regularUser
         }`}>
-          {message.user.image ? (
+          {(isSageMessage && sageCharacterImage) || message.user.image ? (
             <Image
-              src={message.user.image}
+              src={(isSageMessage && sageCharacterImage) || message.user.image || ''}
               alt={message.user.name}
               width={32}
               height={32}

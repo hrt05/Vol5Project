@@ -221,7 +221,7 @@ export default function ChatContainer({ groupId, groupName }: ChatContainerProps
         throw new Error('Sage AIの応答取得に失敗しました');
       }
 
-      const { response, voiceUrl, voiceContent } = await sageResponse.json();
+      const { response, voiceUrl, voiceContent, characterImage, characterId } = await sageResponse.json();
       
       // DEBUG: Log voice data received from Sage API
       console.log('=== SAGE VOICE DATA RECEIVED ===');
@@ -248,7 +248,9 @@ export default function ChatContainer({ groupId, groupName }: ChatContainerProps
           sageResponse: response,
           proposals: response.proposals || [],
           isSageResponse: true,
-          originalQuery: query
+          originalQuery: query,
+          characterId,
+          characterImage
         }
       };
       

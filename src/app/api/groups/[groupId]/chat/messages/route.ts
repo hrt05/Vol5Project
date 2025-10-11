@@ -131,14 +131,19 @@ export async function POST(
     let messageUserId: string;
 
     if (isSageMessage) {
-      // Sage AIユーザーを取得または作成
+      // キャラクター画像をメタデータから取得
+      const characterImage = metadata?.characterImage || null;
+      
+      // Sage AIユーザーを取得または作成（キャラクター画像で更新）
       const sageUser = await prisma.user.upsert({
         where: { email: 'sage@system.local' },
-        update: {},
+        update: {
+          image: characterImage
+        },
         create: {
           email: 'sage@system.local',
           name: '🧙‍♂️ 賢者 (Sage)',
-          image: null
+          image: characterImage
         }
       });
       messageUserId = sageUser.id;
