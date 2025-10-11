@@ -36,6 +36,7 @@ interface SearchAndFilterSectionProps {
   onGroupSync?: () => void;
   loading: boolean;
   isAnalyzing: boolean;
+  analysisProgress?: { current: number; total: number };
   isScheduling?: boolean;
   geminiEnabled: boolean;
   calendarEnabled: boolean;
@@ -74,6 +75,7 @@ const SearchAndFilterSection: React.FC<SearchAndFilterSectionProps> = ({
   onGroupSync,
   loading,
   isAnalyzing,
+  analysisProgress,
   isScheduling,
   geminiEnabled,
   calendarEnabled,
@@ -164,9 +166,9 @@ const SearchAndFilterSection: React.FC<SearchAndFilterSectionProps> = ({
                 disabled={loading || isAnalyzing}
                 className={styles.fetchCountSelect}
               >
-                {[...Array(46)].map((_, i) => (
-                  <option key={i + 5} value={i + 5}>
-                    {i + 5}
+                {[10, 20, 30, 40, 50].map((count) => (
+                  <option key={count} value={count}>
+                    {count}
                   </option>
                 ))}
               </select>
@@ -176,9 +178,9 @@ const SearchAndFilterSection: React.FC<SearchAndFilterSectionProps> = ({
             
             {geminiEnabled && onAnalyzeEmails && (
               <>
-                <button 
-                  onClick={onAnalyzeEmails} 
-                  disabled={loading || isAnalyzing} 
+                <button
+                  onClick={onAnalyzeEmails}
+                  disabled={loading || isAnalyzing}
                   className={styles.analyzeButton}
                 >
                   <Brain className={`${styles.analyzeIcon} ${isAnalyzing ? styles.spinning : ''}`} size={20} />
@@ -195,34 +197,43 @@ const SearchAndFilterSection: React.FC<SearchAndFilterSectionProps> = ({
                     disabled={loading || isAnalyzing}
                     className={styles.analysisCountSelect}
                   >
-                    {[...Array(30)].map((_, i) => (
-                      <option key={i + 1} value={i + 1}>
-                        {i + 1}
+                    {[5, 10, 15, 20, 25].map((count) => (
+                      <option key={count} value={count}>
+                        {count}
                       </option>
                     ))}
                   </select>
                 </div>
               </>
             )}
+
+            {hasEmails && onGroupSync && (
+              <>
+                <div className={styles.buttonSpacer}></div>
+                <button
+                  onClick={onGroupSync}
+                  className={styles.groupSyncButton}
+                >
+                  <Users className={styles.groupSyncIcon} size={16} />
+                  グループ同期
+                </button>
+              </>
+            )}
           </div>
         </div>
         
-        {hasEmails && onGroupSync && (
-          <div className={styles.syncSection}>
-            <button
-              onClick={onGroupSync}
-              className={styles.groupSyncButton}
-            >
-              <Users className={styles.groupSyncIcon} size={16} />
-              グループ同期
-            </button>
-          </div>
-        )}
-        
-        {isAnalyzing && (
+        {isAnalyzing && analysisProgress && (
           <div className={styles.analysisProgress}>
             <Brain className={styles.analysisIcon} size={16} />
-            <span>Gemini AIがメールを分析中です...</span>
+            <span>
+              Gemini AIがメールを分析中です... ({analysisProgress.current}/{analysisProgress.total})
+            </span>
+            <div className={styles.progressBarContainer}>
+              <div
+                className={styles.progressBar}
+                style={{ width: `${(analysisProgress.current / analysisProgress.total) * 100}%` }}
+              />
+            </div>
           </div>
         )}
       </div>

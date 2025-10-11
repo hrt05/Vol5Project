@@ -121,39 +121,62 @@ export class GeminiService {
   }
 
   /**
-   * 複数のメールを一括で分析
+   * 複数のメールを一括で分析（並列バッチ処理）
+   * - バッチサイズ: 5件ずつ並列処理
+   * - API制限: 60 requests/min 以内
+   * - 待機時間: バッチ間300ms
    */
-  async batchAnalyzeEmails(emails: EmailData[]): Promise<EmailData[]> {
+  async batchAnalyzeEmails(
+    emails: EmailData[],
+    onProgress?: (current: number, total: number) => void
+  ): Promise<EmailData[]> {
     if (!this.isAvailable()) {
       console.warn('Gemini API not available, skipping analysis');
       return emails;
     }
 
-    const analyzedEmails = [];
-    
-    for (let i = 0; i < emails.length; i++) {
-      try {
-        // API制限を考慮して間隔を空ける
-        if (i > 0) {
-          await new Promise(resolve => setTimeout(resolve, 1000));
-        }
+    const analyzedEmails: EmailData[] = [];
+    const BATCH_SIZE = 5; // 5件ずつ並列処理
+    const BATCH_DELAY = 300; // バッチ間の待機時間（ミリ秒）
 
-        const analysis = await this.analyzeEmail(emails[i]);
-        const email = { ...emails[i] };
-        
-        // Gemini分析結果を追加
-        email.geminiAnalysis = analysis;
-        
-        // 期限情報を追加
-        if (analysis.extractedDeadline?.hasDeadline) {
-          email.deadline = this.createDeadlineInfo(analysis.extractedDeadline);
-        }
+    // バッチ単位で処理
+    for (let i = 0; i < emails.length; i += BATCH_SIZE) {
+      const batch = emails.slice(i, i + BATCH_SIZE);
 
-        analyzedEmails.push(email);
-      } catch (error) {
-        console.error(`Failed to analyze email ${emails[i].id}:`, error);
-        // 分析に失敗した場合はオリジナルのメールを追加
-        analyzedEmails.push(emails[i]);
+      // バッチ内のメールを並列で分析
+      const batchPromises = batch.map(async (email) => {
+        try {
+          const analysis = await this.analyzeEmail(email);
+          const analyzedEmail = { ...email };
+
+          // Gemini分析結果を追加
+          analyzedEmail.geminiAnalysis = analysis;
+
+          // 期限情報を追加
+          if (analysis.extractedDeadline?.hasDeadline) {
+            analyzedEmail.deadline = this.createDeadlineInfo(analysis.extractedDeadline);
+          }
+
+          return analyzedEmail;
+        } catch (error) {
+          console.error(`Failed to analyze email ${email.id}:`, error);
+          // 分析に失敗した場合はオリジナルのメールを追加
+          return email;
+        }
+      });
+
+      // バッチ処理完了を待つ
+      const batchResults = await Promise.all(batchPromises);
+      analyzedEmails.push(...batchResults);
+
+      // 進捗を通知
+      if (onProgress) {
+        onProgress(analyzedEmails.length, emails.length);
+      }
+
+      // 次のバッチの前に待機（最後のバッチは待機不要）
+      if (i + BATCH_SIZE < emails.length) {
+        await new Promise(resolve => setTimeout(resolve, BATCH_DELAY));
       }
     }
 

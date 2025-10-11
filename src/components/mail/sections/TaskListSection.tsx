@@ -1,7 +1,7 @@
 'use client';
 
-import React from 'react';
-import { CheckSquare, Calendar, User, Search, Clock, Brain, AlertTriangle, CalendarPlus, CalendarCheck } from 'lucide-react';
+import React, { useState } from 'react';
+import { CheckSquare, Calendar, User, Search, Clock, Brain, AlertTriangle, CalendarPlus, CalendarCheck, Loader2 } from 'lucide-react';
 import styles from '../Gmail.module.css';
 import type { TaskData } from '../../../types/email';
 
@@ -12,11 +12,11 @@ interface TaskListSectionProps {
   completedTasks: Set<string>;
   onToggleTaskCompletion: (taskId: string) => void;
   onHighlightText: (text: string, query: string) => string;
-  
+
   // カレンダー機能
   calendarEnabled: boolean;
   isScheduling: boolean;
-  onScheduleTask: (task: TaskData) => void;
+  onScheduleTask: (task: TaskData) => Promise<void>;
 }
 
 const TaskListSection: React.FC<TaskListSectionProps> = ({
@@ -30,6 +30,17 @@ const TaskListSection: React.FC<TaskListSectionProps> = ({
   isScheduling,
   onScheduleTask
 }) => {
+  const [schedulingTaskId, setSchedulingTaskId] = useState<string | null>(null);
+
+  const handleScheduleTask = async (task: TaskData) => {
+    setSchedulingTaskId(task.id);
+    try {
+      await onScheduleTask(task);
+    } finally {
+      setSchedulingTaskId(null);
+    }
+  };
+
   return (
     <div className={styles.content}>
       <h2 className={styles.contentTitle}>
@@ -176,12 +187,21 @@ const TaskListSection: React.FC<TaskListSectionProps> = ({
                   </div>
                 ) : (
                   <button
-                    onClick={() => onScheduleTask(task)}
-                    disabled={isScheduling}
+                    onClick={() => handleScheduleTask(task)}
+                    disabled={isScheduling || schedulingTaskId === task.id}
                     className={styles.scheduleButton}
                   >
-                    <CalendarPlus className={styles.scheduleButtonIcon} size={16} />
-                    カレンダーに登録
+                    {schedulingTaskId === task.id ? (
+                      <>
+                        <Loader2 className={`${styles.scheduleButtonIcon} ${styles.spinning}`} size={16} />
+                        登録中...
+                      </>
+                    ) : (
+                      <>
+                        <CalendarPlus className={styles.scheduleButtonIcon} size={16} />
+                        カレンダーに登録
+                      </>
+                    )}
                   </button>
                 )}
               </div>

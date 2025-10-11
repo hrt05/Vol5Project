@@ -10,18 +10,19 @@ export interface UseMailDataReturn {
   tasks: TaskData[];
   filteredEmails: EmailData[];
   filteredTasks: TaskData[];
-  
+
   // 状態
   loading: boolean;
   error: string;
   isAnalyzing: boolean;
-  
+  analysisProgress: { current: number; total: number };
+
   // 検索・フィルター
   searchQuery: string;
   priorityFilter: 'all' | 'high' | 'medium' | 'low';
   showCompleted: boolean;
   completedTasks: Set<string>;
-  
+
   // アクション
   setSearchQuery: (query: string) => void;
   setPriorityFilter: (priority: 'all' | 'high' | 'medium' | 'low') => void;
@@ -30,7 +31,7 @@ export interface UseMailDataReturn {
   fetchEmails: (accessToken: string, count?: number) => Promise<void>;
   analyzeEmails: (count?: number) => Promise<void>;
   setError: (error: string) => void;
-  
+
   // ユーティリティ
   highlightText: (text: string, query: string) => string;
 }
@@ -41,6 +42,7 @@ export const useMailData = (): UseMailDataReturn => {
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string>('');
   const [isAnalyzing, setIsAnalyzing] = useState<boolean>(false);
+  const [analysisProgress, setAnalysisProgress] = useState<{ current: number; total: number }>({ current: 0, total: 0 });
   
   // 検索・フィルター用のstate
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -217,8 +219,8 @@ export const useMailData = (): UseMailDataReturn => {
       oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
       const afterDate = oneMonthAgo.toISOString().split('T')[0]; // YYYY-MM-DD形式
       
-      // 件数を5-50の範囲に制限
-      const validCount = Math.max(5, Math.min(50, count));
+      // 件数を10-50の範囲に制限
+      const validCount = Math.max(10, Math.min(50, count));
       
       // 1か月前以降のメールを取得（調節可能な件数で）
       const listResponse = await fetch(`https://www.googleapis.com/gmail/v1/users/me/messages?maxResults=${validCount}&q=in:inbox after:${afterDate}`, {
@@ -303,17 +305,15 @@ export const useMailData = (): UseMailDataReturn => {
       
       const resolvedEmails = (await Promise.all(emailPromises)).filter(Boolean) as EmailData[];
       setEmails(resolvedEmails);
-      
-      // メール取得完了（AI分析は手動実行に変更）
-      setError(`✅ ${resolvedEmails.length}件のメールを取得しました！`);
-      
-      // タスクを抽出（未分析の状態で基本的なタスクを抽出）
-      const extractedTasks = extractTasks(resolvedEmails);
-      setTasks(extractedTasks);
-      setError(prev => prev + ` (タスク: ${extractedTasks.length}件)`);
-      
+
+      // タスクをクリア（AI分析実行後に抽出される）
+      setTasks([]);
+
+      // メール取得完了（AI分析は手動実行）
       if (geminiEnabled) {
-        setError(prev => prev + ` AI分析を実行するには「AI分析実行」ボタンを押してください。`);
+        setError(`✅ ${resolvedEmails.length}件のメールを取得しました！AI分析を実行するには「AI分析実行」ボタンを押してください。`);
+      } else {
+        setError(`✅ ${resolvedEmails.length}件のメールを取得しました！`);
       }
 
     } catch (err) {
@@ -329,26 +329,36 @@ export const useMailData = (): UseMailDataReturn => {
       setError('AI分析の実行条件が満たされていません');
       return;
     }
-    
-    // 件数を1-30の範囲に制限
-    const validCount = Math.max(1, Math.min(30, count));
+
+    // 件数を5-25の範囲に制限
+    const validCount = Math.max(5, Math.min(25, count));
 
     setIsAnalyzing(true);
+    setAnalysisProgress({ current: 0, total: validCount });
+
     try {
       // 最新のメールから指定件数分のみ分析
       const emailsToAnalyze = emails.slice(0, validCount);
-      const analyzedEmails = await geminiService.batchAnalyzeEmails(emailsToAnalyze);
+
+      // 進捗コールバック付きでAI分析実行
+      const analyzedEmails = await geminiService.batchAnalyzeEmails(
+        emailsToAnalyze,
+        (current, total) => {
+          setAnalysisProgress({ current, total });
+        }
+      );
+
       // 分析されたメールを元のメール配列に統合
       const updatedEmails = emails.map(email => {
         const analyzedEmail = analyzedEmails.find(ae => ae.id === email.id);
         return analyzedEmail || email;
       });
       setEmails(updatedEmails);
-      
+
       // タスクを再抽出（AI分析結果を含む）
       const extractedTasks = extractTasks(updatedEmails);
       setTasks(extractedTasks);
-      
+
       const deadlineCount = extractedTasks.filter(task => task.deadline?.hasDeadline).length;
       setError(`✅ AI分析が完了しました！ (タスク: ${extractedTasks.length}件, 期限付き: ${deadlineCount}件) ダッシュボードに反映されました。`);
     } catch (geminiError) {
@@ -356,6 +366,7 @@ export const useMailData = (): UseMailDataReturn => {
       setError('AI分析に失敗しました。もう一度お試しください。');
     } finally {
       setIsAnalyzing(false);
+      setAnalysisProgress({ current: 0, total: 0 });
     }
   }, [geminiEnabled, emails, extractTasks, geminiService]);
 
@@ -371,18 +382,19 @@ export const useMailData = (): UseMailDataReturn => {
     tasks,
     filteredEmails,
     filteredTasks,
-    
+
     // 状態
     loading,
     error,
     isAnalyzing,
-    
+    analysisProgress,
+
     // 検索・フィルター
     searchQuery,
     priorityFilter,
     showCompleted,
     completedTasks,
-    
+
     // アクション
     setSearchQuery,
     setPriorityFilter,
@@ -391,7 +403,7 @@ export const useMailData = (): UseMailDataReturn => {
     fetchEmails,
     analyzeEmails,
     setError,
-    
+
     // ユーティリティ
     highlightText
   };

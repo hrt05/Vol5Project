@@ -299,11 +299,7 @@
   height: 1px;
 }
 
-.syncSection {
-  display: flex;
-  justify-content: center;
-  padding-top: 0.5rem;
-}
+/* 削除: グループ同期ボタンはメインコントロールに統合 */
 
 .fetchControls {
   display: flex;
@@ -873,27 +869,34 @@
   cursor: not-allowed;
 }
 
-/* グループ同期ボタン */
+/* グループ同期ボタン（メインコントロール内） */
 .groupSyncButton {
   background: #0284c7;
   color: #ffffff;
   border: none;
-  padding: 0.5rem 1rem;
+  padding: 0.625rem 1.25rem;
   border-radius: 8px;
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s ease;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 0.5rem;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   box-shadow: 0 2px 4px rgba(2, 132, 199, 0.2);
+  height: 44px;
+  white-space: nowrap;
 }
 
 .groupSyncButton:hover {
   background: #0369a1;
   transform: translateY(-1px);
   box-shadow: 0 4px 8px rgba(2, 132, 199, 0.3);
+}
+
+.groupSyncButton:active {
+  transform: translateY(0);
 }
 
 .groupSyncIcon {
@@ -1176,4 +1179,93 @@
     justify-content: flex-start;
     padding: 0.75rem 1rem;
   }
+}
+
+/* AI分析進捗バー */
+.progressBarContainer {
+  width: 100%;
+  height: 4px;
+  background: #f0f0f0;
+  border-radius: 2px;
+  overflow: hidden;
+  margin-top: 0.5rem;
+}
+
+.progressBar {
+  height: 100%;
+  background: linear-gradient(90deg, #333333 0%, #666666 100%);
+  transition: width 0.3s ease;
+  border-radius: 2px;
+}
+
+/* カレンダー登録ボタンスタイル */
+.calendarSection {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid #f0f0f0;
+}
+
+.scheduleButton {
+  background: #10b981;
+  color: #ffffff;
+  border: none;
+  padding: 0.625rem 1rem;
+  border-radius: 8px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  box-shadow: 0 2px 4px rgba(16, 185, 129, 0.2);
+  width: 100%;
+  justify-content: center;
+}
+
+.scheduleButton:hover:not(:disabled) {
+  background: #059669;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(16, 185, 129, 0.3);
+}
+
+.scheduleButton:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.scheduleButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.scheduleButtonIcon {
+  flex-shrink: 0;
+}
+
+.scheduledStatus {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  border-radius: 8px;
+  color: #0369a1;
+  font-size: 0.875rem;
+}
+
+.scheduledIcon {
+  flex-shrink: 0;
+  color: #0284c7;
+}
+
+.scheduledText {
+  font-weight: 500;
+}
+
+.scheduledDetails {
+  margin-left: auto;
+  color: #0369a1;
+  font-size: 0.8125rem;
 }
