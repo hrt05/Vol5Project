@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 
 // 型定義
 export interface CachedEmail {
@@ -136,44 +136,16 @@ export const useCachedData = (): UseCachedDataReturn => {
   const [error, setError] = useState<string | null>(null);
 
   /**
-   * DBからキャッシュデータを取得（高速）
+   * データが古いかチェック（1時間以上経過）
    */
-  const fetchCachedData = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
+  const isDataStale = useCallback((lastSync: string | null): boolean => {
+    if (!lastSync) return true;
 
-    try {
-      const response = await fetch('/api/data/cached', {
-        credentials: 'include'
-      });
+    const lastSyncTime = new Date(lastSync).getTime();
+    const now = Date.now();
+    const oneHour = 60 * 60 * 1000;
 
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const data = await response.json();
-
-      setEmails(data.emails || []);
-      setEvents(data.events || []);
-      setTasks(data.tasks || []);
-      setSyncMetadata(data.syncMetadata || null);
-      setAdvice(data.advice || null);
-      setCounts(data.counts || {
-        emails: 0,
-        events: 0,
-        tasks: 0,
-        completedTasks: 0,
-        taskifiedEmails: 0,
-        sharedEmails: 0,
-        sharedEvents: 0
-      });
-
-    } catch (err) {
-      console.error('Error fetching cached data:', err);
-      setError(err instanceof Error ? err.message : 'Unknown error');
-    } finally {
-      setIsLoading(false);
-    }
+    return (now - lastSyncTime) > oneHour;
   }, []);
 
   /**
@@ -200,25 +172,125 @@ export const useCachedData = (): UseCachedDataReturn => {
       });
 
       if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Sync failed:', response.status, errorText);
         throw new Error(`Sync failed! status: ${response.status}`);
       }
 
       const result = await response.json();
 
-      if (result.success) {
-        // 同期成功後、キャッシュデータを再取得
-        await fetchCachedData();
-      } else {
-        throw new Error(result.errors?.join(', ') || 'Sync failed');
+      if (!result.success && result.errors) {
+        throw new Error(result.errors.join(', '));
       }
 
     } catch (err) {
       console.error('Error triggering sync:', err);
       setError(err instanceof Error ? err.message : 'Unknown error');
+      throw err; // 再スロー
     } finally {
       setIsSyncing(false);
     }
-  }, [fetchCachedData]);
+  }, []);
+
+  /**
+   * DBからキャッシュデータを取得（高速）+ スマート同期
+   */
+  const fetchCachedData = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const response = await fetch('/api/data/cached', {
+        credentials: 'include'
+      });
+
+      // データがない場合は自動同期を実行
+      if (!response.ok) {
+        console.warn('Cached data not available (status:', response.status, '), triggering auto-sync');
+        setIsLoading(false);
+        await triggerSync({ syncEmail: true, syncCalendar: true, runAIAnalysis: false });
+
+        // 同期後に再度キャッシュを取得
+        const retryResponse = await fetch('/api/data/cached', { credentials: 'include' });
+        if (!retryResponse.ok) {
+          throw new Error('Failed to fetch data even after sync');
+        }
+        const retryData = await retryResponse.json();
+        setEmails(retryData.emails || []);
+        setEvents(retryData.events || []);
+        setTasks(retryData.tasks || []);
+        setSyncMetadata(retryData.syncMetadata || null);
+        setAdvice(retryData.advice || null);
+        setCounts(retryData.counts || {
+          emails: 0,
+          events: 0,
+          tasks: 0,
+          completedTasks: 0,
+          taskifiedEmails: 0,
+          sharedEmails: 0,
+          sharedEvents: 0
+        });
+        return;
+      }
+
+      const data = await response.json();
+
+      // データが存在しない、またはデータが古い（1時間以上）場合は自動同期
+      const hasNoData = (!data.emails || data.emails.length === 0) &&
+                        (!data.events || data.events.length === 0);
+      const emailStale = isDataStale(data.syncMetadata?.lastEmailSync);
+      const calendarStale = isDataStale(data.syncMetadata?.lastCalendarSync);
+
+      if (hasNoData || (emailStale && calendarStale)) {
+        console.log('Data is stale or missing (email stale:', emailStale, ', calendar stale:', calendarStale, '), triggering auto-sync');
+        setIsLoading(false);
+        await triggerSync({ syncEmail: true, syncCalendar: true, runAIAnalysis: false });
+
+        // 同期後に再度キャッシュを取得
+        const retryResponse = await fetch('/api/data/cached', { credentials: 'include' });
+        if (retryResponse.ok) {
+          const retryData = await retryResponse.json();
+          setEmails(retryData.emails || []);
+          setEvents(retryData.events || []);
+          setTasks(retryData.tasks || []);
+          setSyncMetadata(retryData.syncMetadata || null);
+          setAdvice(retryData.advice || null);
+          setCounts(retryData.counts || {
+            emails: 0,
+            events: 0,
+            tasks: 0,
+            completedTasks: 0,
+            taskifiedEmails: 0,
+            sharedEmails: 0,
+            sharedEvents: 0
+          });
+        }
+        return;
+      }
+
+      // データをセット
+      setEmails(data.emails || []);
+      setEvents(data.events || []);
+      setTasks(data.tasks || []);
+      setSyncMetadata(data.syncMetadata || null);
+      setAdvice(data.advice || null);
+      setCounts(data.counts || {
+        emails: 0,
+        events: 0,
+        tasks: 0,
+        completedTasks: 0,
+        taskifiedEmails: 0,
+        sharedEmails: 0,
+        sharedEvents: 0
+      });
+
+    } catch (err) {
+      console.error('Error fetching cached data:', err);
+      setError(err instanceof Error ? err.message : 'Unknown error');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [isDataStale, triggerSync]);
 
   /**
    * AIアドバイス生成
@@ -248,7 +320,11 @@ export const useCachedData = (): UseCachedDataReturn => {
 
       if (result.success) {
         // アドバイス生成成功後、キャッシュデータを再取得
-        await fetchCachedData();
+        const retryResponse = await fetch('/api/data/cached', { credentials: 'include' });
+        if (retryResponse.ok) {
+          const retryData = await retryResponse.json();
+          setAdvice(retryData.advice || null);
+        }
       } else {
         throw new Error('Advice generation failed');
       }
@@ -259,7 +335,7 @@ export const useCachedData = (): UseCachedDataReturn => {
     } finally {
       setIsGeneratingAdvice(false);
     }
-  }, [fetchCachedData]);
+  }, []);
 
   /**
    * データ更新（fetchCachedData のエイリアス）
