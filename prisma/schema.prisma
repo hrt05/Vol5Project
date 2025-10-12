@@ -80,6 +80,13 @@ model User {
 
   // ★ メールタスク機能のリレーション
   emailTasks           EmailTask[]
+
+  // ★ 個人用データキャッシュのリレーション（新規追加）
+  userEmails           UserEmail[]
+  userEvents           UserEvent[]
+  syncMetadata         SyncMetadata?
+  syncLogs             SyncLog[]
+  userAdvice           UserAdvice?
 }
 
 // ★ AIチャット履歴を保存するモデル
@@ -146,6 +153,11 @@ model GroupEvent {
   googleEventId String?
   groupId       String
   userId        String
+
+  // 元イベントへのリレーション（新規追加）
+  userEventId   String?
+  userEvent     UserEvent? @relation(fields: [userEventId], references: [id], onDelete: SetNull)
+
   title         String
   description   String?
   startTime     DateTime
@@ -154,13 +166,20 @@ model GroupEvent {
   isAllDay      Boolean  @default(false)
   visibility    String   @default("public") // "public", "private", "title_only"
   color         String?
+
+  // 共有メタデータ（新規追加）
+  sharedAt      DateTime @default(now())
+  sharedBy      String?
+
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
-  
+
   group         Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
   user          User  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
+
   @@unique([googleEventId, userId, groupId])
+  @@index([groupId, startTime])
+  @@index([userId, sharedAt])
 }
 
 // ★ グループメール保存モデル
@@ -169,25 +188,35 @@ model GroupEmail {
   gmailId     String?  // Gmail API ID
   groupId     String
   userId      String   // 共有したユーザー
-  
+
+  // 元メールへのリレーション（新規追加）
+  userEmailId String?
+  userEmail   UserEmail? @relation(fields: [userEmailId], references: [id], onDelete: SetNull)
+
   // 基本メール情報
   subject     String
   fromEmail   String
   fromName    String?
   snippet     String   @db.Text
   receivedAt  DateTime
-  
+
   // 表示制御
   visibility  String   @default("public") // "public", "private", "title_only"
-  
+
+  // 共有メタデータ（新規追加）
+  sharedAt    DateTime @default(now())
+  sharedBy    String?
+
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
-  
+
   // リレーション
   group       Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
   user        User  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
+
   @@unique([gmailId, userId, groupId])
+  @@index([groupId, receivedAt])
+  @@index([userId, sharedAt])
 }
 
 // ★ グループチャット機能のモデル群
@@ -255,6 +284,11 @@ model UserPreference {
 model EmailTask {
   id              String   @id @default(cuid())
   userId          String
+
+  // 元メールへのリレーション（新規追加）
+  userEmailId     String?  @unique
+  userEmail       UserEmail? @relation("EmailToTask", fields: [userEmailId], references: [id], onDelete: SetNull)
+
   gmailMessageId  String   // Gmail API ID
 
   // メール基本情報
@@ -300,4 +334,168 @@ model EmailTask {
   @@unique([userId, gmailMessageId])
   @@index([userId, isCompleted])
   @@index([userId, hasDeadline, deadline])
+}
+
+// ★ 個人用メールキャッシュ（新規追加）
+model UserEmail {
+  id              String   @id @default(cuid())
+  userId          String
+  gmailMessageId  String   // Gmail API ID
+
+  // 基本メール情報
+  subject         String
+  fromEmail       String
+  fromName        String?
+  snippet         String   @db.Text
+  body            String?  @db.Text
+  receivedAt      DateTime
+
+  // AI分析結果
+  geminiAnalysis  Json?
+  priority        String   @default("low") // "high", "medium", "low"
+
+  // ステータスフラグ
+  isSynced        Boolean  @default(true)
+  isTaskified     Boolean  @default(false)
+  isSharedToGroup Boolean  @default(false)
+  isArchived      Boolean  @default(false)
+  isDeleted       Boolean  @default(false)
+
+  // 同期管理
+  lastSyncedAt    DateTime @default(now())
+  syncVersion     Int      @default(1)
+
+  // タイムスタンプ
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // リレーション
+  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  emailTask       EmailTask?   @relation("EmailToTask")
+  sharedToGroups  GroupEmail[]
+
+  @@unique([userId, gmailMessageId])
+  @@index([userId, receivedAt])
+  @@index([userId, isTaskified])
+  @@index([userId, isSharedToGroup])
+  @@index([userId, isDeleted])
+  @@index([userId, priority])
+}
+
+// ★ 個人用カレンダーキャッシュ（新規追加）
+model UserEvent {
+  id              String   @id @default(cuid())
+  userId          String
+  googleEventId   String   // Google Calendar Event ID
+
+  // イベント基本情報
+  title           String
+  description     String?  @db.Text
+  startTime       DateTime
+  endTime         DateTime
+  location        String?
+  isAllDay        Boolean  @default(false)
+  color           String?
+  timeZone        String?
+  recurrence      String?
+
+  // ステータスフラグ
+  isSynced        Boolean  @default(true)
+  isSharedToGroup Boolean  @default(false)
+  isDeleted       Boolean  @default(false)
+
+  // 同期管理
+  lastSyncedAt    DateTime @default(now())
+  syncVersion     Int      @default(1)
+
+  // タイムスタンプ
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // リレーション
+  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sharedToGroups  GroupEvent[]
+
+  @@unique([userId, googleEventId])
+  @@index([userId, startTime])
+  @@index([userId, isSharedToGroup])
+  @@index([userId, isDeleted])
+}
+
+// ★ 同期メタデータ管理（新規追加）
+model SyncMetadata {
+  id               String   @id @default(cuid())
+  userId           String   @unique
+
+  // 最終同期時刻
+  lastEmailSync    DateTime?
+  lastCalendarSync DateTime?
+
+  // 自動同期設定
+  autoSyncInterval Int      @default(600)  // 秒単位（デフォルト10分）
+  autoSyncEnabled  Boolean  @default(true)
+
+  // 統計情報
+  totalEmails      Int      @default(0)
+  totalEvents      Int      @default(0)
+  totalTasks       Int      @default(0)
+  sharedEmails     Int      @default(0)
+  sharedEvents     Int      @default(0)
+
+  // 同期エラー管理
+  lastSyncError    String?  @db.Text
+  lastSyncErrorAt  DateTime?
+  syncRetryCount   Int      @default(0)
+
+  // タイムスタンプ
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  // リレーション
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ★ 同期履歴ログ（新規追加）
+model SyncLog {
+  id           String   @id @default(cuid())
+  userId       String
+  syncType     String   // "email", "calendar", "full"
+  status       String   // "success", "partial", "failed"
+  itemsSynced  Int      @default(0)
+  itemsFailed  Int      @default(0)
+  duration     Int      // ミリ秒
+  errorMessage String?  @db.Text
+  createdAt    DateTime @default(now())
+
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([userId, status])
+}
+
+// ★ ユーザーAIアドバイスキャッシュ（新規追加）
+model UserAdvice {
+  id                  String   @id @default(cuid())
+  userId              String   @unique
+
+  // タスクアドバイス（Sage Advice）
+  taskAdvice          String?  @db.Text
+  taskAdviceUpdatedAt DateTime?
+
+  // 生活サポート提案（Life Support）
+  lifeSupportAdvice   String?  @db.Text
+  lifeSupportUpdatedAt DateTime?
+
+  // 生成メタデータ
+  lastGeneratedAt     DateTime?
+  generationCount     Int      @default(0)
+
+  // タイムスタンプ
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  // リレーション
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, lastGeneratedAt])
 }
