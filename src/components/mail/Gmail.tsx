@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation';
 import { Search, X } from 'lucide-react';
 import Header from '@/components/common/Header';
 import NavigationBar from '@/components/common/NavigationBar';
+import LoadingOverlay from '@/components/ui/LoadingOverlay';
+import { MailPageActions } from './MailPageActions';
 import styles from './Gmail.module.css';
 import type { TaskData } from '../../types/email';
 import { useMailData } from '../../hooks/useMailData';
@@ -132,51 +134,43 @@ const Gmail: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [auth.isAuthenticated, hasLoadedTasks]);
 
-  // ローディング中の表示
-  if (status === 'loading') {
-    return (
-      <div className={styles.loadingContainer}>
-        <div className={styles.spinner}></div>
-        <p>認証情報を確認中...</p>
-      </div>
-    );
-  }
+  // メール再取得ハンドラー
+  const handleRefreshMail = () => {
+    if (auth.accessToken) {
+      mailData.fetchEmails(auth.accessToken, fetchCount);
+    }
+  };
 
   return (
     <div className={styles.container}>
-      <Header title="メール" />
+      <Header
+        title="メール"
+        onGlobalSync={handleRefreshMail}
+        isSyncing={mailData.loading}
+      />
 
       <NavigationBar currentPage="mail" />
 
-      <ErrorMessage 
-        error={mailData.error} 
-        isSuccess={mailData.error.includes('✅')} 
+      {/* メインコンテンツエリア */}
+      <div className={styles.mainContent}>
+        <LoadingOverlay
+          isVisible={status === 'loading' || mailData.loading || mailData.isAnalyzing}
+          message={status === 'loading' ? '認証情報を確認中...' : mailData.isAnalyzing ? 'AI分析中...' : 'メール取得中...'}
+        />
+
+      <ErrorMessage
+        error={mailData.error}
+        isSuccess={mailData.error.includes('✅')}
       />
 
       {auth.isAuthenticated && (
-        <SearchAndFilterSection
-          searchQuery={mailData.searchQuery}
-          onSearchChange={mailData.setSearchQuery}
-          onClearSearch={clearSearch}
-          searchResults={{
-            emails: mailData.filteredEmails.length,
-            tasks: mailData.filteredTasks.length
-          }}
-          activeTab={activeTab}
-          priorityFilter={mailData.priorityFilter}
-          onPriorityFilterChange={mailData.setPriorityFilter}
-          showCompleted={mailData.showCompleted}
-          onShowCompletedChange={mailData.setShowCompleted}
-          stats={{
-            total: mailData.tasks.length,
-            completed: mailData.completedTasks.size,
-            scheduled: mailCalendar.scheduledTasks.size
-          }}
-          onFetchEmails={() => mailData.fetchEmails(auth.accessToken, fetchCount)}
+        <MailPageActions
+          onFetchEmails={handleRefreshMail}
           fetchCount={fetchCount}
           onFetchCountChange={setFetchCount}
           onAnalyzeEmails={() => mailData.analyzeEmails(analysisCount)}
-          onScheduleAllTasks={handleScheduleAllTasks}
+          analysisCount={analysisCount}
+          onAnalysisCountChange={setAnalysisCount}
           onGroupSync={() => {
             setShowMailSyncDialog(true);
             fetchGroups();
@@ -187,20 +181,47 @@ const Gmail: React.FC = () => {
           }}
           loading={mailData.loading}
           isAnalyzing={mailData.isAnalyzing}
-          isScheduling={mailCalendar.isScheduling}
           geminiEnabled={geminiEnabled}
-          calendarEnabled={mailCalendar.calendarEnabled}
-          tasks={mailData.tasks}
-          analysisCount={analysisCount}
-          onAnalysisCountChange={setAnalysisCount}
           hasEmails={mailData.emails.length > 0}
-          showMailSyncDialog={showMailSyncDialog}
-          syncGroups={syncGroups}
-          selectedSyncGroup={selectedSyncGroup}
-          onSelectedSyncGroupChange={setSelectedSyncGroup}
-          onCloseSyncDialog={() => setShowMailSyncDialog(false)}
-          onSyncToGroups={handleSyncToGroups}
         />
+      )}
+
+      {/* グループ同期ダイアログ */}
+      {showMailSyncDialog && (
+        <div className={styles.groupSyncDialogOverlay} onClick={() => setShowMailSyncDialog(false)}>
+          <div className={styles.groupSyncDialog} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.groupSyncDialogContent}>
+              <h3 className={styles.groupSyncDialogTitle}>グループに同期</h3>
+              <div className={styles.groupSyncDialogBody}>
+                <label className={styles.groupSyncLabel}>同期先グループ</label>
+                <select
+                  value={selectedSyncGroup}
+                  onChange={(e) => setSelectedSyncGroup(e.target.value)}
+                  className={styles.groupSyncSelect}
+                >
+                  <option value="">グループを選択</option>
+                  {syncGroups.map((group) => (
+                    <option key={group.id} value={group.id}>
+                      {group.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className={styles.groupSyncDialogActions}>
+                <button onClick={() => setShowMailSyncDialog(false)} className={styles.groupSyncCancelButton}>
+                  キャンセル
+                </button>
+                <button
+                  onClick={handleSyncToGroups}
+                  disabled={!selectedSyncGroup}
+                  className={styles.groupSyncExecuteButton}
+                >
+                  同期
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
 
       {(mailData.emails.length > 0 || mailData.tasks.length > 0) && (
@@ -269,6 +290,7 @@ const Gmail: React.FC = () => {
           onScheduleTask={handleScheduleTask}
         />
       )}
+      </div>
     </div>
   );
 };

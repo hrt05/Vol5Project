@@ -87,6 +87,13 @@
   font-weight: 400;
 }
 
+/* ヘッダーアクション */
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 /* 設定ボタン */
 .settingsButton {
   background: #ffffff;

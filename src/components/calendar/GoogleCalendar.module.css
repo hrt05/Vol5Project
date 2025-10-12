@@ -6,12 +6,18 @@
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
 }
 
+/* メインコンテンツエリア */
+.mainContent {
+  position: relative;
+  min-height: calc(100vh - 200px);
+}
+
 @keyframes spin {
   0% { transform: rotate(0deg); }
   100% { transform: rotate(360deg); }
 }
 
-/* ローディング */
+/* ローディング（削除予定・互換性のために保持） */
 .loadingContainer {
   display: flex;
   flex-direction: column;

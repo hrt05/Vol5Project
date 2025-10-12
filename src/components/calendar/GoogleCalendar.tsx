@@ -23,6 +23,8 @@ import { useUserPreferences } from '@/hooks/useUserPreferences';
 import { useCalendarLogic } from '@/hooks/useCalendarLogic';
 import CalendarSection from './CalendarSection';
 import AIAdviceSection from './AIAdviceSection';
+import { CalendarPageActions } from './CalendarPageActions';
+import LoadingOverlay from '@/components/ui/LoadingOverlay';
 import { ArrowLeft, Share2, X, Mail, Users, MessageCircle, Calendar } from 'lucide-react';
 import Header from '@/components/common/Header';
 import NavigationBar from '@/components/common/NavigationBar';
@@ -235,38 +237,37 @@ const GoogleCalendar: React.FC = () => {
 
   const combinedError = authError || geminiError;
 
-  // ローディング中の表示
-  if (status === 'loading') {
-    return (
-      <div className={styles.loadingContainer}>
-        <div className={styles.spinner}></div>
-        <p>認証情報を確認中...</p>
-      </div>
-    );
-  }
-
   return (
     <div className={styles.container}>
-      <Header title="カレンダー" />
+      <Header
+        title="カレンダー"
+        onGlobalSync={handleFetchEvents}
+        isSyncing={loading}
+      />
       <NavigationBar currentPage="calendar" />
-      
-      {/* グループ同期ボタンを上部に移動 */}
-      {isSignedIn && events.length > 0 && (
-        <div className={styles.syncSection}>
-          <button
-            onClick={() => {
+
+      {/* メインコンテンツエリア */}
+      <div className={styles.mainContent}>
+        <LoadingOverlay
+          isVisible={status === 'loading' || loading || loadingAdvice}
+          message={status === 'loading' ? '認証情報を確認中...' : loadingAdvice ? 'AI提案生成中...' : 'カレンダー取得中...'}
+        />
+
+        {/* ページアクションカード */}
+        {isSignedIn && (
+          <CalendarPageActions
+            onSync={() => {
               setShowSyncDialog(true);
               fetchGroups();
             }}
-            className={styles.syncButton}
-          >
-            <Share2 size={18} />
-            <span>グループに同期</span>
-          </button>
-        </div>
-      )}
-      
-      <div className={styles.grid}>
+            onGetAdvice={handleGetAdvice}
+            onGetDiverseAdvice={handleGetDiverseAdvice}
+            hasEvents={events.length > 0}
+            loadingAdvice={loadingAdvice}
+          />
+        )}
+
+        <div className={styles.grid}>
         <CalendarSection
           events={events}
           loading={loading}
@@ -296,63 +297,64 @@ const GoogleCalendar: React.FC = () => {
         />
       </div>
 
-      {showSyncDialog && (
-        <div className={styles.modalOverlay}>
-          <div className={styles.modalContent}>
-            <div className={styles.modalHeader}>
-              <h3 className={styles.modalTitle}>グループにカレンダーを同期</h3>
-              <button
-                onClick={() => setShowSyncDialog(false)}
-                className={styles.modalCloseButton}
-              >
-                <X size={20} />
-              </button>
-            </div>
-            
-            <div className={styles.modalBody}>
-              <div className={styles.selectGroup}>
-                <label className={styles.selectLabel}>
-                  同期先グループを選択
-                </label>
-                <select
-                  value={selectedSyncGroup}
-                  onChange={(e) => setSelectedSyncGroup(e.target.value)}
-                  className={styles.selectInput}
+        {showSyncDialog && (
+          <div className={styles.modalOverlay}>
+            <div className={styles.modalContent}>
+              <div className={styles.modalHeader}>
+                <h3 className={styles.modalTitle}>グループにカレンダーを同期</h3>
+                <button
+                  onClick={() => setShowSyncDialog(false)}
+                  className={styles.modalCloseButton}
                 >
-                  <option value="">グループを選択してください</option>
-                  {syncGroups.map((group) => (
-                    <option key={group.id} value={group.id}>
-                      {group.name}
-                    </option>
-                  ))}
-                </select>
+                  <X size={20} />
+                </button>
               </div>
-              
-              <div className={styles.syncInfo}>
-                <p className={styles.syncInfoText}>
-                  {events.length}件のイベントが同期されます
-                </p>
+
+              <div className={styles.modalBody}>
+                <div className={styles.selectGroup}>
+                  <label className={styles.selectLabel}>
+                    同期先グループを選択
+                  </label>
+                  <select
+                    value={selectedSyncGroup}
+                    onChange={(e) => setSelectedSyncGroup(e.target.value)}
+                    className={styles.selectInput}
+                  >
+                    <option value="">グループを選択してください</option>
+                    {syncGroups.map((group) => (
+                      <option key={group.id} value={group.id}>
+                        {group.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className={styles.syncInfo}>
+                  <p className={styles.syncInfoText}>
+                    {events.length}件のイベントが同期されます
+                  </p>
+                </div>
               </div>
-            </div>
-            
-            <div className={styles.modalFooter}>
-              <button
-                onClick={() => setShowSyncDialog(false)}
-                className={styles.modalCancelButton}
-              >
-                キャンセル
-              </button>
-              <button
-                onClick={handleSyncToGroups}
-                disabled={!selectedSyncGroup}
-                className={styles.modalSyncButton}
-              >
-                同期実行
-              </button>
+
+              <div className={styles.modalFooter}>
+                <button
+                  onClick={() => setShowSyncDialog(false)}
+                  className={styles.modalCancelButton}
+                >
+                  キャンセル
+                </button>
+                <button
+                  onClick={handleSyncToGroups}
+                  disabled={!selectedSyncGroup}
+                  className={styles.modalSyncButton}
+                >
+                  同期実行
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 };

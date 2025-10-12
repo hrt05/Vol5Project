@@ -5,6 +5,7 @@ import { useSession, signOut } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Settings, User, LogOut } from 'lucide-react';
 import Image from 'next/image';
+import GlobalSyncButton from '@/components/ui/GlobalSyncButton';
 import styles from './Header.module.css';
 
 interface HeaderProps {
@@ -12,13 +13,17 @@ interface HeaderProps {
   showBackButton?: boolean;
   backButtonText?: string;
   backPath?: string;
+  onGlobalSync?: () => void;
+  isSyncing?: boolean;
 }
 
 export default function Header({
   title = 'ダッシュボード',
   showBackButton = false,
   backButtonText = 'ダッシュボード',
-  backPath = '/'
+  backPath = '/',
+  onGlobalSync,
+  isSyncing = false
 }: HeaderProps) {
   const { data: session } = useSession();
   const router = useRouter();
@@ -82,13 +87,21 @@ export default function Header({
               <p className={styles.userName}>{session.user?.name}</p>
             </div>
           </div>
-          
-          <button 
-            className={styles.settingsButton}
-            onClick={handleSettingsClick}
-          >
-            <Settings className={styles.settingsIcon} />
-          </button>
+
+          <div className={styles.headerActions}>
+            {onGlobalSync && (
+              <GlobalSyncButton
+                onSync={onGlobalSync}
+                isSyncing={isSyncing}
+              />
+            )}
+            <button
+              className={styles.settingsButton}
+              onClick={handleSettingsClick}
+            >
+              <Settings className={styles.settingsIcon} />
+            </button>
+          </div>
         </div>
       </div>
 

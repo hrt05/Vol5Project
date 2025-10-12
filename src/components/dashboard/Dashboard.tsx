@@ -5,8 +5,9 @@ import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Header from '@/components/common/Header';
 import NavigationBar from '@/components/common/NavigationBar';
+import LoadingOverlay from '@/components/ui/LoadingOverlay';
+import PageActionCard from '@/components/ui/PageActionCard';
 import { useCachedData } from '@/hooks/useCachedData';
-import { SyncControlBar } from './SyncControlBar';
 import { TodayTasksSection } from './TodayTasksSection';
 import { SageAdviceCard } from './SageAdviceCard';
 import { RecentEventsSection } from './RecentEventsSection';
@@ -86,36 +87,69 @@ export default function Dashboard() {
     await generateAdvice();
   };
 
-  // ローディング中
-  if (status === 'loading' || isLoading) {
-    return (
-      <div className={styles.loadingContainer}>
-        <div className={styles.spinner}></div>
-        <p>読み込み中...</p>
-      </div>
-    );
-  }
-
   // 未認証
   if (!session) {
     return null;
   }
 
+  // 最終更新時刻のフォーマット
+  const formatRelativeTime = (dateString: string | null): string => {
+    if (!dateString) return '未同期';
+
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffMs = now.getTime() - date.getTime();
+    const diffMins = Math.floor(diffMs / 60000);
+
+    if (diffMins < 1) return 'たった今';
+    if (diffMins < 60) return `${diffMins}分前`;
+
+    const diffHours = Math.floor(diffMins / 60);
+    if (diffHours < 24) return `${diffHours}時間前`;
+
+    const diffDays = Math.floor(diffHours / 24);
+    return `${diffDays}日前`;
+  };
+
+  const lastSyncTime = syncMetadata?.lastEmailSync || syncMetadata?.lastCalendarSync;
+
   return (
     <div className={styles.dashboard}>
-      <Header />
+      <Header
+        onGlobalSync={handleManualSync}
+        isSyncing={isSyncing}
+      />
       <NavigationBar currentPage="home" />
 
-      {/* 同期コントロールバー */}
-      <SyncControlBar
-        autoSyncInterval={syncMetadata?.autoSyncInterval || 600}
-        autoSyncEnabled={syncMetadata?.autoSyncEnabled || true}
-        lastEmailSync={syncMetadata?.lastEmailSync || null}
-        lastCalendarSync={syncMetadata?.lastCalendarSync || null}
-        isSyncing={isSyncing}
-        onIntervalChange={handleIntervalChange}
-        onManualSync={handleManualSync}
-      />
+      {/* メインコンテンツエリア */}
+      <div className={styles.mainContent}>
+        <LoadingOverlay
+          isVisible={status === 'loading' || isLoading || isSyncing}
+          message={status === 'loading' ? '認証情報を確認中...' : isSyncing ? '同期中...' : '読み込み中...'}
+        />
+
+        {/* ページアクションカード */}
+        <PageActionCard>
+        <div className={styles.syncInfo}>
+          <span className={styles.syncLabel}>最終更新:</span>
+          <span className={styles.syncTime}>{formatRelativeTime(lastSyncTime)}</span>
+        </div>
+        <div className={styles.syncSettings}>
+          <label className={styles.syncLabel}>自動同期:</label>
+          <select
+            value={syncMetadata?.autoSyncInterval || 600}
+            onChange={(e) => handleIntervalChange(Number(e.target.value))}
+            className={styles.syncSelect}
+            disabled={isSyncing}
+          >
+            <option value={600}>10分ごと</option>
+            <option value={1800}>30分ごと</option>
+            <option value={3600}>1時間ごと</option>
+            <option value={10800}>3時間ごと</option>
+            <option value={0}>オフ</option>
+          </select>
+        </div>
+      </PageActionCard>
 
       {/* エラー表示 */}
       {error && (
@@ -158,6 +192,7 @@ export default function Dashboard() {
           emails={emails}
           onViewAll={() => router.push('/mail')}
         />
+      </div>
       </div>
     </div>
   );
