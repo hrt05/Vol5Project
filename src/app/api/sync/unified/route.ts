@@ -41,8 +41,8 @@ export async function POST(request: NextRequest) {
 
     let emailsSynced = 0;
     let eventsSynced = 0;
-    let tasksExtracted = 0;
-    let syncErrors: string[] = [];
+    const tasksExtracted = 0;
+    const syncErrors: string[] = [];
 
     // Google OAuth2 クライアント設定
     const account = await prisma.account.findFirst({

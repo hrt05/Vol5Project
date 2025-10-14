@@ -74,7 +74,11 @@ model User {
   sageVoiceEnabled     Boolean @default(false)
   sageVoiceCharacterId String?
   sageVoiceSettings    Json?
-  
+
+  // ★ Apple CalDAV専用の認証情報（新規追加）
+  appleCalDavEmail     String?
+  appleCalDavPassword  String?
+
   // ★ ユーザー好み学習機能のリレーション
   preferences          UserPreference?
 

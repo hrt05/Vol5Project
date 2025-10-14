@@ -111,7 +111,7 @@ export default function Dashboard() {
     return `${diffDays}日前`;
   };
 
-  const lastSyncTime = syncMetadata?.lastEmailSync || syncMetadata?.lastCalendarSync;
+  const lastSyncTime = syncMetadata?.lastEmailSync || syncMetadata?.lastCalendarSync || null;
 
   return (
     <div className={styles.dashboard}>
@@ -124,8 +124,8 @@ export default function Dashboard() {
       {/* メインコンテンツエリア */}
       <div className={styles.mainContent}>
         <LoadingOverlay
-          isVisible={status === 'loading' || isLoading || isSyncing}
-          message={status === 'loading' ? '認証情報を確認中...' : isSyncing ? '同期中...' : '読み込み中...'}
+          isVisible={status !== 'authenticated' || isLoading || isSyncing}
+          message={isSyncing ? '同期中...' : isLoading ? '読み込み中...' : '認証情報を確認中...'}
         />
 
         {/* ページアクションカード */}
