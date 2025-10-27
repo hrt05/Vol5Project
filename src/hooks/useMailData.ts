@@ -28,7 +28,7 @@ export interface UseMailDataReturn {
   setPriorityFilter: (priority: 'all' | 'high' | 'medium' | 'low') => void;
   setShowCompleted: (show: boolean) => void;
   toggleTaskCompletion: (taskId: string) => void;
-  fetchEmails: (accessToken: string, count?: number) => Promise<void>;
+  fetchEmails: (accessToken: string, count?: number, provider?: 'google' | 'apple-caldav' | null) => Promise<void>;
   analyzeEmails: (count?: number) => Promise<void>;
   loadTasksFromDB: () => Promise<void>;
   setError: (error: string) => void;
@@ -209,12 +209,98 @@ export const useMailData = (): UseMailDataReturn => {
     return highlightedText;
   }, []);
 
+  // iCloudメール取得
+  const fetchICloudEmails = useCallback(async (count: number = 10): Promise<void> => {
+    try {
+      const response = await fetch('/api/mail/icloud-sync', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ maxResults: count }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'iCloudメールの取得に失敗しました');
+      }
+
+      const data = await response.json();
+      const emailsData = data.emails || [];
+
+      // Gmail API形式からEmailData形式に変換
+      const processedEmails: EmailData[] = emailsData.map((email: any) => {
+        const getHeaderValue = (headers: Array<{ name: string; value: string }>, name: string): string | null => {
+          const header = headers.find(h =>
+            h.name && h.name.toLowerCase() === name.toLowerCase()
+          );
+          return header ? header.value : null;
+        };
+
+        const headers = email.payload?.headers || [];
+        const subject = getHeaderValue(headers, 'Subject') || '件名なし';
+        let from = getHeaderValue(headers, 'From') || '送信者不明';
+        const date = getHeaderValue(headers, 'Date') || '';
+
+        if (from && from.includes('<')) {
+          const nameMatch = from.match(/^(.*?)\s*<.*>$/);
+          if (nameMatch) {
+            from = nameMatch[1].replace(/['"]/g, '').trim() || from;
+          }
+        }
+
+        let formattedDate = '日時不明';
+        if (date) {
+          try {
+            const parsedDate = new Date(date);
+            if (!isNaN(parsedDate.getTime())) {
+              formattedDate = parsedDate.toLocaleString('ja-JP', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit'
+              });
+            }
+          } catch (dateErr) {
+            console.error('日付パースエラー:', dateErr);
+          }
+        }
+
+        return {
+          id: email.id,
+          from,
+          subject,
+          snippet: email.snippet || '',
+          date: formattedDate,
+          internalDate: email.internalDate || '',
+        };
+      });
+
+      setEmails(processedEmails);
+      setError(`✅ ${processedEmails.length}件のiCloudメールを取得しました`);
+    } catch (error) {
+      console.error('iCloudメール取得エラー:', error);
+      setError(error instanceof Error ? error.message : 'iCloudメールの取得に失敗しました');
+      throw error;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   // メール取得
-  const fetchEmails = useCallback(async (accessToken: string, count: number = 10): Promise<void> => {
+  const fetchEmails = useCallback(async (accessToken: string, count: number = 10, provider?: 'google' | 'apple-caldav' | null): Promise<void> => {
     setLoading(true);
     setError('');
-    
+
     try {
+      // プロバイダー別にメール取得
+      if (provider === 'apple-caldav') {
+        await fetchICloudEmails(count);
+        return;
+      }
+
+      // Google Mailの処理（既存のコード）
       // 1か月前の日付を計算
       const oneMonthAgo = new Date();
       oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
