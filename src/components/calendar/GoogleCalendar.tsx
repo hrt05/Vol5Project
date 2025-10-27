@@ -17,7 +17,7 @@ interface ExtendedSession {
 import { useRouter } from 'next/navigation';
 import { CalendarEvent, FreeTimeSlot, CalendarEventResource } from '@/types/calendar';
 import { CATEGORY_COLORS } from '@/constants/calendar';
-import { useGoogleAuth } from '@/hooks/useGoogleAuth';
+import { useCalendarAuth } from '@/hooks/useCalendarAuth';
 import { useGeminiAdvice } from '@/hooks/useGeminiAdvice';
 import { useUserPreferences } from '@/hooks/useUserPreferences';
 import { useCalendarLogic } from '@/hooks/useCalendarLogic';
@@ -41,12 +41,17 @@ const GoogleCalendar: React.FC = () => {
   const [syncGroups, setSyncGroups] = useState<Array<{id: string; name: string}>>([]);
   const [selectedSyncGroup, setSelectedSyncGroup] = useState<string>('');
 
-  // 認証チェック
+  // 認証チェック（プロバイダー別）
   useEffect(() => {
     if (status === 'unauthenticated') {
       router.push('/?error=authentication_required');
-    } else if (status === 'authenticated' && session && !(session as ExtendedSession).accessToken) {
-      router.push('/?error=token_expired');
+    } else if (status === 'authenticated' && session) {
+      const provider = (session as any).provider;
+      // Googleプロバイダーの場合のみaccessTokenをチェック
+      if (provider === 'google' && !(session as ExtendedSession).accessToken) {
+        router.push('/?error=token_expired');
+      }
+      // Apple CalDAVプロバイダーの場合はaccessTokenなしでOK
     }
   }, [status, router, session]);
 
@@ -57,7 +62,8 @@ const GoogleCalendar: React.FC = () => {
     setError: setAuthError,
     initializeGapi,
     fetchMonthEvents,
-  } = useGoogleAuth();
+    provider,
+  } = useCalendarAuth();
 
   const {
     geminiAdvice,

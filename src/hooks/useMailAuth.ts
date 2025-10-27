@@ -6,19 +6,25 @@ import { useSession } from 'next-auth/react';
 export interface UseMailAuthReturn {
   isAuthenticated: boolean;
   accessToken: string;
+  provider: 'google' | 'apple-caldav' | null;
+  isGoogleProvider: boolean;
   initialize: (onSuccess?: (token: string) => void) => void;
   setError: (error: string) => void;
 }
 
 export const useMailAuth = (onError?: (error: string) => void): UseMailAuthReturn => {
   const { data: session } = useSession();
-  
-  const isAuthenticated = !!(session?.accessToken && session.accessToken !== null);
+
+  const provider = (session as any)?.provider || null;
+  const isGoogleProvider = provider === 'google';
+  const isAuthenticated = !!(session && (isGoogleProvider ? session.accessToken : true));
   const accessToken = session?.accessToken || '';
-  
+
   console.log('useMailAuth - session:', !!session);
+  console.log('useMailAuth - provider:', provider);
   console.log('useMailAuth - accessToken:', accessToken ? 'あり' : 'なし');
   console.log('useMailAuth - isAuthenticated:', isAuthenticated);
+  console.log('useMailAuth - isGoogleProvider:', isGoogleProvider);
 
   const setError = useCallback((error: string) => {
     if (onError) {
@@ -35,6 +41,8 @@ export const useMailAuth = (onError?: (error: string) => void): UseMailAuthRetur
   return {
     isAuthenticated,
     accessToken,
+    provider,
+    isGoogleProvider,
     initialize,
     setError
   };

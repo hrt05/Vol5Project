@@ -32,12 +32,17 @@ const Gmail: React.FC = () => {
   const [fetchCount, setFetchCount] = useState<number>(10);
   const [hasLoadedTasks, setHasLoadedTasks] = useState<boolean>(false);
 
-  // 認証チェック
+  // 認証チェック（プロバイダー別）
   useEffect(() => {
     if (status === 'unauthenticated') {
       router.push('/?error=authentication_required');
-    } else if (status === 'authenticated' && session && !session.accessToken) {
-      router.push('/?error=token_expired');
+    } else if (status === 'authenticated' && session) {
+      const provider = (session as any).provider;
+      // Googleプロバイダーの場合のみaccessTokenをチェック
+      if (provider === 'google' && !session.accessToken) {
+        router.push('/?error=token_expired');
+      }
+      // Apple CalDAVプロバイダーの場合はメール機能が使えないため表示のみ
     }
   }, [status, router, session]);
   
@@ -163,7 +168,28 @@ const Gmail: React.FC = () => {
         isSuccess={mailData.error.includes('✅')}
       />
 
-      {auth.isAuthenticated && (
+      {/* Apple CalDAVユーザーへのメッセージ */}
+      {auth.isAuthenticated && !auth.isGoogleProvider && (
+        <div style={{
+          margin: '2rem auto',
+          maxWidth: '600px',
+          padding: '2rem',
+          backgroundColor: '#fff3cd',
+          border: '1px solid #ffc107',
+          borderRadius: '8px',
+          textAlign: 'center'
+        }}>
+          <h3 style={{ marginBottom: '1rem', color: '#856404' }}>メール機能について</h3>
+          <p style={{ marginBottom: '0.5rem', color: '#856404' }}>
+            メール機能はGoogleアカウントでログインした場合のみご利用いただけます。
+          </p>
+          <p style={{ color: '#856404' }}>
+            Apple CalDAVアカウントではカレンダー機能をご利用ください。
+          </p>
+        </div>
+      )}
+
+      {auth.isAuthenticated && auth.isGoogleProvider && (
         <MailPageActions
           onFetchEmails={handleRefreshMail}
           fetchCount={fetchCount}
@@ -224,7 +250,7 @@ const Gmail: React.FC = () => {
         </div>
       )}
 
-      {(mailData.emails.length > 0 || mailData.tasks.length > 0) && (
+      {auth.isGoogleProvider && (mailData.emails.length > 0 || mailData.tasks.length > 0) && (
         <TabSection
           activeTab={activeTab}
           onTabChange={setActiveTab}
@@ -233,7 +259,7 @@ const Gmail: React.FC = () => {
         />
       )}
 
-      {auth.isAuthenticated && (mailData.emails.length > 0 || mailData.tasks.length > 0) && (
+      {auth.isAuthenticated && auth.isGoogleProvider && (mailData.emails.length > 0 || mailData.tasks.length > 0) && (
         <div className={styles.controlsSection}>
           <div className={styles.searchSection}>
             <div className={styles.searchInputWrapper}>
@@ -270,25 +296,29 @@ const Gmail: React.FC = () => {
         </div>
       )}
 
-      {activeTab === 'emails' ? (
-        <EmailListSection
-          emails={mailData.filteredEmails}
-          loading={mailData.loading}
-          searchQuery={mailData.searchQuery}
-          onHighlightText={mailData.highlightText}
-        />
-      ) : (
-        <TaskListSection
-          tasks={mailData.filteredTasks}
-          loading={mailData.loading}
-          searchQuery={mailData.searchQuery}
-          completedTasks={mailData.completedTasks}
-          onToggleTaskCompletion={mailData.toggleTaskCompletion}
-          onHighlightText={mailData.highlightText}
-          calendarEnabled={mailCalendar.calendarEnabled}
-          isScheduling={mailCalendar.isScheduling}
-          onScheduleTask={handleScheduleTask}
-        />
+      {auth.isGoogleProvider && (
+        <>
+          {activeTab === 'emails' ? (
+            <EmailListSection
+              emails={mailData.filteredEmails}
+              loading={mailData.loading}
+              searchQuery={mailData.searchQuery}
+              onHighlightText={mailData.highlightText}
+            />
+          ) : (
+            <TaskListSection
+              tasks={mailData.filteredTasks}
+              loading={mailData.loading}
+              searchQuery={mailData.searchQuery}
+              completedTasks={mailData.completedTasks}
+              onToggleTaskCompletion={mailData.toggleTaskCompletion}
+              onHighlightText={mailData.highlightText}
+              calendarEnabled={mailCalendar.calendarEnabled}
+              isScheduling={mailCalendar.isScheduling}
+              onScheduleTask={handleScheduleTask}
+            />
+          )}
+        </>
       )}
       </div>
     </div>
