@@ -42,6 +42,14 @@ export async function GET(
             user: {
               select: { id: true, name: true, email: true }
             }
+          },
+          select: {
+            id: true,
+            role: true,
+            provider: true,
+            user: {
+              select: { id: true, name: true, email: true }
+            }
           }
         },
         events: {
@@ -107,7 +115,10 @@ export async function PUT(
           select: { id: true, name: true, email: true }
         },
         members: {
-          include: {
+          select: {
+            id: true,
+            role: true,
+            provider: true,
             user: {
               select: { id: true, name: true, email: true }
             }

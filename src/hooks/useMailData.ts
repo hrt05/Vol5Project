@@ -29,6 +29,7 @@ export interface UseMailDataReturn {
   setShowCompleted: (show: boolean) => void;
   toggleTaskCompletion: (taskId: string) => void;
   fetchEmails: (accessToken: string, count?: number, provider?: 'google' | 'apple-caldav' | null) => Promise<void>;
+  fetchEmailsFromDB: () => Promise<void>;
   analyzeEmails: (count?: number) => Promise<void>;
   loadTasksFromDB: () => Promise<void>;
   setError: (error: string) => void;
@@ -288,127 +289,83 @@ export const useMailData = (): UseMailDataReturn => {
     }
   }, []);
 
-  // メール取得
+  // DBからメール取得
+  const fetchEmailsFromDB = useCallback(async (): Promise<void> => {
+    try {
+      const response = await fetch('/api/mail-user-emails');
+      if (response.ok) {
+        const data = await response.json();
+        const dbEmails: EmailData[] = data.emails.map((email: any) => ({
+          id: email.gmailMessageId || email.icloudMessageId || email.id,
+          from: email.fromName || email.fromEmail || '送信者不明',
+          subject: email.subject || '件名なし',
+          snippet: email.snippet || '',
+          date: new Date(email.receivedAt).toLocaleString('ja-JP', {
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit'
+          }),
+          internalDate: email.receivedAt,
+          geminiAnalysis: email.geminiAnalysis,
+          deadline: email.deadline,
+        }));
+
+        setEmails(dbEmails);
+
+        if (geminiEnabled) {
+          setError(`✅ ${dbEmails.length}件のメールを取得しました！AI分析を実行するには「AI分析実行」ボタンを押してください。`);
+        } else {
+          setError(`✅ ${dbEmails.length}件のメールを取得しました！`);
+        }
+      }
+    } catch (error) {
+      console.error('DB取得エラー:', error);
+    }
+  }, [geminiEnabled]);
+
+  // メール取得（同期APIを呼び出してDBに保存後、DBから再取得）
   const fetchEmails = useCallback(async (accessToken: string, count: number = 10, provider?: 'google' | 'apple-caldav' | null): Promise<void> => {
     setLoading(true);
     setError('');
 
     try {
-      // プロバイダー別にメール取得
-      if (provider === 'apple-caldav') {
-        await fetchICloudEmails(count);
-        return;
-      }
-
-      // Google Mailの処理（既存のコード）
-      // 1か月前の日付を計算
-      const oneMonthAgo = new Date();
-      oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
-      const afterDate = oneMonthAgo.toISOString().split('T')[0]; // YYYY-MM-DD形式
-      
       // 件数を10-50の範囲に制限
       const validCount = Math.max(10, Math.min(50, count));
-      
-      // 1か月前以降のメールを取得（調節可能な件数で）
-      const listResponse = await fetch(`https://www.googleapis.com/gmail/v1/users/me/messages?maxResults=${validCount}&q=in:inbox after:${afterDate}`, {
-        headers: { 'Authorization': `Bearer ${accessToken}` }
+
+      // 統一同期APIを使用してメールを同期
+      const response = await fetch('/api/sync/unified', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          syncEmail: true,
+          syncCalendar: false,
+          runAIAnalysis: false,
+          emailCount: validCount
+        }),
       });
-      
-      if (!listResponse.ok) {
-        const errorText = await listResponse.text();
-        throw new Error(`メッセージリストの取得に失敗 (${listResponse.status}): ${errorText}`);
-      }
-      
-      const listData = await listResponse.json();
-      const messages = listData.messages || [];
 
-      if (messages.length === 0) {
-        setEmails([]);
-        setError('メールボックスにメッセージがありません');
-        setLoading(false);
-        return;
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'メールの同期に失敗しました');
       }
 
-      const emailPromises = messages.map(async (message: { id: string }) => {
-        try {
-          const detailResponse = await fetch(`https://www.googleapis.com/gmail/v1/users/me/messages/${message.id}?format=full`, {
-            headers: { 'Authorization': `Bearer ${accessToken}` }
-          });
-          if (!detailResponse.ok) return null;
-          
-          const detail = await detailResponse.json();
-          
-          const getHeaderValue = (headers: Array<{ name: string; value: string }>, name: string): string | null => {
-            const header = headers.find(h => 
-              h.name && h.name.toLowerCase() === name.toLowerCase()
-            );
-            return header ? header.value : null;
-          };
-          
-          const headers = detail.payload.headers || [];
-          
-          const subject = getHeaderValue(headers, 'Subject') || '件名なし';
-          let from = getHeaderValue(headers, 'From') || '送信者不明';
-          const date = getHeaderValue(headers, 'Date') || '';
-          
-          if (from && from.includes('<')) {
-            const nameMatch = from.match(/^(.*?)\s*<.*>$/);
-            if (nameMatch) {
-              from = nameMatch[1].replace(/['"]/g, '').trim() || from;
-            }
-          }
-          
-          let formattedDate = '日時不明';
-          if (date) {
-            try {
-              const parsedDate = new Date(date);
-              if (!isNaN(parsedDate.getTime())) {
-                formattedDate = parsedDate.toLocaleString('ja-JP', {
-                  year: 'numeric',
-                  month: '2-digit',
-                  day: '2-digit',
-                  hour: '2-digit',
-                  minute: '2-digit'
-                });
-              }
-            } catch (dateErr) {
-              console.error('日付パースエラー:', dateErr);
-            }
-          }
+      const data = await response.json();
 
-          return {
-            id: detail.id,
-            subject: subject,
-            from: from,
-            date: formattedDate,
-            snippet: detail.snippet || '内容のプレビューがありません',
-            rawHeaders: headers
-          };
-        } catch (err) {
-          console.error(`メッセージ詳細取得エラー (id: ${message.id}):`, err);
-          return null;
-        }
-      });
-      
-      const resolvedEmails = (await Promise.all(emailPromises)).filter(Boolean) as EmailData[];
-      setEmails(resolvedEmails);
+      // 同期成功後、DBから取得
+      await fetchEmailsFromDB();
 
-      // タスクをクリア（AI分析実行後に抽出される）
       setTasks([]);
-
-      // メール取得完了（AI分析は手動実行）
-      if (geminiEnabled) {
-        setError(`✅ ${resolvedEmails.length}件のメールを取得しました！AI分析を実行するには「AI分析実行」ボタンを押してください。`);
-      } else {
-        setError(`✅ ${resolvedEmails.length}件のメールを取得しました！`);
-      }
 
     } catch (err) {
       setError('メールの取得に失敗しました: ' + (err as Error).message);
     } finally {
       setLoading(false);
     }
-  }, [geminiEnabled, extractTasks]);
+  }, [fetchEmailsFromDB]);
 
   // DBからタスクを読み込み
   const loadTasksFromDB = useCallback(async (): Promise<void> => {
@@ -514,6 +471,7 @@ export const useMailData = (): UseMailDataReturn => {
     setShowCompleted,
     toggleTaskCompletion,
     fetchEmails,
+    fetchEmailsFromDB,
     analyzeEmails,
     loadTasksFromDB,
     setError,

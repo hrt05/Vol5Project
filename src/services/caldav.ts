@@ -292,6 +292,121 @@ export class CalDAVService {
     ].filter(line => line !== '').join('\r\n');
   }
 
+  async updateEvent(eventUrl: string, event: Partial<Omit<CalendarEvent, 'id'>>): Promise<void> {
+    if (!this.client) {
+      throw new Error('CalDAVクライアントが初期化されていません');
+    }
+
+    try {
+      // 既存のイベントを取得
+      const calendarObject = await this.client.fetchCalendarObjects({
+        calendar: { url: eventUrl.substring(0, eventUrl.lastIndexOf('/')) } as DAVCalendar,
+        objectUrls: [eventUrl]
+      });
+
+      if (!calendarObject || calendarObject.length === 0) {
+        throw new Error('イベントが見つかりません');
+      }
+
+      const existingICS = calendarObject[0].data || '';
+      const updatedICS = this.updateICS(existingICS, event);
+
+      await this.client.updateCalendarObject({
+        calendarObject: {
+          url: eventUrl,
+          data: updatedICS,
+          etag: calendarObject[0].etag
+        }
+      });
+
+      console.log('イベント更新成功:', eventUrl);
+    } catch (error) {
+      console.error('イベント更新エラー:', error);
+      throw error;
+    }
+  }
+
+  async deleteEvent(eventUrl: string): Promise<void> {
+    if (!this.client) {
+      throw new Error('CalDAVクライアントが初期化されていません');
+    }
+
+    try {
+      await this.client.deleteCalendarObject({
+        calendarObject: {
+          url: eventUrl
+        }
+      });
+
+      console.log('イベント削除成功:', eventUrl);
+    } catch (error) {
+      console.error('イベント削除エラー:', error);
+      throw error;
+    }
+  }
+
+  private updateICS(existingICS: string, updates: Partial<Omit<CalendarEvent, 'id'>>): string {
+    let lines = existingICS.split(/\r?\n/);
+    const updatedLines: string[] = [];
+
+    const formatDate = (date: Date, isAllDay = false): string => {
+      if (isAllDay) {
+        return date.toISOString().split('T')[0].replace(/-/g, '');
+      }
+      return date.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+    };
+
+    let inVEvent = false;
+    let hasUpdatedTitle = false;
+    let hasUpdatedDescription = false;
+    let hasUpdatedLocation = false;
+    let hasUpdatedStart = false;
+    let hasUpdatedEnd = false;
+
+    for (let line of lines) {
+      let updatedLine = line;
+
+      if (line.trim() === 'BEGIN:VEVENT') {
+        inVEvent = true;
+      } else if (line.trim() === 'END:VEVENT') {
+        // 未更新のフィールドを追加
+        if (inVEvent && updates.title && !hasUpdatedTitle) {
+          updatedLines.push(`SUMMARY:${updates.title}`);
+        }
+        if (inVEvent && updates.description !== undefined && !hasUpdatedDescription) {
+          updatedLines.push(`DESCRIPTION:${updates.description}`);
+        }
+        if (inVEvent && updates.location !== undefined && !hasUpdatedLocation) {
+          updatedLines.push(`LOCATION:${updates.location}`);
+        }
+        inVEvent = false;
+      } else if (inVEvent) {
+        if (line.startsWith('SUMMARY:') && updates.title !== undefined) {
+          updatedLine = `SUMMARY:${updates.title}`;
+          hasUpdatedTitle = true;
+        } else if (line.startsWith('DESCRIPTION:') && updates.description !== undefined) {
+          updatedLine = `DESCRIPTION:${updates.description}`;
+          hasUpdatedDescription = true;
+        } else if (line.startsWith('LOCATION:') && updates.location !== undefined) {
+          updatedLine = `LOCATION:${updates.location}`;
+          hasUpdatedLocation = true;
+        } else if (line.startsWith('DTSTART') && updates.startTime !== undefined) {
+          const isAllDay = updates.isAllDay !== undefined ? updates.isAllDay : line.includes('VALUE=DATE');
+          updatedLine = `DTSTART${isAllDay ? ';VALUE=DATE' : ''}:${formatDate(updates.startTime, isAllDay)}`;
+          hasUpdatedStart = true;
+        } else if (line.startsWith('DTEND') && updates.endTime !== undefined) {
+          const isAllDay = updates.isAllDay !== undefined ? updates.isAllDay : line.includes('VALUE=DATE');
+          updatedLine = `DTEND${isAllDay ? ';VALUE=DATE' : ''}:${formatDate(updates.endTime, isAllDay)}`;
+          hasUpdatedEnd = true;
+        }
+      }
+
+      updatedLines.push(updatedLine);
+    }
+
+    return updatedLines.join('\r\n');
+  }
+
   async createTaskEvent(task: TaskData): Promise<string> {
     // CalDAV接続を確認・実行
     if (!this.client) {

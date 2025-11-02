@@ -1,12 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import { PrismaClient } from '@prisma/client';
-
-const prisma = new PrismaClient();
+import { prisma } from '@/lib/prisma';
 
 // ユーザー好み取得
 export async function GET() {
+  console.log('=== /api/user-preferences GET HANDLER EXECUTED ===');
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.email) {
@@ -43,6 +42,7 @@ export async function GET() {
 
 // ユーザー好み保存
 export async function POST(request: NextRequest) {
+  console.log('=== /api/user-preferences POST HANDLER EXECUTED ===');
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.email) {

@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { PrismaClient } from '@prisma/client';
 import { CalDAVService } from '@/services/caldav';
+import { getCalDavPassword } from '@/lib/caldavHelper';
 
 const prisma = new PrismaClient();
 
@@ -34,7 +35,7 @@ export async function GET() {
     
     // 最終的な認証情報を決定
     const finalAppleEmail = user.appleCalDavEmail || sessionAppleEmail;
-    const finalApplePassword = user.appleCalDavPassword || sessionApplePassword;
+    const finalApplePassword = getCalDavPassword(user) || sessionApplePassword;
     
     console.log('🔍 テスト情報:', {
       userEmail: session.user.email,
@@ -169,7 +170,7 @@ export async function POST(request: NextRequest) {
     const sessionAppleEmail = (session as any).appleCalDavEmail;
     const sessionApplePassword = (session as any).appleCalDavPassword;
     const finalAppleEmail = user.appleCalDavEmail || sessionAppleEmail;
-    const finalApplePassword = user.appleCalDavPassword || sessionApplePassword;
+    const finalApplePassword = getCalDavPassword(user) || sessionApplePassword;
 
     if (!finalAppleEmail || !finalApplePassword) {
       return NextResponse.json({

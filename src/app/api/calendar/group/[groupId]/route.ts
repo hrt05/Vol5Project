@@ -61,6 +61,22 @@ export async function GET(
           select: { id: true, name: true, email: true, image: true }
         }
       },
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        startTime: true,
+        endTime: true,
+        location: true,
+        isAllDay: true,
+        visibility: true,
+        color: true,
+        provider: true, // プロバイダー情報追加
+        userId: true,
+        user: {
+          select: { id: true, name: true, email: true, image: true }
+        }
+      },
       orderBy: { startTime: 'asc' }
     });
 

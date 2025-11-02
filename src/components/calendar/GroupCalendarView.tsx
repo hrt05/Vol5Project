@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
 import { Calendar, Clock, MapPin, Eye, EyeOff, Users, RefreshCw } from 'lucide-react';
+import { getProviderIcon } from '@/hooks/useProviderAuth';
 import styles from './GroupCalendarView.module.css';
 
 interface GroupEvent {
@@ -15,6 +16,7 @@ interface GroupEvent {
   isAllDay: boolean;
   visibility: string;
   color?: string;
+  provider?: string; // クロスプラットフォーム対応
   user: {
     id: string;
     name: string;
@@ -102,6 +104,30 @@ const GroupCalendarView: React.FC<GroupCalendarViewProps> = ({ groupId }) => {
         return <Eye className={styles.visibilityIconTitleOnly} />;
       default:
         return <Eye className={styles.visibilityIconPublic} />;
+    }
+  };
+
+  // プロバイダー別の色を取得
+  const getProviderColor = (provider?: string) => {
+    switch (provider) {
+      case 'google':
+        return '#3b82f6'; // 青系（Google）
+      case 'apple-caldav':
+        return '#6b7280'; // グレー系（Apple）
+      default:
+        return '#3b82f6'; // デフォルトはGoogle色
+    }
+  };
+
+  // プロバイダー別の背景色を取得（薄い色）
+  const getProviderBackgroundColor = (provider?: string) => {
+    switch (provider) {
+      case 'google':
+        return '#dbeafe'; // 薄い青
+      case 'apple-caldav':
+        return '#e5e7eb'; // 薄いグレー
+      default:
+        return '#dbeafe';
     }
   };
 
@@ -236,12 +262,32 @@ const GroupCalendarView: React.FC<GroupCalendarViewProps> = ({ groupId }) => {
         ) : (
           filteredEvents.map(event => {
             const avatarClass = `avatar${parseInt(event.user.id.slice(-1), 16) % 6}`;
+            const providerColor = getProviderColor(event.provider);
+            const providerBgColor = getProviderBackgroundColor(event.provider);
+
             return (
-              <div key={event.id} className={styles.eventCard}>
+              <div
+                key={event.id}
+                className={styles.eventCard}
+                style={{
+                  borderLeftColor: providerColor,
+                  borderLeftWidth: '4px',
+                  borderLeftStyle: 'solid',
+                  backgroundColor: providerBgColor
+                }}
+              >
                 <div className={styles.eventHeader}>
                   <div style={{ flex: 1 }}>
                     <div className={styles.eventTitleRow}>
-                      <h3 className={styles.eventTitle}>{event.title}</h3>
+                      <h3 className={styles.eventTitle}>
+                        {event.title}
+                        <span
+                          style={{ marginLeft: '8px', fontSize: '1rem' }}
+                          title={event.provider === 'google' ? 'Google Calendar' : 'Apple iCloud Calendar'}
+                        >
+                          {getProviderIcon(event.provider as any)}
+                        </span>
+                      </h3>
                       <div className={`${styles.visibilityIcon} ${styles[event.visibility] || styles.public}`}>
                         {getVisibilityIcon(event.visibility)}
                       </div>

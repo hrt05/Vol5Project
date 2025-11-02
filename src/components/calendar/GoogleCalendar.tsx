@@ -2,25 +2,13 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { useSession } from 'next-auth/react';
-
-// Session型を拡張してaccessTokenを含める
-interface ExtendedSession {
-  accessToken?: string;
-  user?: {
-    name?: string | null;
-    email?: string | null;
-    image?: string | null;
-  };
-  expires: string;
-}
-import { useRouter } from 'next/navigation';
 import { CalendarEvent, FreeTimeSlot, CalendarEventResource } from '@/types/calendar';
 import { CATEGORY_COLORS } from '@/constants/calendar';
 import { useCalendarAuth } from '@/hooks/useCalendarAuth';
 import { useGeminiAdvice } from '@/hooks/useGeminiAdvice';
 import { useUserPreferences } from '@/hooks/useUserPreferences';
 import { useCalendarLogic } from '@/hooks/useCalendarLogic';
+import { useProviderAuth } from '@/hooks/useProviderAuth';
 import CalendarSection from './CalendarSection';
 import AIAdviceSection from './AIAdviceSection';
 import { CalendarPageActions } from './CalendarPageActions';
@@ -31,8 +19,6 @@ import NavigationBar from '@/components/common/NavigationBar';
 import styles from './GoogleCalendar.module.css';
 
 const GoogleCalendar: React.FC = () => {
-  const { data: session, status } = useSession();
-  const router = useRouter();
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [freeTimeSlots, setFreeTimeSlots] = useState<FreeTimeSlot[]>([]);
   const [showPreferences, setShowPreferences] = useState<boolean>(false);
@@ -41,19 +27,11 @@ const GoogleCalendar: React.FC = () => {
   const [syncGroups, setSyncGroups] = useState<Array<{id: string; name: string}>>([]);
   const [selectedSyncGroup, setSelectedSyncGroup] = useState<string>('');
 
-  // 認証チェック（プロバイダー別）
-  useEffect(() => {
-    if (status === 'unauthenticated') {
-      router.push('/?error=authentication_required');
-    } else if (status === 'authenticated' && session) {
-      const provider = (session as any).provider;
-      // Googleプロバイダーの場合のみaccessTokenをチェック
-      if (provider === 'google' && !(session as ExtendedSession).accessToken) {
-        router.push('/?error=token_expired');
-      }
-      // Apple CalDAVプロバイダーの場合はaccessTokenなしでOK
-    }
-  }, [status, router, session]);
+  // プロバイダー認証統合hook使用
+  const providerAuth = useProviderAuth({
+    requireAuth: true,
+    onError: (error) => console.error('Provider auth error:', error)
+  });
 
   const {
     isSignedIn,
@@ -64,6 +42,9 @@ const GoogleCalendar: React.FC = () => {
     fetchMonthEvents,
     provider,
   } = useCalendarAuth();
+
+  // セッション情報を取得
+  const { session, status } = providerAuth;
 
   const {
     geminiAdvice,
@@ -110,25 +91,96 @@ const GoogleCalendar: React.FC = () => {
   // セッションのaccessTokenを分離して依存関係を明確にする
   const sessionAccessToken = (session as ExtendedSession)?.accessToken;
 
+  // DBからイベントを取得する関数
+  const fetchEventsFromDB = useCallback(async () => {
+    try {
+      const now = new Date();
+      const startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+      const endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
+
+      const response = await fetch(`/api/calendar/user-sync?startDate=${startDate.toISOString()}&endDate=${endDate.toISOString()}`);
+
+      if (response.ok) {
+        const data = await response.json();
+        const dbEvents: CalendarEvent[] = data.events.map((event: any) => ({
+          id: event.googleEventId || event.caldavEventId || event.id,
+          summary: event.title,
+          description: event.description || '',
+          start: {
+            dateTime: event.isAllDay ? undefined : event.startTime,
+            date: event.isAllDay ? new Date(event.startTime).toISOString().split('T')[0] : undefined,
+          },
+          end: {
+            dateTime: event.isAllDay ? undefined : event.endTime,
+            date: event.isAllDay ? new Date(event.endTime).toISOString().split('T')[0] : undefined,
+          },
+          location: event.location || '',
+        }));
+
+        setEvents(dbEvents);
+        const freeSlots = calculateFreeTimeSlots(dbEvents);
+        setFreeTimeSlots(freeSlots);
+      }
+    } catch (error) {
+      console.error('DB取得エラー:', error);
+    }
+  }, [calculateFreeTimeSlots]);
+
+  // 手動更新: APIから取得してDBに保存後、DBから再取得
   const handleFetchEvents = useCallback(async () => {
     try {
-      console.log('アクセストークン確認:', sessionAccessToken ? 'あり' : 'なし');
-      const fetchedEvents = await fetchMonthEvents();
-      setEvents(fetchedEvents);
-      
-      const freeSlots = calculateFreeTimeSlots(fetchedEvents);
-      setFreeTimeSlots(freeSlots);
+      console.log('カレンダー同期開始:', provider);
+
+      if (provider === 'apple-caldav') {
+        // Apple CalDAV: 既存APIを使用
+        const now = new Date();
+        const startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+        const endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
+
+        const response = await fetch(`/api/calendar/caldav-events?startDate=${startDate.toISOString()}&endDate=${endDate.toISOString()}`);
+
+        if (response.ok) {
+          // CalDAV APIはDB保存も行うので、その後DBから取得
+          await fetchEventsFromDB();
+        } else {
+          setAuthError('Apple CalDAVイベントの取得に失敗しました');
+        }
+      } else {
+        // Google: 個人カレンダー同期APIを使用
+        const now = new Date();
+        const startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+        const endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
+
+        const response = await fetch('/api/calendar/user-sync', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            startDate: startDate.toISOString(),
+            endDate: endDate.toISOString(),
+            maxResults: 50
+          }),
+        });
+
+        if (response.ok) {
+          // 同期成功後、DBから取得
+          await fetchEventsFromDB();
+        } else {
+          setAuthError('Googleカレンダーの同期に失敗しました');
+        }
+      }
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : 'エラーが発生しました');
     }
-  }, [sessionAccessToken, fetchMonthEvents, calculateFreeTimeSlots, setAuthError]);
+  }, [provider, fetchEventsFromDB, setAuthError]);
 
-  // ログイン後に自動でカレンダーイベントを取得
+  // 初回ロード時: DBからイベントを取得
   useEffect(() => {
-    if (isSignedIn && status === 'authenticated' && sessionAccessToken) {
-      handleFetchEvents();
+    if (isSignedIn && status === 'authenticated') {
+      fetchEventsFromDB();
     }
-  }, [isSignedIn, status, sessionAccessToken, handleFetchEvents]);
+  }, [isSignedIn, status, fetchEventsFromDB]);
 
   const handleGetAdvice = () => {
     setDiversityMode(false);

@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { PrismaClient } from '@prisma/client';
 import { ICloudMailService } from '@/services/icloud-mail';
+import { getCalDavPassword } from '@/lib/caldavHelper';
 
 const prisma = new PrismaClient();
 
@@ -34,14 +35,14 @@ export async function GET() {
     
     // 最終的な認証情報を決定
     const finalAppleEmail = user.appleCalDavEmail || sessionAppleEmail;
-    const finalApplePassword = user.appleCalDavPassword || sessionApplePassword;
-    
+    const finalApplePassword = getCalDavPassword(user) || sessionApplePassword;
+
     console.log('🔍 テスト情報:', {
       userEmail: session.user.email,
       provider: (session as any).provider,
       hasAppleAccount: !!appleAccount,
       hasUserAppleEmail: !!user.appleCalDavEmail,
-      hasUserApplePassword: !!user.appleCalDavPassword,
+      hasUserApplePassword: !!getCalDavPassword(user),
       hasSessionAppleEmail: !!sessionAppleEmail,
       hasSessionApplePassword: !!sessionApplePassword,
       finalAppleEmail,
@@ -55,7 +56,7 @@ export async function GET() {
         details: {
           hasAppleAccount: !!appleAccount,
           hasUserAppleEmail: !!user.appleCalDavEmail,
-          hasUserApplePassword: !!user.appleCalDavPassword,
+          hasUserApplePassword: !!getCalDavPassword(user),
           hasSessionAppleEmail: !!sessionAppleEmail,
           hasSessionApplePassword: !!sessionApplePassword,
           finalAppleEmail,

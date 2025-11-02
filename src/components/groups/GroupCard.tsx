@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Users, Calendar, Mail, Settings, UserPlus } from 'lucide-react';
+import { getProviderIcon } from '@/hooks/useProviderAuth';
 import styles from './GroupCard.module.css';
 
 interface Group {
@@ -16,6 +17,7 @@ interface Group {
   members: Array<{
     id: string;
     role: string;
+    provider?: string; // クロスプラットフォーム対応
     user: {
       id: string;
       name: string;
@@ -42,6 +44,17 @@ const GroupCard: React.FC<GroupCardProps> = ({
   onAddMember,
   onShowSettings
 }) => {
+  // プロバイダー別メンバー数を集計
+  const providerCounts = group.members.reduce((acc, member) => {
+    const provider = member.provider || 'google';
+    acc[provider] = (acc[provider] || 0) + 1;
+    return acc;
+  }, {} as Record<string, number>);
+
+  const providerBreakdown = Object.entries(providerCounts)
+    .map(([provider, count]) => `${getProviderIcon(provider as any)} ${count}`)
+    .join(' ');
+
   return (
     <div
       className={`${styles.card} ${isSelected ? styles.selected : ''}`}
@@ -56,7 +69,7 @@ const GroupCard: React.FC<GroupCardProps> = ({
           <div className={styles.groupMeta}>
             <span className={styles.metaItem}>
               <Users className={styles.metaIcon} />
-              {group.members.length} メンバー
+              {group.members.length} メンバー ({providerBreakdown})
             </span>
             <span className={styles.metaItem}>
               <Calendar className={styles.metaIcon} />

@@ -4,6 +4,7 @@ import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { CalDAVService } from '@/services/caldav';
 import prisma from '@/lib/prisma';
+import { getCalDavPassword } from '@/lib/caldavHelper';
 
 export async function GET(request: NextRequest) {
   try {
@@ -45,9 +46,9 @@ export async function GET(request: NextRequest) {
           });
 
           const appleAccount = userData?.accounts?.find(acc => acc.provider === 'apple-caldav');
-          if (appleAccount) {
-            appleEmail = userData?.appleCalDavEmail || session.user?.email;
-            applePassword = userData?.appleCalDavPassword || appleAccount.access_token;
+          if (appleAccount && userData) {
+            appleEmail = userData.appleCalDavEmail || session.user?.email;
+            applePassword = getCalDavPassword(userData) || appleAccount.access_token;
           }
 
           console.log('CalDAV Events API: データベースから認証情報を取得', {

@@ -93,11 +93,15 @@ export async function POST(
       return NextResponse.json({ error: 'Already a member of this group' }, { status: 400 });
     }
 
+    // プロバイダー情報を取得（クロスプラットフォーム対応）
+    const provider = (session as any).provider || 'google';
+
     await prisma.groupMember.create({
       data: {
         userId: user.id,
         groupId: invite.groupId,
-        role: 'MEMBER'
+        role: 'MEMBER',
+        provider: provider // プロバイダー情報を保存
       }
     });
 

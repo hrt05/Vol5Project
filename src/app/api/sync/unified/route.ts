@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma';
 import { google } from 'googleapis';
 import { IMAPService } from '@/services/imapService';
 import { CalDAVService } from '@/services/caldav';
+import { getCalDavPassword } from '@/lib/caldavHelper';
 
 /**
  * 統合同期APIエンドポイント
@@ -105,7 +106,7 @@ export async function POST(request: NextRequest) {
         if (isAppleCalDAV) {
           // Apple CalDAV: iCloud IMAP処理
           const appleEmail = (session as any).appleCalDavEmail || user.appleCalDavEmail || user.email;
-          const applePassword = (session as any).appleCalDavPassword || user.appleCalDavPassword;
+          const applePassword = getCalDavPassword(user);
 
           if (!appleEmail || !applePassword) {
             syncErrors.push('Apple CalDAV credentials not found');
@@ -283,7 +284,7 @@ export async function POST(request: NextRequest) {
         if (isAppleCalDAV) {
           // Apple CalDAV: CalDAV処理
           const appleEmail = (session as any).appleCalDavEmail || user.appleCalDavEmail || user.email;
-          const applePassword = (session as any).appleCalDavPassword || user.appleCalDavPassword;
+          const applePassword = getCalDavPassword(user);
 
           if (!appleEmail || !applePassword) {
             syncErrors.push('Apple CalDAV credentials not found');

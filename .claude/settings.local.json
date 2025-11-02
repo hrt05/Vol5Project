@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cat:*)",
+      "Bash(Remove-Item -Recurse -Force \"C:\\Users\\xBlackTea\\Desktop\\hackVol5\\Vol5Project\\src\\app\\api\\user\\preferences\")",
+      "Bash(Remove-Item -Recurse -Force \"C:\\Users\\xBlackTea\\Desktop\\hackVol5\\Vol5Project\\src\\app\\api\\mail\\user-emails\")",
+      "Bash(test:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

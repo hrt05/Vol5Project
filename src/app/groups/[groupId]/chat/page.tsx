@@ -4,13 +4,33 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import ChatContainer from '@/components/chat/ChatContainer';
+import { getProviderIcon } from '@/hooks/useProviderAuth';
+
+interface Member {
+  id: string;
+  role: string;
+  provider?: string;
+  user: {
+    id: string;
+    name: string;
+    email: string;
+  };
+}
+
+interface GroupInfo {
+  id: string;
+  name: string;
+  description?: string;
+  members: Member[];
+}
 
 export default function GroupChatPage() {
   const { groupId } = useParams();
   const { data: session, status } = useSession();
-  const [groupInfo, setGroupInfo] = useState<{ id: string; name: string; description?: string } | null>(null);
+  const [groupInfo, setGroupInfo] = useState<GroupInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showMemberModal, setShowMemberModal] = useState(false);
 
   useEffect(() => {
     if (status === 'loading') return;
@@ -109,7 +129,11 @@ export default function GroupChatPage() {
             </div>
           </div>
           <div className="flex items-center space-x-2">
-            <button className="p-2 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors">
+            <button
+              onClick={() => setShowMemberModal(true)}
+              className="p-2 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors"
+              title="メンバー一覧"
+            >
               👥
             </button>
             <button className="p-2 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors">
@@ -123,6 +147,82 @@ export default function GroupChatPage() {
       <div className="max-w-4xl mx-auto">
         <ChatContainer groupId={groupId as string} groupName={groupInfo.name} />
       </div>
+
+      {/* メンバーモーダル */}
+      {showMemberModal && groupInfo && (
+        <div
+          className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+          onClick={() => setShowMemberModal(false)}
+        >
+          <div
+            className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4 max-h-[80vh] overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* モーダルヘッダー */}
+            <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+              <h2 className="text-xl font-semibold text-gray-900">
+                メンバー一覧
+              </h2>
+              <button
+                onClick={() => setShowMemberModal(false)}
+                className="text-gray-400 hover:text-gray-600 transition-colors"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* メンバーリスト */}
+            <div className="overflow-y-auto max-h-[60vh]">
+              {groupInfo.members.map((member) => {
+                const provider = member.provider || 'google';
+                const providerIcon = getProviderIcon(provider as any);
+
+                return (
+                  <div
+                    key={member.id}
+                    className="px-6 py-4 border-b border-gray-100 hover:bg-gray-50 transition-colors"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center space-x-3">
+                        <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 font-semibold">
+                          {member.user.name?.charAt(0).toUpperCase() || 'U'}
+                        </div>
+                        <div>
+                          <div className="flex items-center space-x-2">
+                            <p className="font-medium text-gray-900">
+                              {member.user.name || 'Unknown User'}
+                            </p>
+                            <span className="text-lg" title={provider === 'google' ? 'Google' : 'Apple iCloud'}>
+                              {providerIcon}
+                            </span>
+                          </div>
+                          <p className="text-sm text-gray-500">{member.user.email}</p>
+                        </div>
+                      </div>
+                      <div>
+                        <span className={`px-2 py-1 text-xs rounded-full ${
+                          member.role === 'admin' || member.role === 'owner'
+                            ? 'bg-purple-100 text-purple-700'
+                            : 'bg-gray-100 text-gray-700'
+                        }`}>
+                          {member.role === 'admin' ? '管理者' : member.role === 'owner' ? 'オーナー' : 'メンバー'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* モーダルフッター */}
+            <div className="px-6 py-4 bg-gray-50 border-t border-gray-200">
+              <p className="text-sm text-gray-600 text-center">
+                合計 {groupInfo.members.length} 人のメンバー
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

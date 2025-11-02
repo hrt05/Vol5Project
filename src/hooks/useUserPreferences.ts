@@ -15,7 +15,7 @@ export const useUserPreferences = () => {
   // localStorage データをデータベースに移行する関数
   const migrateLocalStorageToDatabase = useCallback(async (localPrefs: UserPreferences) => {
     try {
-      const response = await fetch('/api/user/preferences/migrate', {
+      const response = await fetch('/api/user-preferences/migrate', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -46,7 +46,7 @@ export const useUserPreferences = () => {
       const localData = localStorage.getItem('calendar_user_preferences');
       
       // データベースから設定を取得
-      const response = await fetch('/api/user/preferences');
+      const response = await fetch('/api/user-preferences');
       
       if (response.ok) {
         const dbPreferences = await response.json();
@@ -87,7 +87,7 @@ export const useUserPreferences = () => {
     
     try {
       // データベースに保存
-      const response = await fetch('/api/user/preferences', {
+      const response = await fetch('/api/user-preferences', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

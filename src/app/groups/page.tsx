@@ -27,6 +27,7 @@ interface Group {
   members: Array<{
     id: string;
     role: string;
+    provider?: string; // クロスプラットフォーム対応
     user: {
       id: string;
       name: string;

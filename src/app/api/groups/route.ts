@@ -72,6 +72,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid request data' }, { status: 400 });
     }
 
+    // プロバイダー情報を取得（クロスプラットフォーム対応）
+    const provider = (session as any).provider || 'google';
+
     const group = await prisma.group.create({
       data: {
         name,
@@ -80,7 +83,8 @@ export async function POST(request: NextRequest) {
         members: {
           create: {
             userId: user.id,
-            role: 'admin'
+            role: 'admin',
+            provider: provider // プロバイダー情報を保存
           }
         }
       },

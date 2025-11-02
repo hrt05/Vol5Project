@@ -1,8 +1,6 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { useSession } from 'next-auth/react';
-import { useRouter } from 'next/navigation';
 import { Search, X } from 'lucide-react';
 import Header from '@/components/common/Header';
 import NavigationBar from '@/components/common/NavigationBar';
@@ -13,6 +11,7 @@ import type { TaskData } from '../../types/email';
 import { useMailData } from '../../hooks/useMailData';
 import { useMailCalendar } from '../../hooks/useMailCalendar';
 import { useMailAuth } from '../../hooks/useMailAuth';
+import { useProviderAuth } from '../../hooks/useProviderAuth';
 import {
   SearchAndFilterSection,
   EmailListSection,
@@ -22,8 +21,6 @@ import {
 } from './sections';
 
 const Gmail: React.FC = () => {
-  const { data: session, status } = useSession();
-  const router = useRouter();
   const [activeTab, setActiveTab] = useState<'emails' | 'tasks'>('emails');
   const [showMailSyncDialog, setShowMailSyncDialog] = useState<boolean>(false);
   const [syncGroups, setSyncGroups] = useState<Array<{id: string; name: string}>>([]);
@@ -32,24 +29,16 @@ const Gmail: React.FC = () => {
   const [fetchCount, setFetchCount] = useState<number>(10);
   const [hasLoadedTasks, setHasLoadedTasks] = useState<boolean>(false);
 
-  // 認証チェック（プロバイダー別）
-  useEffect(() => {
-    if (status === 'unauthenticated') {
-      router.push('/?error=authentication_required');
-    } else if (status === 'authenticated' && session) {
-      const provider = (session as any).provider;
-      // Googleプロバイダーの場合のみaccessTokenをチェック
-      if (provider === 'google' && !session.accessToken) {
-        router.push('/?error=token_expired');
-      }
-      // Apple CalDAVプロバイダーの場合はメール機能が使えないため表示のみ
-    }
-  }, [status, router, session]);
-  
+  // プロバイダー認証統合hook使用
+  const providerAuth = useProviderAuth({
+    requireAuth: true,
+    onError: (error) => console.error('Provider auth error:', error)
+  });
+
   // カスタムフックを使用
   const mailData = useMailData();
   const auth = useMailAuth(mailData.setError);
-  
+
   const mailCalendar = useMailCalendar(mailData.setError);
   
 
@@ -122,20 +111,13 @@ const Gmail: React.FC = () => {
     auth.initialize(handleAuthSuccess);
   }, [auth, handleAuthSuccess]);
 
-  // 認証成功後に自動でメールを取得（プロバイダー別）
+  // 認証成功後に自動でDBからメールを取得
   useEffect(() => {
     if (auth.isAuthenticated && !mailData.loading && mailData.emails.length === 0) {
-      // Googleユーザーの場合はaccessTokenをチェック
-      if (auth.isGoogleProvider && auth.accessToken) {
-        mailData.fetchEmails(auth.accessToken, fetchCount, auth.provider);
-      }
-      // Apple CalDAVユーザーの場合はaccessTokenなしでメール取得
-      else if (!auth.isGoogleProvider) {
-        mailData.fetchEmails('', fetchCount, auth.provider);
-      }
+      mailData.fetchEmailsFromDB();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [auth.isAuthenticated, auth.accessToken, auth.provider, fetchCount]);
+  }, [auth.isAuthenticated]);
 
   // 認証成功後にDBからタスクを読み込み
   useEffect(() => {

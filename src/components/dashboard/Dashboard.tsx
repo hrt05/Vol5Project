@@ -63,8 +63,32 @@ export default function Dashboard() {
 
   // 自動同期設定
   const handleIntervalChange = async (interval: number) => {
-    // TODO: SyncMetadata更新API呼び出し
-    console.log('Auto sync interval changed:', interval);
+    try {
+      const response = await fetch('/api/user/sync-settings', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          autoSyncInterval: interval,
+          autoSyncEnabled: interval > 0
+        })
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        console.error('Failed to update sync settings:', errorData);
+        return;
+      }
+
+      const data = await response.json();
+      console.log('Sync settings updated:', data);
+
+      // キャッシュデータを再取得してsyncMetadataを更新
+      await fetchCachedData();
+    } catch (error) {
+      console.error('Error updating sync interval:', error);
+    }
   };
 
   // 手動同期
@@ -77,9 +101,48 @@ export default function Dashboard() {
   };
 
   // タスク完了切り替え
-  const handleToggleTask = (taskId: string) => {
-    // TODO: タスク完了状態をDBに保存
-    console.log('Toggle task:', taskId);
+  const handleToggleTask = async (taskId: string) => {
+    try {
+      // 現在の完了状態を取得
+      const currentTask = tasks.find(t => t.gmailMessageId === taskId);
+      if (!currentTask) {
+        console.error('Task not found:', taskId);
+        return;
+      }
+
+      const newCompletedState = !currentTask.isCompleted;
+
+      // API呼び出し
+      const response = await fetch(`/api/tasks/${taskId}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          isCompleted: newCompletedState
+        })
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        console.error('Failed to toggle task:', errorData);
+        return;
+      }
+
+      console.log('Task toggled successfully:', taskId);
+
+      // 完了数を更新（ローカルストレージ）
+      const newCount = newCompletedState
+        ? completedTasksCount + 1
+        : Math.max(0, completedTasksCount - 1);
+      setCompletedTasksCount(newCount);
+      localStorage.setItem('completedTasksCount', String(newCount));
+
+      // キャッシュデータを再取得してタスクリストを更新
+      await fetchCachedData();
+    } catch (error) {
+      console.error('Error toggling task:', error);
+    }
   };
 
   // アドバイス再生成
