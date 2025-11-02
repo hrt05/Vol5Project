@@ -62,7 +62,24 @@ export async function GET() {
     });
 
     if (!user) {
-      return NextResponse.json({ error: 'User not found' }, { status: 404 });
+      // ★ 404ではなく200で空データを返す（修正）
+      return NextResponse.json({
+        emails: [],
+        events: [],
+        tasks: [],
+        syncMetadata: null,
+        advice: null,
+        counts: {
+          emails: 0,
+          events: 0,
+          tasks: 0,
+          completedTasks: 0,
+          taskifiedEmails: 0,
+          sharedEmails: 0,
+          sharedEvents: 0
+        },
+        message: 'User not found. Please try logging in again.'
+      }, { status: 200 });
     }
 
     // メールデータを整形

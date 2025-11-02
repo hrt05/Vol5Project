@@ -164,6 +164,62 @@ export const authOptions: NextAuthOptions = {
       } : null);
 
       try {
+        // ★ Google認証の場合、手動でユーザー情報を処理（新規追加）
+        if (account?.provider === 'google') {
+          console.log('Google認証処理開始:', user.email);
+
+          // ユーザーを作成または更新
+          const savedUser = await prisma.user.upsert({
+            where: { email: user.email! },
+            update: {
+              name: user.name || user.email!.split('@')[0],
+              image: user.image,
+            },
+            create: {
+              email: user.email!,
+              name: user.name || user.email!.split('@')[0],
+              image: user.image,
+            },
+          });
+
+          console.log('Googleユーザー保存完了:', { id: savedUser.id, email: savedUser.email });
+
+          // Accountテーブルにも情報を保存
+          await prisma.account.upsert({
+            where: {
+              provider_providerAccountId: {
+                provider: 'google',
+                providerAccountId: account.providerAccountId,
+              },
+            },
+            update: {
+              access_token: account.access_token,
+              refresh_token: account.refresh_token,
+              expires_at: account.expires_at,
+              token_type: account.token_type,
+              scope: account.scope,
+              id_token: account.id_token,
+            },
+            create: {
+              userId: savedUser.id,
+              type: account.type,
+              provider: 'google',
+              providerAccountId: account.providerAccountId,
+              access_token: account.access_token,
+              refresh_token: account.refresh_token,
+              expires_at: account.expires_at,
+              token_type: account.token_type,
+              scope: account.scope,
+              id_token: account.id_token,
+            },
+          });
+
+          console.log('Google Accountテーブル保存完了');
+
+          // ユーザーIDを設定してjwtコールバックで利用
+          user.id = savedUser.id;
+        }
+
         // Apple CalDAV認証の場合、手動でユーザー情報を処理
         if ((user as any).appleCalDavEmail && (user as any).appleCalDavPassword) {
           console.log('Apple CalDAV認証処理開始:', user.email);

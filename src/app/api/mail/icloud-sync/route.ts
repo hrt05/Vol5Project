@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { IMAPService } from '@/services/imapService';
+import prisma from '@/lib/prisma';
 
 export async function POST(request: NextRequest) {
   try {
@@ -108,6 +109,99 @@ export async function POST(request: NextRequest) {
     // 接続を切断
     await imapService.disconnect();
 
+    // ★ DB保存処理（新規追加）
+    console.log('iCloud Mail Sync API: DB保存開始');
+    const userId = (session as any).user?.id || session.user?.email;
+
+    if (!userId) {
+      console.error('iCloud Mail Sync API: ユーザーIDが見つかりません');
+      return NextResponse.json({
+        error: 'User ID not found',
+        details: 'Cannot save emails without user ID'
+      }, { status: 400 });
+    }
+
+    // ユーザーIDを取得（emailからidへの変換）
+    const user = await prisma.user.findUnique({
+      where: { email: session.user?.email || '' }
+    });
+
+    if (!user) {
+      console.error('iCloud Mail Sync API: ユーザーが見つかりません');
+      return NextResponse.json({
+        error: 'User not found',
+        details: 'Cannot save emails without valid user'
+      }, { status: 400 });
+    }
+
+    let savedCount = 0;
+    let updatedCount = 0;
+    let skippedCount = 0;
+
+    for (const email of emails) {
+      try {
+        // 既存メールをチェック
+        const existingEmail = await prisma.userEmail.findUnique({
+          where: {
+            userId_icloudMessageId: {
+              userId: user.id,
+              icloudMessageId: email.id
+            }
+          }
+        });
+
+        const emailData = {
+          provider: 'apple-caldav',
+          icloudMessageId: email.id,
+          subject: email.subject || '(No Subject)',
+          fromEmail: email.fromEmail || email.from || 'unknown@unknown.com',
+          fromName: email.from || null,
+          snippet: email.snippet || email.body?.substring(0, 200) || '',
+          body: email.body || null,
+          receivedAt: new Date(email.date || email.internalDate),
+          priority: 'low', // デフォルト優先度
+          isSynced: true,
+          lastSyncedAt: new Date()
+        };
+
+        if (existingEmail) {
+          // 既存メールを更新
+          await prisma.userEmail.update({
+            where: { id: existingEmail.id },
+            data: {
+              ...emailData,
+              syncVersion: existingEmail.syncVersion + 1,
+              updatedAt: new Date()
+            }
+          });
+          updatedCount++;
+        } else {
+          // 新規メールを作成
+          await prisma.userEmail.create({
+            data: {
+              ...emailData,
+              userId: user.id
+            }
+          });
+          savedCount++;
+        }
+      } catch (saveError) {
+        console.error('iCloud Mail Sync API: メール保存エラー', {
+          emailId: email.id,
+          subject: email.subject,
+          error: saveError instanceof Error ? saveError.message : String(saveError)
+        });
+        skippedCount++;
+      }
+    }
+
+    console.log('iCloud Mail Sync API: DB保存完了', {
+      savedCount,
+      updatedCount,
+      skippedCount,
+      totalProcessed: emails.length
+    });
+
     // Gmail API形式に変換
     const gmailFormatEmails = emails.map(email => ({
       id: email.id,
@@ -131,7 +225,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       emails: gmailFormatEmails,
-      count: gmailFormatEmails.length
+      count: gmailFormatEmails.length,
+      saved: {
+        new: savedCount,
+        updated: updatedCount,
+        skipped: skippedCount
+      }
     });
 
   } catch (error) {

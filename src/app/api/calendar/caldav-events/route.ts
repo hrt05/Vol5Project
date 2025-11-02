@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { CalDAVService } from '@/services/caldav';
+import prisma from '@/lib/prisma';
 
 export async function GET(request: NextRequest) {
   try {
@@ -125,6 +126,93 @@ export async function GET(request: NextRequest) {
       } : null
     });
 
+    // ★ DB保存処理（新規追加）
+    console.log('CalDAV Events API: DB保存開始');
+
+    // ユーザーIDを取得
+    const user = await prisma.user.findUnique({
+      where: { email: session.user?.email || '' }
+    });
+
+    if (!user) {
+      console.error('CalDAV Events API: ユーザーが見つかりません');
+      return NextResponse.json({
+        error: 'User not found',
+        details: 'Cannot save events without valid user'
+      }, { status: 400 });
+    }
+
+    let savedCount = 0;
+    let updatedCount = 0;
+    let skippedCount = 0;
+
+    for (const event of events) {
+      try {
+        // 既存イベントをチェック
+        const existingEvent = await prisma.userEvent.findUnique({
+          where: {
+            userId_caldavEventId: {
+              userId: user.id,
+              caldavEventId: event.id
+            }
+          }
+        });
+
+        const eventData = {
+          provider: 'apple-caldav',
+          caldavEventId: event.id,
+          caldavUrl: event.url || null,
+          title: event.title || '(No Title)',
+          description: event.description || null,
+          startTime: new Date(event.startTime),
+          endTime: new Date(event.endTime),
+          location: event.location || null,
+          isAllDay: event.isAllDay || false,
+          color: event.color || null,
+          timeZone: event.timeZone || null,
+          recurrence: event.recurrence || null,
+          isSynced: true,
+          lastSyncedAt: new Date()
+        };
+
+        if (existingEvent) {
+          // 既存イベントを更新
+          await prisma.userEvent.update({
+            where: { id: existingEvent.id },
+            data: {
+              ...eventData,
+              syncVersion: existingEvent.syncVersion + 1,
+              updatedAt: new Date()
+            }
+          });
+          updatedCount++;
+        } else {
+          // 新規イベントを作成
+          await prisma.userEvent.create({
+            data: {
+              ...eventData,
+              userId: user.id
+            }
+          });
+          savedCount++;
+        }
+      } catch (saveError) {
+        console.error('CalDAV Events API: イベント保存エラー', {
+          eventId: event.id,
+          title: event.title,
+          error: saveError instanceof Error ? saveError.message : String(saveError)
+        });
+        skippedCount++;
+      }
+    }
+
+    console.log('CalDAV Events API: DB保存完了', {
+      savedCount,
+      updatedCount,
+      skippedCount,
+      totalProcessed: events.length
+    });
+
     return NextResponse.json({
       success: true,
       events: events.map(event => ({
@@ -140,7 +228,12 @@ export async function GET(request: NextRequest) {
           date: event.isAllDay ? event.endTime.toISOString().split('T')[0] : undefined
         },
         location: event.location || ''
-      }))
+      })),
+      saved: {
+        new: savedCount,
+        updated: updatedCount,
+        skipped: skippedCount
+      }
     });
 
   } catch (error) {

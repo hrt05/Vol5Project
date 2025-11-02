@@ -3,10 +3,12 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { google } from 'googleapis';
+import { IMAPService } from '@/services/imapService';
+import { CalDAVService } from '@/services/caldav';
 
 /**
  * 統合同期APIエンドポイント
- * Gmail と Google Calendar のデータを一括でDBにキャッシュ
+ * Gmail/Google Calendar または iCloud IMAP/CalDAV のデータを一括でDBにキャッシュ
  */
 export async function POST(request: NextRequest) {
   const startTime = Date.now();
@@ -21,12 +23,22 @@ export async function POST(request: NextRequest) {
     const user = await prisma.user.findUnique({
       where: { email: session.user.email },
       include: {
-        syncMetadata: true
+        syncMetadata: true,
+        accounts: true
       }
     });
 
     if (!user) {
-      return NextResponse.json({ error: 'User not found' }, { status: 404 });
+      // ★ 404ではなく200で空データを返す（修正）
+      return NextResponse.json({
+        success: false,
+        emailsSynced: 0,
+        eventsSynced: 0,
+        tasksExtracted: 0,
+        syncDuration: Date.now() - startTime,
+        message: 'User not found. Please try logging in again.',
+        needsAuth: true
+      }, { status: 200 });
     }
 
     // リクエストボディをパース
@@ -44,36 +56,114 @@ export async function POST(request: NextRequest) {
     const tasksExtracted = 0;
     const syncErrors: string[] = [];
 
-    // Google OAuth2 クライアント設定
-    const account = await prisma.account.findFirst({
-      where: {
-        userId: user.id,
-        provider: 'google'
+    // ★ プロバイダー判定（新規追加）
+    const provider = (session as any).provider || 'google';
+    const isAppleCalDAV = provider === 'apple-caldav';
+
+    console.log('=== Unified Sync API ===', {
+      provider,
+      isAppleCalDAV,
+      syncEmail,
+      syncCalendar
+    });
+
+    // ★ Google OAuth2 クライアント設定（Google用）
+    let account = null;
+    let oauth2Client = null;
+
+    if (!isAppleCalDAV) {
+      account = await prisma.account.findFirst({
+        where: {
+          userId: user.id,
+          provider: 'google'
+        }
+      });
+
+      if (!account?.access_token) {
+        return NextResponse.json({
+          error: 'No Google account linked',
+          needsAuth: true
+        }, { status: 200 });
       }
-    });
 
-    if (!account?.access_token) {
-      return NextResponse.json({
-        error: 'No Google account linked',
-        needsAuth: true
-      }, { status: 200 });
+      oauth2Client = new google.auth.OAuth2(
+        process.env.GOOGLE_CLIENT_ID,
+        process.env.GOOGLE_CLIENT_SECRET,
+        process.env.NEXTAUTH_URL + '/api/auth/callback/google'
+      );
+
+      oauth2Client.setCredentials({
+        access_token: account.access_token,
+        refresh_token: account.refresh_token,
+      });
     }
-
-    const oauth2Client = new google.auth.OAuth2(
-      process.env.GOOGLE_CLIENT_ID,
-      process.env.GOOGLE_CLIENT_SECRET,
-      process.env.NEXTAUTH_URL + '/api/auth/callback/google'
-    );
-
-    oauth2Client.setCredentials({
-      access_token: account.access_token,
-      refresh_token: account.refresh_token,
-    });
 
     // === メール同期 ===
     if (syncEmail) {
       try {
-        const gmail = google.gmail({ version: 'v1', auth: oauth2Client });
+        // ★ プロバイダー別の処理（新規追加）
+        if (isAppleCalDAV) {
+          // Apple CalDAV: iCloud IMAP処理
+          const appleEmail = (session as any).appleCalDavEmail || user.appleCalDavEmail || user.email;
+          const applePassword = (session as any).appleCalDavPassword || user.appleCalDavPassword;
+
+          if (!appleEmail || !applePassword) {
+            syncErrors.push('Apple CalDAV credentials not found');
+          } else {
+            const imapService = new IMAPService(appleEmail, applePassword);
+            const connected = await imapService.connect();
+
+            if (connected) {
+              const emails = await imapService.fetchEmails(emailCount);
+
+              for (const email of emails) {
+                try {
+                  await prisma.userEmail.upsert({
+                    where: {
+                      userId_icloudMessageId: {
+                        userId: user.id,
+                        icloudMessageId: email.id
+                      }
+                    },
+                    update: {
+                      subject: email.subject || '(No Subject)',
+                      fromEmail: email.fromEmail || email.from || 'unknown@unknown.com',
+                      fromName: email.from || null,
+                      snippet: email.snippet || email.body?.substring(0, 200) || '',
+                      body: email.body || null,
+                      receivedAt: new Date(email.date || email.internalDate),
+                      priority: 'low',
+                      lastSyncedAt: new Date(),
+                      syncVersion: { increment: 1 }
+                    },
+                    create: {
+                      userId: user.id,
+                      provider: 'apple-caldav',
+                      icloudMessageId: email.id,
+                      subject: email.subject || '(No Subject)',
+                      fromEmail: email.fromEmail || email.from || 'unknown@unknown.com',
+                      fromName: email.from || null,
+                      snippet: email.snippet || email.body?.substring(0, 200) || '',
+                      body: email.body || null,
+                      receivedAt: new Date(email.date || email.internalDate),
+                      priority: 'low',
+                      isSynced: true
+                    }
+                  });
+                  emailsSynced++;
+                } catch (emailError) {
+                  syncErrors.push(`Email ${email.id}: ${emailError instanceof Error ? emailError.message : 'Unknown error'}`);
+                }
+              }
+
+              await imapService.disconnect();
+            } else {
+              syncErrors.push('Failed to connect to iCloud IMAP');
+            }
+          }
+        } else {
+          // Google: Gmail API処理（既存コード）
+          const gmail = google.gmail({ version: 'v1', auth: oauth2Client });
 
         // 差分同期用クエリ（最終同期時刻以降のメールを取得）
         let query = 'in:inbox';
@@ -159,6 +249,7 @@ export async function POST(request: NextRequest) {
             }
           }
         }
+        } // ★ Google処理の終了括弧（新規追加）
 
         // 同期メタデータ更新
         await prisma.syncMetadata.upsert({
@@ -183,12 +274,77 @@ export async function POST(request: NextRequest) {
     // === カレンダー同期 ===
     if (syncCalendar) {
       try {
-        const calendar = google.calendar({ version: 'v3', auth: oauth2Client });
-
-        // 今月の今日以降のイベントを取得
+        // 日付範囲設定（共通）
         const now = new Date();
         const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
         const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
+
+        // ★ プロバイダー別の処理（新規追加）
+        if (isAppleCalDAV) {
+          // Apple CalDAV: CalDAV処理
+          const appleEmail = (session as any).appleCalDavEmail || user.appleCalDavEmail || user.email;
+          const applePassword = (session as any).appleCalDavPassword || user.appleCalDavPassword;
+
+          if (!appleEmail || !applePassword) {
+            syncErrors.push('Apple CalDAV credentials not found');
+          } else {
+            const caldavService = new CalDAVService(appleEmail, applePassword);
+            const connected = await caldavService.connect();
+
+            if (connected) {
+              const events = await caldavService.getEvents(undefined, today, endOfMonth);
+
+              for (const event of events) {
+                try {
+                  // 既存イベントを検索
+                  const existingEvent = await prisma.userEvent.findFirst({
+                    where: {
+                      userId: user.id,
+                      caldavEventId: event.id
+                    } as any
+                  });
+
+                  const eventData = {
+                    title: event.title || '(No Title)',
+                    description: event.description || null,
+                    startTime: new Date(event.startTime),
+                    endTime: new Date(event.endTime),
+                    location: event.location || null,
+                    isAllDay: event.isAllDay || false,
+                    lastSyncedAt: new Date()
+                  };
+
+                  if (existingEvent) {
+                    await prisma.userEvent.update({
+                      where: { id: existingEvent.id },
+                      data: {
+                        ...eventData,
+                        syncVersion: existingEvent.syncVersion + 1
+                      }
+                    });
+                  } else {
+                    await prisma.userEvent.create({
+                      data: {
+                        ...eventData,
+                        userId: user.id,
+                        caldavEventId: event.id,
+                        provider: 'apple-caldav',
+                        isSynced: true
+                      } as any
+                    });
+                  }
+                  eventsSynced++;
+                } catch (eventError) {
+                  syncErrors.push(`Event ${event.id}: ${eventError instanceof Error ? eventError.message : 'Unknown error'}`);
+                }
+              }
+            } else {
+              syncErrors.push('Failed to connect to iCloud CalDAV');
+            }
+          }
+        } else {
+          // Google: Google Calendar API処理（既存コード）
+          const calendar = google.calendar({ version: 'v3', auth: oauth2Client });
 
         const response = await calendar.events.list({
           calendarId: 'primary',
@@ -240,6 +396,7 @@ export async function POST(request: NextRequest) {
             }
           }
         }
+        } // ★ Google処理の終了括弧（新規追加）
 
         // 同期メタデータ更新
         await prisma.syncMetadata.upsert({

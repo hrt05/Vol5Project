@@ -344,7 +344,12 @@ model EmailTask {
 model UserEmail {
   id              String   @id @default(cuid())
   userId          String
-  gmailMessageId  String   // Gmail API ID
+
+  // プロバイダー識別（新規追加）
+  provider        String   @default("google") // "google" | "apple-caldav"
+
+  gmailMessageId  String?  // Gmail API ID (NULL許可に変更)
+  icloudMessageId String?  // iCloud IMAP Message ID (新規追加)
 
   // 基本メール情報
   subject         String
@@ -379,18 +384,26 @@ model UserEmail {
   sharedToGroups  GroupEmail[]
 
   @@unique([userId, gmailMessageId])
+  @@unique([userId, icloudMessageId])
   @@index([userId, receivedAt])
   @@index([userId, isTaskified])
   @@index([userId, isSharedToGroup])
   @@index([userId, isDeleted])
   @@index([userId, priority])
+  @@index([userId, provider])
 }
 
 // ★ 個人用カレンダーキャッシュ（新規追加）
 model UserEvent {
   id              String   @id @default(cuid())
   userId          String
-  googleEventId   String   // Google Calendar Event ID
+
+  // プロバイダー識別（新規追加）
+  provider        String   @default("google") // "google" | "apple-caldav"
+
+  googleEventId   String?  // Google Calendar Event ID (NULL許可に変更)
+  caldavEventId   String?  // CalDAV Event ID (新規追加)
+  caldavUrl       String?  // CalDAV Event URL (新規追加)
 
   // イベント基本情報
   title           String
@@ -421,9 +434,11 @@ model UserEvent {
   sharedToGroups  GroupEvent[]
 
   @@unique([userId, googleEventId])
+  @@unique([userId, caldavEventId])
   @@index([userId, startTime])
   @@index([userId, isSharedToGroup])
   @@index([userId, isDeleted])
+  @@index([userId, provider])
 }
 
 // ★ 同期メタデータ管理（新規追加）

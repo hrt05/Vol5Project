@@ -20,7 +20,12 @@ export async function GET(request: NextRequest) {
     });
 
     if (!user) {
-      return NextResponse.json({ error: 'User not found' }, { status: 404 });
+      // ★ 404ではなく200で空データを返す（修正）
+      return NextResponse.json({
+        tasks: [],
+        count: 0,
+        message: 'User not found. Please try logging in again.'
+      }, { status: 200 });
     }
 
     // クエリパラメータ
@@ -96,7 +101,12 @@ export async function POST(request: NextRequest) {
     });
 
     if (!user) {
-      return NextResponse.json({ error: 'User not found' }, { status: 404 });
+      // ★ 404ではなく200で空データを返す（修正）
+      return NextResponse.json({
+        success: false,
+        count: 0,
+        message: 'User not found. Please try logging in again.'
+      }, { status: 200 });
     }
 
     const body = await request.json();
