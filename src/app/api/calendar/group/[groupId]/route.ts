@@ -68,14 +68,25 @@ export async function GET(
       id: e.id,
       title: e.title,
       startTime: e.startTime,
-      userName: e.user.name
+      userName: e.user?.name || 'Unknown User',
+      userId: e.userId,
+      hasUser: !!e.user
     })));
 
     // Filter events based on visibility and user permissions
     const filteredEvents = events.map((event: any) => {
+      // ユーザー情報が存在しない場合のデフォルト値
+      const eventUser = event.user || {
+        id: event.userId,
+        name: 'Unknown User',
+        email: null,
+        image: null
+      };
+
       if (event.visibility === 'private' && event.userId !== user.id) {
         return {
           ...event,
+          user: eventUser,
           title: 'Private Event',
           description: null,
           location: null
@@ -83,16 +94,27 @@ export async function GET(
       } else if (event.visibility === 'title_only' && event.userId !== user.id) {
         return {
           ...event,
+          user: eventUser,
           description: null,
           location: null
         };
       }
-      return event;
+      return {
+        ...event,
+        user: eventUser
+      };
     });
 
     return NextResponse.json({ events: filteredEvents });
   } catch (error) {
     console.error('Group calendar fetch error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    console.error('Error details:', {
+      message: error instanceof Error ? error.message : 'Unknown error',
+      stack: error instanceof Error ? error.stack : undefined
+    });
+    return NextResponse.json({
+      error: 'Internal server error',
+      details: error instanceof Error ? error.message : 'Unknown error'
+    }, { status: 500 });
   }
 }

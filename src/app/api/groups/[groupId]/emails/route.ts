@@ -62,6 +62,18 @@ export async function GET(
       take: limit
     });
 
+    // ユーザー情報が存在しない場合のデフォルト値を設定
+    const safeEmails = emails.map((email: any) => ({
+      ...email,
+      user: email.user || {
+        id: email.userId,
+        name: 'Unknown User',
+        email: null
+      }
+    }));
+
+    console.log(`Found ${safeEmails.length} emails for group ${resolvedParams.groupId}`);
+
     // Get total count for pagination
     const total = await prisma.groupEmail.count({
       where: {
@@ -70,7 +82,7 @@ export async function GET(
     });
 
     return NextResponse.json({
-      emails,
+      emails: safeEmails,
       pagination: {
         total,
         page,
@@ -80,6 +92,13 @@ export async function GET(
     });
   } catch (error) {
     console.error('Get group emails error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    console.error('Error details:', {
+      message: error instanceof Error ? error.message : 'Unknown error',
+      stack: error instanceof Error ? error.stack : undefined
+    });
+    return NextResponse.json({
+      error: 'Internal server error',
+      details: error instanceof Error ? error.message : 'Unknown error'
+    }, { status: 500 });
   }
 }

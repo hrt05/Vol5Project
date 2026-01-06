@@ -37,12 +37,18 @@ const GroupEmailView: React.FC<GroupEmailViewProps> = ({ groupId }) => {
       const response = await fetch(`/api/groups/${groupId}/emails`);
       if (response.ok) {
         const data = await response.json();
-        setEmails(data.emails);
-        
+        setEmails(data.emails || []);
+
         // Initialize user filters to show all users
-        const userIds = new Set<string>(data.emails.map((email: GroupEmail) => email.user.id));
+        const userIds = new Set<string>(
+          (data.emails || [])
+            .filter((email: GroupEmail) => email.user)
+            .map((email: GroupEmail) => email.user.id)
+        );
         setUserFilters(userIds);
       } else {
+        const errorData = await response.json().catch(() => ({}));
+        console.error('メール取得エラー:', errorData);
         setError('メールの取得に失敗しました');
       }
     } catch (err) {
@@ -82,14 +88,14 @@ const GroupEmailView: React.FC<GroupEmailViewProps> = ({ groupId }) => {
 
   // Get unique users for filter
   const uniqueUsers = emails.reduce((acc, email) => {
-    if (!acc.find(user => user.id === email.user.id)) {
+    if (email.user && !acc.find(user => user.id === email.user.id)) {
       acc.push(email.user);
     }
     return acc;
   }, [] as GroupEmail['user'][]);
 
   // Filter emails based on user selection
-  const filteredEmails = emails.filter(email => userFilters.has(email.user.id));
+  const filteredEmails = emails.filter(email => email.user && userFilters.has(email.user.id));
 
   if (loading) {
     return (

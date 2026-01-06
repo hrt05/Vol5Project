@@ -53,12 +53,18 @@ const GroupCalendarView: React.FC<GroupCalendarViewProps> = ({ groupId }) => {
       const response = await fetch(url);
       if (response.ok) {
         const data = await response.json();
-        setEvents(data.events);
-        
+        setEvents(data.events || []);
+
         // Initialize user filters to show all users
-        const userIds = new Set<string>(data.events.map((event: GroupEvent) => event.user.id));
+        const userIds = new Set<string>(
+          (data.events || [])
+            .filter((event: GroupEvent) => event.user)
+            .map((event: GroupEvent) => event.user.id)
+        );
         setUserFilters(userIds);
       } else {
+        const errorData = await response.json().catch(() => ({}));
+        console.error('グループカレンダー取得エラー:', errorData);
         setError('グループカレンダーの取得に失敗しました');
       }
     } catch {
@@ -119,14 +125,14 @@ const GroupCalendarView: React.FC<GroupCalendarViewProps> = ({ groupId }) => {
 
   // Get unique users from events
   const uniqueUsers = events.reduce((acc, event) => {
-    if (!acc.find(u => u.id === event.user.id)) {
+    if (event.user && !acc.find(u => u.id === event.user.id)) {
       acc.push(event.user);
     }
     return acc;
   }, [] as GroupEvent['user'][]);
 
   // Filter events based on user selection
-  const filteredEvents = events.filter(event => userFilters.has(event.user.id));
+  const filteredEvents = events.filter(event => event.user && userFilters.has(event.user.id));
 
   if (status === 'loading') {
     return (
