@@ -269,11 +269,65 @@ JSONのみを返答してください。説明文は不要です。
    */
   private parseSageResponse(responseText: string): SageResponse {
     try {
-      // JSONブロックを抽出
-      const jsonMatch = responseText.match(/```(?:json)?\s*(\{[\s\S]*\})\s*```/) || 
-                       responseText.match(/(\{[\s\S]*\})/);
-      
-      const jsonText = jsonMatch ? jsonMatch[1] : responseText;
+      let jsonText = '';
+
+      // 1. まずバッククォートで囲まれたJSONブロックを抽出（最優先）
+      const codeBlockMatch = responseText.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
+      if (codeBlockMatch) {
+        jsonText = codeBlockMatch[1].trim();
+      } else {
+        // 2. バッククォートがない場合、完全なJSONオブジェクトを抽出
+        // 最初の { から対応する } までを正確に抽出
+        const firstBrace = responseText.indexOf('{');
+        if (firstBrace !== -1) {
+          let braceCount = 0;
+          let inString = false;
+          let escapeNext = false;
+          let endIndex = -1;
+
+          for (let i = firstBrace; i < responseText.length; i++) {
+            const char = responseText[i];
+
+            if (escapeNext) {
+              escapeNext = false;
+              continue;
+            }
+
+            if (char === '\\') {
+              escapeNext = true;
+              continue;
+            }
+
+            if (char === '"') {
+              inString = !inString;
+              continue;
+            }
+
+            if (!inString) {
+              if (char === '{') {
+                braceCount++;
+              } else if (char === '}') {
+                braceCount--;
+                if (braceCount === 0) {
+                  endIndex = i;
+                  break;
+                }
+              }
+            }
+          }
+
+          if (endIndex !== -1) {
+            jsonText = responseText.substring(firstBrace, endIndex + 1);
+          }
+        }
+      }
+
+      // JSONテキストが空の場合はレスポンステキスト全体を使用
+      if (!jsonText) {
+        jsonText = responseText.trim();
+      }
+
+      // JSONをパース
       const parsed = JSON.parse(jsonText);
 
       return {
@@ -285,7 +339,8 @@ JSONのみを返答してください。説明文は不要です。
     } catch (error) {
       console.error('Failed to parse Sage response:', error);
       console.error('Raw response:', responseText);
-      
+      console.error('Error details:', error instanceof Error ? error.message : 'Unknown error');
+
       return {
         type: 'text',
         content: responseText || '申し訳ございませんが、応答の解析に失敗しました。もう一度お試しください。',
