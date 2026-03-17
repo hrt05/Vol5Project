@@ -67,7 +67,7 @@ ${taskDescriptions}
 簡潔で実行しやすいアドバイスをお願いします。`;
 
     // Gemini API REST呼び出し（既存のGeminiServiceと同様のパターン）
-    const baseUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+    const baseUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash:generateContent';
     console.log('[sage-advice] Calling Gemini API:', baseUrl);
     console.log('[sage-advice] Request payload:', JSON.stringify({ tasks }, null, 2));
     
@@ -133,7 +133,7 @@ ${taskDescriptions}
     const data = await response.json();
     console.log('[sage-advice] Gemini API response data:', data);
 
-    // gemini-2.5-flash の新しいレスポンス構造に対応
+    // gemini-3.1-flash の新しいレスポンス構造に対応
     const candidate = data.candidates?.[0];
     const content = candidate?.content;
     const parts = content?.parts;

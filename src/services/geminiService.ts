@@ -22,7 +22,7 @@ export interface GeminiAnalysis {
 
 export class GeminiService {
   private apiKey: string;
-  private baseUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+  private baseUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash:generateContent';
 
   constructor() {
     this.apiKey = process.env.NEXT_PUBLIC_GEMINI_API_KEY || '';
@@ -94,7 +94,7 @@ export class GeminiService {
 
       const data = await response.json();
 
-      // gemini-2.5-flash の新しいレスポンス構造に対応
+      // gemini-3.1-flash の新しいレスポンス構造に対応
       const candidate = data.candidates?.[0];
       const parts = candidate?.content?.parts;
 
